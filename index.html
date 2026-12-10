@@ -1,66 +1,3153 @@
-# 智居套房管理系統：網站上線、手機 App 與後續維護操作指南
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>智居套房管理系統 | 帶看・後台・維修整合平台</title>
+  <!-- PWA 手機主畫面 App 設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="智居套房">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  <link id="pwa-manifest-link" rel="manifest" href="">
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="">
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts: Noto Sans TC 與 Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- 載入 Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 自訂捲軸與微動畫 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen flex flex-col">
 
----
+  <!-- 頂部全域導覽列 -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+        <!-- 品牌 Logo 與系統名稱 -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="bg-emerald-500 p-2 rounded-xl text-white shadow-sm">
+              <i data-lucide="building-2" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h1 class="text-lg font-bold tracking-tight leading-none">智居套房管理系統</h1>
+              <p class="text-xs text-slate-400 mt-1">取代 Excel 與紙本表單的一站式平台</p>
+            </div>
+          </div>
+          <!-- 手機版快速按鈕：租客報修入口 -->
+          <div class="md:hidden flex items-center gap-1.5">
+            <button onclick="openPwaInstallModal()" class="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 font-semibold text-xs px-2.5 py-2 rounded-lg transition">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+              裝到桌面
+            </button>
+            <button onclick="openTenantReportModal()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs px-3 py-2 rounded-lg transition shadow-sm">
+              <i data-lucide="wrench" class="w-3.5 h-3.5"></i>
+              報修
+            </button>
+          </div>
+        </div>
 
-## 第一階段：把系統變成「真正的網站」（免費上線）
+        <!-- 三大核心頁面切換分頁籤 -->
+        <nav class="flex items-center bg-slate-800/90 p-1 rounded-xl overflow-x-auto no-scrollbar border border-slate-700/70">
+          <button id="tab-mobile" onclick="switchTab('mobile')" class="nav-btn flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap">
+            <span>📱 手機帶看快查</span>
+          </button>
+          <button id="tab-admin" onclick="switchTab('admin')" class="nav-btn flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap">
+            <span>💻 完整管理後台</span>
+          </button>
+          <button id="tab-repair" onclick="switchTab('repair')" class="nav-btn flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap relative">
+            <span>🔧 維修系統</span>
+            <span id="nav-repair-badge" class="hidden bg-rose-500 text-white text-[11px] font-bold px-1.5 py-0.2 rounded-full">0</span>
+          </button>
+        </nav>
 
-### 步驟 1：下載並重新命名網頁檔案
-1. 在畫面右上角點擊 **「下載 / 匯出（Download）」** 按鈕，將 `suite_manager.html` 下載到你的電腦桌面。
-2. 將該檔案重新命名為 **`index.html`**（小寫英文，這是網站首頁的標準檔名）。
+        <!-- 桌面版右側操作區：雲端狀態、安裝至手機、租客報修入口 -->
+        <div class="hidden md:flex items-center gap-2">
+          <div id="cloud-sync-badge" class="inline-flex items-center gap-1.5 bg-slate-800 border border-slate-700 text-slate-300 text-xs font-semibold px-3 py-2 rounded-xl" title="跨裝置雲端即時同步狀態">
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="cloud-sync-text">雲端連線中...</span>
+          </div>
+          <button onclick="openPwaInstallModal()" class="inline-flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 font-semibold text-sm px-3 py-2 rounded-xl transition">
+            <i data-lucide="smartphone" class="w-4 h-4"></i>
+            安裝手機 App
+          </button>
+          <button onclick="openTenantReportModal()" class="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm px-3.5 py-2 rounded-xl transition shadow-sm">
+            <i data-lucide="clipboard-edit" class="w-4 h-4"></i>
+            租客線上報修入口
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
 
-### 步驟 2：免費部署上線（二選一，推薦方法 A 最快速）
+  <!-- 手機版雲端同步狀態提示條 -->
+  <div class="md:hidden bg-slate-800/95 border-b border-slate-700/80 px-4 py-1.5 flex items-center justify-between text-[11px] text-slate-300">
+    <div class="flex items-center gap-1.5">
+      <span id="cloud-sync-dot-mobile" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+      <span id="cloud-sync-text-mobile">雲端連線中...</span>
+    </div>
+    <span class="text-slate-400">電腦與手機即時同步</span>
+  </div>
 
-#### 方法 A：Netlify Drop（免註冊複雜設定，30 秒直接拿到網址）
-1. 在電腦桌面建立一個新資料夾，取名為 `suite-app`，把剛改好名字的 **`index.html`** 放進這個資料夾裡。
-2. 打開瀏覽器前往 [Netlify Drop](https://app.netlify.com/drop)（可用 Google 帳號免費登入）。
-3. 直接用滑鼠把整個 `suite-app` 資料夾拖曳進網頁中央的虛線框裡。
-4. 等待約 10～20 秒，畫面就會產生一組專屬網址（例如 `https://xxxxxx.netlify.app`）。
-   * *小技巧*：可以在 Netlify 後台的 **Site configuration > Change site name** 把網址改成好記的名字（例如 `guangwu-suites.netlify.app`）。
+  <!-- 全域提示訊息 Toast -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
-#### 方法 B：GitHub Pages（永久免費且穩定）
-1. 前往 [GitHub](https://github.com/) 免費註冊帳號，點擊右上角 **`+`** > **New repository**（新增儲存庫）。
-2. 輸入專案名稱（例如 `suite-manager`），勾選 **Public**，點擊 **Create repository**。
-3. 點擊 **uploading an existing file**，把 **`index.html`** 拖曳上傳並點擊 **Commit changes**。
-4. 點擊上方 **Settings** > 左側 **Pages** > 在 Branch 選擇 **`main`** 後按 **Save**，等約 1～2 分鐘即會顯示你的正式網址。
+  <!-- 主要內容區塊 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-> **⚠️ 重要提醒（關於雲端同步設定）**：
-> 目前檔案內的雲端連線變數（`__firebase_config`）是搭配本協作環境自動注入的；當你把檔案下載放到外部網站（Netlify / GitHub）時，若希望電腦與手機依然跨裝置即時同步，建議到 [Firebase Console](https://console.firebase.google.com/) 建立一個免費專案（選擇 **Spark 免費方案**），開啟 **Firestore Database** 與 **Authentication（匿名登入）**，並將 Firebase 提供的 `firebaseConfig` 貼回網頁中（隨時把檔案貼回來，我可以幫你一鍵替換）。
+    <!-- ===================================================================== -->
+    <!-- 視角一：【📱 手機帶看快查】 (極簡窄版設計：僅顯示房號、名字、租期)       -->
+    <!-- ===================================================================== -->
+    <section id="view-mobile" class="fade-in">
+      <!-- 模擬手機窄版置中容器，讓電腦與手機螢幕皆能呈現單手最佳瀏覽比例 -->
+      <div class="max-w-md mx-auto">
+        <!-- 帶看模式說明提示條 -->
+        <div class="bg-slate-800 text-slate-200 rounded-2xl p-3.5 mb-4 flex items-center justify-between shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-emerald-500/20 text-emerald-400 p-2 rounded-xl">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </span>
+            <div>
+              <div class="text-xs font-bold text-white">現場帶看極簡模式（隱私保護）</div>
+              <div class="text-[11px] text-slate-400">僅顯示房號、名字與租期，不外洩個資</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-[11px] text-slate-400">五棟總空房</div>
+            <div class="text-sm font-extrabold text-emerald-400"><span id="mobile-vacant-count">0</span> 間</div>
+          </div>
+        </div>
 
----
+        <!-- 步驟一：先選擇棟別 (五棟正式名稱) -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 mb-3">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+              <i data-lucide="building" class="w-3.5 h-3.5 text-brand-600"></i>
+              步驟 1：選擇棟別
+            </span>
+            <span id="mobile-selected-bldg-label" class="text-xs font-bold text-brand-600">目前檢視：光屋一館</span>
+          </div>
+          <div id="mobile-building-selector" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <!-- 由 JS 動態渲染五棟按鈕與空房數 -->
+          </div>
+        </div>
 
-## 第二階段：變成「手機 APP」（安裝到手機桌面）
+        <!-- 步驟二：搜尋與狀態快選按鈕 -->
+        <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 mb-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+              <i data-lucide="door-open" class="w-3.5 h-3.5 text-emerald-600"></i>
+              步驟 2：查看該棟房號
+            </span>
+          </div>
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="mobile-search" oninput="renderMobileView()" placeholder="搜尋該棟房號（如 201）或房客名字..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition">
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setMobileFilter('all')" id="mfilter-all" class="mfilter-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center">
+              該棟全部
+            </button>
+            <button onclick="setMobileFilter('vacant')" id="mfilter-vacant" class="mfilter-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center">
+              🟢 空房可出租
+            </button>
+            <button onclick="setMobileFilter('expiring')" id="mfilter-expiring" class="mfilter-btn py-2 px-2 rounded-xl text-xs font-bold border transition text-center">
+              🟡 即將到期
+            </button>
+          </div>
+          <!-- 學年度空房快查（統一 7/1 - 6/30 租期制） -->
+          <div class="pt-2 border-t border-slate-100 space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
+                <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+                查詢年度空房（7/1 - 6/30 租期）
+              </span>
+              <span id="mobile-year-hint" class="text-[10px] text-slate-400">目前顯示全部年度</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" onclick="setMobileTargetYear('all')" id="myear-all" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">不限年度</button>
+              <button type="button" onclick="setMobileTargetYear('115')" id="myear-115" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">115年空房</button>
+              <button type="button" onclick="setMobileTargetYear('116')" id="myear-116" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">116年空房</button>
+              <button type="button" onclick="setMobileTargetYear('117')" id="myear-117" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">117年空房</button>
+            </div>
+          </div>
+          <!-- 樓層快篩 -->
+          <div id="mobile-floor-filter-bar" class="pt-2 border-t border-slate-100 space-y-1.5">
+            <div class="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+              <i data-lucide="layers" class="w-3.5 h-3.5 text-brand-600"></i>
+              樓層快篩
+            </div>
+            <div id="mobile-floor-buttons" class="flex flex-wrap gap-1.5">
+              <!-- 由 JS 依該棟實際樓層動態渲染 -->
+            </div>
+          </div>
+          <!-- 色標快篩（黃色、藍色、綠色） -->
+          <div class="pt-2 border-t border-slate-100 space-y-1.5">
+            <div class="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+              <i data-lucide="tag" class="w-3.5 h-3.5 text-slate-500"></i>
+              房號色標篩選
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" onclick="setMobileColorFilter('all')" id="mcolor-all" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">全部</button>
+              <button type="button" onclick="setMobileColorFilter('yellow')" id="mcolor-yellow" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">🟡 黃色</button>
+              <button type="button" onclick="setMobileColorFilter('blue')" id="mcolor-blue" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">🔵 藍色</button>
+              <button type="button" onclick="setMobileColorFilter('green')" id="mcolor-green" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center">🟢 綠色</button>
+            </div>
+          </div>
+          <!-- 條件式房型快篩（僅「光屋一館」「光屋二館 B棟」與「光屋二館 A棟」顯示） -->
+          <div id="mobile-roomtype-filter-bar" class="hidden pt-2 border-t border-slate-100 space-y-1.5">
+            <div class="text-[11px] font-bold text-slate-500 flex items-center gap-1">
+              <i data-lucide="bed-double" class="w-3.5 h-3.5 text-indigo-600"></i>
+              房型快篩
+            </div>
+            <div id="mobile-roomtype-buttons" class="grid grid-cols-3 gap-1.5">
+              <!-- 由 JS 依所選棟別動態渲染可用房型按鈕 -->
+            </div>
+          </div>
+        </div>
 
-網站上線並拿到網址後，不需要透過 App Store 或 Google Play 審核，就能直接裝進手機當作獨立 App 使用：
+        <!-- 極簡卡片清單：嚴格只顯示【房號】、【名字】、【租期】與現場狀態切換 -->
+        <div id="mobile-room-list" class="space-y-3 pb-10">
+          <!-- 由 JS 動態渲染 -->
+        </div>
+      </div>
+    </section>
 
-### iPhone / iPad（使用 Safari）
-1. 用手機內建的 **Safari** 瀏覽器打開你的網站網址。
-2. 點擊螢幕最下方工具列中間的 **「分享」圖示**（正方形中間有一個向上箭頭）。
-3. 往下滑動選單，點擊 **「加入主畫面」**。
-4. 確認名稱為「智居套房」後點擊右上角 **「新增」**。
-5. 回到手機桌面就會看到專屬 App 圖示，點開後會以**全螢幕無網址列**的獨立 App 視窗執行！
+    <!-- ===================================================================== -->
+    <!-- 視角二：【💻 完整管理後台】 (完整房客個資、身分證、地址、手機、物品清單) -->
+    <!-- ===================================================================== -->
+    <section id="view-admin" class="hidden fade-in">
+      <!-- 頂部統計與工具列 -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-5">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">房客檔案與套房資產管理後台</h2>
+          <p class="text-sm text-slate-500 mt-0.5">先選擇棟別，再點擊左側房號檢視完整房客資料與屋內物品點交明細</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="openAddRoomModal()" class="inline-flex items-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            新增套房
+          </button>
+          <button onclick="exportRoomsCSV()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            匯出 Excel (CSV)
+          </button>
+          <button onclick="confirmResetData()" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-600 border border-slate-300 text-sm font-medium px-3.5 py-2.5 rounded-xl transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            重置範例資料
+          </button>
+        </div>
+      </div>
 
-### Android 手機（使用 Chrome）
-1. 用 **Chrome** 瀏覽器打開你的網站網址。
-2. 點擊右上角的 **「⋮」選單圖示**。
-3. 選擇 **「加到主畫面」** 或 **「安裝應用程式」**。
-4. 按下確認後，手機桌面與應用程式清單就會出現專屬 App 圖示。
+      <!-- 五棟快速切換分頁卡片 -->
+      <div class="mb-5">
+        <div class="text-xs font-bold text-slate-500 mb-2 flex items-center gap-1.5">
+          <i data-lucide="building-2" class="w-3.5 h-3.5 text-brand-600"></i>
+          步驟 1：選擇管理棟別
+        </div>
+        <div id="admin-building-tabs" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <!-- 由 JS 動態渲染五棟卡片 -->
+        </div>
+      </div>
 
----
+      <!-- 統計概覽卡片（顯示當前所選棟別數據） -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <div id="stat-bldg-title" class="text-xs font-medium text-slate-500">光屋一館 總套房數</div>
+          <div id="stat-total-rooms" class="text-2xl font-bold text-slate-900 mt-1">0 間</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-medium text-emerald-600">🟢 該棟空房（可出租）</div>
+          <div id="stat-vacant-rooms" class="text-2xl font-bold text-emerald-600 mt-1">0 間</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-medium text-amber-600">🟡 即將到期（30天內）</div>
+          <div id="stat-expiring-rooms" class="text-2xl font-bold text-amber-600 mt-1">0 間</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-medium text-slate-500">該棟已出租月租金</div>
+          <div id="stat-monthly-rent" class="text-2xl font-bold text-slate-900 mt-1">$0</div>
+        </div>
+      </div>
 
-## 第三階段：使用過程中遇到「後續修改或功能調整」該怎麼辦？
+      <!-- 主從式左右雙欄配置 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- 左側：該棟房間總覽列表 (佔 5 欄) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+          <div class="p-4 border-b border-slate-100 bg-slate-50/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 id="admin-list-heading" class="font-bold text-slate-800 text-sm">步驟 2：選擇 光屋一館 房號</h3>
+              <span id="admin-list-count" class="text-xs text-slate-500">共 0 筆</span>
+            </div>
+            <div class="flex gap-2">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="admin-search" oninput="renderAdminList()" placeholder="搜尋房號、姓名、手機..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+              </div>
+              <select id="admin-status-filter" onchange="renderAdminList()" class="bg-white border border-slate-200 rounded-xl text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="all">全部狀態</option>
+                <option value="vacant">空房可出租</option>
+                <option value="occupied">已出租</option>
+                <option value="expiring">即將到期</option>
+              </select>
+            </div>
+            <!-- 後台樓層快篩 -->
+            <div id="admin-floor-buttons" class="flex flex-wrap gap-1.5">
+              <!-- 由 JS 依該棟實際樓層動態渲染 -->
+            </div>
+            <!-- 後台色標快篩 -->
+            <div class="grid grid-cols-4 gap-1.5">
+              <button type="button" onclick="setAdminColorFilter('all')" id="acolor-all" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition text-center">全部色標</button>
+              <button type="button" onclick="setAdminColorFilter('yellow')" id="acolor-yellow" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition text-center">🟡 黃色</button>
+              <button type="button" onclick="setAdminColorFilter('blue')" id="acolor-blue" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition text-center">🔵 藍色</button>
+              <button type="button" onclick="setAdminColorFilter('green')" id="acolor-green" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition text-center">🟢 綠色</button>
+            </div>
+            <!-- 後台條件式房型快篩（僅「光屋一館」「光屋二館 B棟」與「光屋二館 A棟」顯示） -->
+            <div id="admin-roomtype-filter-bar" class="hidden grid grid-cols-3 gap-1.5 pt-1">
+              <!-- 由 JS 依所選棟別動態渲染可用房型按鈕 -->
+            </div>
+          </div>
 
-這套系統是**單一網頁檔案架構**，未來的修改與升級非常彈性，你不需要自己學寫程式，只要照以下流程操作即可：
+          <div id="admin-room-list" class="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+        </div>
 
-### 情況 1：只是日常資料異動（新增房客、退租、改租金、修繕派工）
-* **完全不需要改程式碼！** 直接在電腦或手機網頁上操作、儲存即可，所有房客、設備與維修紀錄都會即時更新。
+        <!-- 右側：選中房間之「完整房客資料」與「房間內物品清單」 (佔 7 欄) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+          <div id="admin-detail-panel">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+        </div>
+      </div>
+    </section>
 
-### 情況 2：想修改系統功能（例如：新增第 6 棟、調整預設房租、新增欄位或報表格式）
-1. **保留原始檔案**：隨時保留你電腦裡最新版本的 `index.html`。
-2. **回來找我修改**：把你要修改的需求告訴我（如果之前有請其他工程師改過，也可以直接把 `index.html` 內容貼給我），我會直接幫你更新好並產生新版檔案。
-3. **覆蓋更新網站（10 秒完成，手機 App 自動同步升級）**：
-   * 若使用 **Netlify**：進入你的網站後台 > **Deploys**，把新的 `suite-app` 資料夾再拖曳進去一次覆蓋即可。
-   * 若使用 **GitHub Pages**：進入儲存庫把新的 `index.html` 上傳覆蓋原檔即可。
-   * **手機上的 App 不需要重新安裝！** 下次打開手機桌面上的 App 時，就會自動載入最新功能與畫面。
+    <!-- ===================================================================== -->
+    <!-- 視角三：【🔧 維修系統】 (報修工單管理、派工師傅、費用紀錄、狀態切換)     -->
+    <!-- ===================================================================== -->
+    <section id="view-repair" class="hidden fade-in">
+      <!-- 頂部標題與新增報修按鈕 -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">套房修繕與工單追蹤系統</h2>
+          <p class="text-sm text-slate-500 mt-0.5">已整合您的專屬 Google 報修表單，可匯入表單回覆並追蹤維修進度與費用</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <a href="https://docs.google.com/forms/d/e/1FAIpQLSfink3NqyuV782yeYMqwyc3d3xusjMNr40sMFu7u7si_hHc4g/viewform?usp=header" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-xs transition">
+            <i data-lucide="external-link" class="w-4 h-4 text-purple-600"></i>
+            開啟原 Google 表單
+          </a>
+          <label class="inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-3.5 py-2.5 rounded-xl shadow-xs transition cursor-pointer">
+            <i data-lucide="file-up" class="w-4 h-4"></i>
+            匯入表單 CSV
+            <input type="file" accept=".csv" onchange="importGoogleFormCSV(event)" class="hidden">
+          </label>
+          <button onclick="openTenantReportModal()" class="inline-flex items-center justify-center gap-1.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            + 報修登記 / 檢視表單
+          </button>
+        </div>
+      </div>
 
-### 情況 3：定期備份習慣（雙重保險）
-* 建議每個月底在「💻 完整管理後台」點擊一次 **「匯出 Excel (CSV)」**，將五棟套房與房客總表下載一份存放在電腦或雲端硬碟，作為帳務與合約的永久備份。
+      <!-- Google 表單 QR Code 整合提示橫幅 -->
+      <div class="bg-purple-50/90 border border-purple-200/80 rounded-2xl p-3.5 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start sm:items-center gap-2.5">
+          <span class="bg-purple-600 text-white p-2 rounded-xl shrink-0">
+            <i data-lucide="qr-code" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <div class="text-xs font-bold text-purple-950">既有現場 QR Code 報修表單已綁定整合</div>
+            <div class="text-xs text-purple-800/80 mt-0.5">房客掃描原本貼紙填寫 Google 表單後，您可從 Google 試算表下載 CSV 一鍵匯入此處追蹤進度與費用，或直接手動登錄。</div>
+          </div>
+        </div>
+        <button type="button" onclick="copyGoogleFormUrl()" class="inline-flex items-center justify-center gap-1.5 bg-white hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold px-3 py-2 rounded-xl transition shrink-0">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          複製報修表單網址
+        </button>
+      </div>
+
+      <!-- 維修統計卡片 -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white p-4 rounded-2xl border border-rose-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-rose-600">🔴 待處理工單</span>
+            <span class="bg-rose-100 text-rose-700 p-1.5 rounded-lg"><i data-lucide="alert-circle" class="w-4 h-4"></i></span>
+          </div>
+          <div id="repair-stat-pending" class="text-2xl font-bold text-rose-600 mt-2">0 件</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-amber-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-amber-600">🟡 已派工處理中</span>
+            <span class="bg-amber-100 text-amber-700 p-1.5 rounded-lg"><i data-lucide="hammer" class="w-4 h-4"></i></span>
+          </div>
+          <div id="repair-stat-assigned" class="text-2xl font-bold text-amber-600 mt-2">0 件</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-emerald-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-emerald-600">🟢 已完工結案</span>
+            <span class="bg-emerald-100 text-emerald-700 p-1.5 rounded-lg"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+          </div>
+          <div id="repair-stat-done" class="text-2xl font-bold text-emerald-600 mt-2">0 件</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-500">篩選範圍維修支出</span>
+            <span class="bg-slate-100 text-slate-700 p-1.5 rounded-lg"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <div id="repair-stat-cost" class="text-2xl font-bold text-slate-900 mt-2">$0</div>
+        </div>
+      </div>
+
+      <!-- 篩選與工單列表 -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <!-- 棟別篩選列 -->
+        <div class="px-4 pt-3.5 pb-2.5 border-b border-slate-100 bg-slate-50/90 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-500 mr-1">棟別篩選：</span>
+          <div id="repair-building-filters" class="flex flex-wrap items-center gap-1.5">
+            <!-- JS 動態渲染全部棟別 / A棟~E棟 -->
+          </div>
+        </div>
+
+        <!-- 狀態與關鍵字篩選列 -->
+        <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50/50">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="setRepairFilter('all')" id="rfilter-all" class="rfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">全部狀態</button>
+            <button onclick="setRepairFilter('pending')" id="rfilter-pending" class="rfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🔴 待處理</button>
+            <button onclick="setRepairFilter('assigned')" id="rfilter-assigned" class="rfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🟡 已派工</button>
+            <button onclick="setRepairFilter('done')" id="rfilter-done" class="rfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border transition">🟢 已完工</button>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="repair-search" oninput="renderRepairView()" placeholder="搜尋房號、項目或描述..." class="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-brand-500">
+          </div>
+        </div>
+
+        <!-- 響應式工單表格 -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                <th class="py-3.5 px-4">工單編號 / 日期</th>
+                <th class="py-3.5 px-4">棟別 / 房號 / 房客</th>
+                <th class="py-3.5 px-4">報修項目與問題描述</th>
+                <th class="py-3.5 px-4">維修金額</th>
+                <th class="py-3.5 px-4">處理狀態</th>
+                <th class="py-3.5 px-4 text-right">操作</th>
+              </tr>
+            </thead>
+            <tbody id="repair-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- 由 JS 動態渲染 -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗一：租客線上報修入口（內嵌專屬 Google 表單 + 網站快速登記雙模式）   -->
+  <!-- ===================================================================== -->
+  <div id="modal-tenant-report" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden fade-in max-h-[92vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="bg-amber-500 text-slate-950 p-1.5 rounded-lg"><i data-lucide="wrench" class="w-4 h-4"></i></span>
+          <div>
+            <h3 class="font-bold text-base">租客線上報修入口</h3>
+            <p class="text-xs text-slate-400">已串連您的專屬 Google 報修表單（與現場 QR Code 同步）</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-tenant-report')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- 模式切換列 -->
+      <div class="bg-slate-100 px-5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+          <button type="button" id="report-mode-gform" onclick="switchReportModalMode('gform')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-purple-600 text-white">
+            📋 專屬 Google 報修表單
+          </button>
+          <button type="button" id="report-mode-quick" onclick="switchReportModalMode('quick')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+            ⚡ 直接新增至網站看板
+          </button>
+        </div>
+        <a href="https://docs.google.com/forms/d/e/1FAIpQLSfink3NqyuV782yeYMqwyc3d3xusjMNr40sMFu7u7si_hHc4g/viewform?usp=header" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-purple-700 hover:text-purple-900 flex items-center gap-1">
+          <span>新視窗開啟</span>
+          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+        </a>
+      </div>
+
+      <!-- 模式 A：內嵌 Google 表單 -->
+      <div id="report-gform-container" class="flex-1 overflow-y-auto bg-slate-50 min-h-[460px]">
+        <iframe src="https://docs.google.com/forms/d/e/1FAIpQLSfink3NqyuV782yeYMqwyc3d3xusjMNr40sMFu7u7si_hHc4g/viewform?embedded=true" class="w-full h-[500px] border-0" loading="lazy">載入 Google 表單中…</iframe>
+      </div>
+
+      <!-- 模式 B：直接新增至網站維修看板 -->
+      <form id="form-tenant-report" onsubmit="submitTenantReport(event)" class="hidden p-5 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">1. 選擇棟別 <span class="text-rose-500">*</span></label>
+            <select id="report-building-select" onchange="updateReportRoomOptions()" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="光屋一館">光屋一館</option>
+              <option value="光屋二館 B棟">光屋二館 B棟</option>
+              <option value="光屋二館 A棟">光屋二館 A棟</option>
+              <option value="華盛街">華盛街</option>
+              <option value="水秀路">水秀路</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">2. 選擇房號 <span class="text-rose-500">*</span></label>
+            <select id="report-room-select" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <!-- JS 依棟別動態填入房號 -->
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">報修類別 / 設備項目 <span class="text-rose-500">*</span></label>
+          <select id="report-category" required class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            <option value="冷氣空調">冷氣空調（不冷、漏水、異音）</option>
+            <option value="衛浴水電">衛浴水電（馬桶阻塞、水龍頭漏水、熱水器）</option>
+            <option value="家電設備">家電設備（冰箱、洗衣機、電視）</option>
+            <option value="門鎖門窗">門鎖門窗（電子鎖沒電、紗窗破損）</option>
+            <option value="網路燈具">網路燈具（Wi-Fi 斷線、電燈閃爍）</option>
+            <option value="其他修繕">其他修繕項目</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">詳細問題描述 <span class="text-rose-500">*</span></label>
+          <textarea id="report-desc" rows="3" required placeholder="請簡述故障狀況與方便師傅進房維修的時段..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-tenant-report')" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">取消</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">送出報修單</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗二：新增套房 / 帶看現場快速簽約入住                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-add-room" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden fade-in max-h-[90vh] flex flex-col">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+        <h3 id="modal-room-title" class="font-bold text-base">新增套房資料</h3>
+        <button onclick="closeModal('modal-add-room')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="form-add-room" onsubmit="submitNewRoom(event)" class="p-5 space-y-4 overflow-y-auto">
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">棟別 <span class="text-rose-500">*</span></label>
+            <select id="new-room-building" onchange="toggleNewRoomTypeField()" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="光屋一館">光屋一館</option>
+              <option value="光屋二館 B棟">光屋二館 B棟</option>
+              <option value="光屋二館 A棟">光屋二館 A棟</option>
+              <option value="華盛街">華盛街</option>
+              <option value="水秀路">水秀路</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">房號 <span class="text-rose-500">*</span></label>
+            <input type="text" id="new-room-number" required placeholder="例如：T101 或 H201" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">月租金 (NT$)</label>
+            <input type="number" id="new-room-rent" value="12000" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">樓層 / 分區</label>
+            <input type="text" id="new-room-floor" placeholder="例如：1樓、2-5樓、6樓" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">色標分類</label>
+            <select id="new-room-color" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <option value="">無色標</option>
+              <option value="yellow">🟡 黃色</option>
+              <option value="blue">🔵 藍色</option>
+              <option value="green">🟢 綠色</option>
+            </select>
+          </div>
+        </div>
+        <div id="new-roomtype-wrapper" class="hidden">
+          <label class="block text-xs font-bold text-slate-700 mb-1">房型</label>
+          <select id="new-room-type" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <!-- 由 JS 依所選棟別動態填入可用房型選項 -->
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">目前狀態</label>
+          <select id="new-room-status" onchange="toggleNewTenantFields()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <option value="vacant">🟢 空房可出租</option>
+            <option value="occupied">🔵 已出租</option>
+          </select>
+        </div>
+
+        <div id="new-tenant-fields" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <div class="text-xs font-bold text-brand-700">房客基本資料</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">房客姓名</label>
+              <input type="text" id="new-tenant-name" placeholder="王小明" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">身分證字號</label>
+              <input type="text" id="new-tenant-id" placeholder="E123456789" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">年級科系或職業</label>
+              <input type="text" id="new-tenant-occupation" placeholder="例如：高醫醫學系大三 / 工程師" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">入住人數</label>
+              <input type="number" id="new-tenant-occupants" value="1" min="1" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">手機號碼</label>
+              <input type="text" id="new-tenant-phone" placeholder="0912-345-678" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">戶籍 / 通訊地址</label>
+              <input type="text" id="new-tenant-address" placeholder="高雄市三民區建工路..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+          </div>
+          <div class="text-xs font-bold text-emerald-700 pt-1">費用與帳務設定</div>
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">押金 (NT$)</label>
+              <input type="number" id="new-tenant-deposit" value="24000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">訂金 (NT$)</label>
+              <input type="number" id="new-tenant-booking-deposit" value="0" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">水費 (預設100)</label>
+              <input type="number" id="new-tenant-water-fee" value="100" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">電費/度 (預設5)</label>
+              <input type="number" step="0.1" id="new-tenant-electricity-rate" value="5" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">垃圾清運費 (預設100)</label>
+              <input type="number" id="new-tenant-garbage-fee" value="100" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">設備維護費 (預設1000)</label>
+              <input type="number" id="new-tenant-maintenance-fee" value="1000" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">緊急聯絡人</label>
+              <input type="text" id="new-emergency-name" placeholder="王大明（父親）" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">聯絡人電話</label>
+              <input type="text" id="new-emergency-phone" placeholder="0987-654-321" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">租期起日</label>
+              <input type="date" id="new-lease-start" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">租期訖日</label>
+              <input type="date" id="new-lease-end" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-add-room')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm">儲存套房</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗三：現場快速簽約入住（帶看手機頁專用）                              -->
+  <!-- ===================================================================== -->
+  <div id="modal-quick-checkin" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="bg-emerald-600 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-base">現場帶看成交：快速登記入住</h3>
+          <p id="quick-checkin-subtitle" class="text-xs text-emerald-100">房號 102</p>
+        </div>
+        <button onclick="closeModal('modal-quick-checkin')" class="text-emerald-100 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="submitQuickCheckin(event)" class="p-5 space-y-3.5">
+        <input type="hidden" id="qc-room-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">房客姓名 <span class="text-rose-500">*</span></label>
+            <input type="text" id="qc-name" required placeholder="請輸入姓名" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">手機號碼 <span class="text-rose-500">*</span></label>
+            <input type="text" id="qc-phone" required placeholder="09XX-XXX-XXX" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">身分證字號</label>
+          <input type="text" id="qc-idcard" placeholder="可先留空，稍後於電腦後台補齊" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">戶籍 / 通訊地址</label>
+          <input type="text" id="qc-address" placeholder="可稍後於電腦後台補齊" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">租期起日 <span class="text-rose-500">*</span></label>
+            <input type="date" id="qc-start" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">租期訖日 <span class="text-rose-500">*</span></label>
+            <input type="date" id="qc-end" required class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-quick-checkin')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">確認簽約入住</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗四：通用確認對話框（取代 alert/confirm）                          -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-2xl border border-slate-200 overflow-hidden fade-in p-5">
+      <div class="flex items-start gap-3">
+        <div class="bg-amber-100 text-amber-600 p-2 rounded-xl shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="font-bold text-slate-900 text-base">確認操作</h3>
+          <p id="confirm-message" class="text-xs text-slate-500 mt-1 leading-relaxed">確定要執行此操作嗎？</p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button type="button" onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">取消</button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 彈窗五：安裝至手機桌面（PWA App 設定引導）                            -->
+  <!-- ===================================================================== -->
+  <div id="modal-pwa-install" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="bg-emerald-500 text-white p-1.5 rounded-lg"><i data-lucide="smartphone" class="w-4 h-4"></i></span>
+          <div>
+            <h3 class="font-bold text-base">加入手機主畫面（變成專屬 App）</h3>
+            <p class="text-xs text-slate-400">全螢幕無網址列執行，支援即時雲端資料同步</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-pwa-install')" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-sm text-slate-700">
+        <!-- Android / Chrome 一鍵安裝按鈕（若瀏覽器支援） -->
+        <div id="pwa-direct-install-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-emerald-900 text-xs">您的裝置支援一鍵安裝！</div>
+            <div class="text-xs text-emerald-700 mt-0.5">點擊右側按鈕直接將「智居套房」安裝到桌面</div>
+          </div>
+          <button type="button" onclick="triggerPwaInstallPrompt()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 shadow-xs">
+            立即安裝 App
+          </button>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-white">iPhone / iPad</span>
+            Safari 瀏覽器設定步驟
+          </div>
+          <ol class="list-decimal list-inside text-xs text-slate-600 space-y-1.5 leading-relaxed">
+            <li>使用 <strong>Safari</strong> 開啟此網站網址</li>
+            <li>點擊螢幕下方工具列中間的 <strong>「分享」圖示（方框向上箭頭）</strong></li>
+            <li>往下滑動並點擊 <strong>「加入主畫面」</strong></li>
+            <li>點擊右上角 <strong>「新增」</strong>，桌面即出現專屬 App 圖示！</li>
+          </ol>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 space-y-2">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5 text-xs">
+            <span class="px-2 py-0.5 rounded bg-emerald-600 text-white">Android</span>
+            Chrome 瀏覽器設定步驟
+          </div>
+          <ol class="list-decimal list-inside text-xs text-slate-600 space-y-1.5 leading-relaxed">
+            <li>使用 <strong>Chrome</strong> 開啟此網站網址</li>
+            <li>點擊右上角 <strong>「⋮」選單圖示</strong></li>
+            <li>選擇 <strong>「加到主畫面」</strong> 或 <strong>「安裝應用程式」</strong></li>
+            <li>確認安裝後，即可從手機桌面一鍵開啟使用！</li>
+          </ol>
+        </div>
+
+        <div class="pt-1 flex justify-end">
+          <button type="button" onclick="closeModal('modal-pwa-install')" class="px-5 py-2 rounded-xl text-xs font-bold bg-slate-900 hover:bg-slate-800 text-white">我知道了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JavaScript 核心邏輯與雲端即時同步模組                                   -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 0. PWA 手機主畫面設定（動態生成 App 圖示與 Web App Manifest）
+    // =========================================================================
+    let deferredInstallPrompt = null;
+
+    function setupPwaManifestAndIcons() {
+      try {
+        const svgIcon = `
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+            <rect width="512" height="512" rx="112" fill="#0f172a"/>
+            <rect x="44" y="44" width="424" height="424" rx="88" fill="#10b981" fill-opacity="0.14"/>
+            <path d="M136 392V176a24 24 0 0 1 24-24h112a24 24 0 0 1 24 24v216M296 240h56a24 24 0 0 1 24 24v128M112 392h288" stroke="#10b981" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            <rect x="184" y="204" width="28" height="28" rx="6" fill="#34d399"/>
+            <rect x="236" y="204" width="28" height="28" rx="6" fill="#34d399"/>
+            <rect x="184" y="264" width="28" height="28" rx="6" fill="#34d399"/>
+            <rect x="236" y="264" width="28" height="28" rx="6" fill="#34d399"/>
+            <rect x="196" y="332" width="40" height="60" rx="6" fill="#10b981"/>
+          </svg>
+        `.trim();
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        const img = new Image();
+        const svgBlob = new Blob([svgIcon], { type: 'image/svg+xml;charset=utf-8' });
+        const svgUrl = URL.createObjectURL(svgBlob);
+
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, 512, 512);
+          URL.revokeObjectURL(svgUrl);
+          const pngDataUrl = canvas.toDataURL('image/png');
+
+          const appleIconEl = document.getElementById('pwa-apple-icon');
+          if (appleIconEl) appleIconEl.href = pngDataUrl;
+
+          const manifestObj = {
+            name: '智居套房管理系統',
+            short_name: '智居套房',
+            description: '帶看快查・管理後台・維修整合平台',
+            start_url: window.location.href,
+            display: 'standalone',
+            background_color: '#0f172a',
+            theme_color: '#0f172a',
+            orientation: 'portrait-primary',
+            icons: [
+              {
+                src: pngDataUrl,
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any maskable'
+              }
+            ]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(manifestBlob);
+          const manifestLink = document.getElementById('pwa-manifest-link');
+          if (manifestLink) manifestLink.href = manifestUrl;
+        };
+        img.src = svgUrl;
+      } catch (err) {
+        console.warn('PWA Manifest 初始化略過:', err);
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const directBox = document.getElementById('pwa-direct-install-box');
+      if (directBox) directBox.classList.remove('hidden');
+    });
+
+    function openPwaInstallModal() {
+      const directBox = document.getElementById('pwa-direct-install-box');
+      if (directBox) {
+        directBox.classList.toggle('hidden', !deferredInstallPrompt);
+      }
+      document.getElementById('modal-pwa-install').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    async function triggerPwaInstallPrompt() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') {
+        showToast('已開始將「智居套房」安裝至手機桌面！');
+        closeModal('modal-pwa-install');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    // =========================================================================
+    // 1. 雲端資料庫連線與狀態顯示設定
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    let db = null;
+    let auth = null;
+    let cloudUser = null;
+    let isCloudReady = false;
+    let hasSeededInitialRooms = false;
+    let hasSeededInitialRepairs = false;
+
+    function updateCloudSyncStatus(state, labelText) {
+      const pairs = [
+        { dot: document.getElementById('cloud-sync-dot'), text: document.getElementById('cloud-sync-text') },
+        { dot: document.getElementById('cloud-sync-dot-mobile'), text: document.getElementById('cloud-sync-text-mobile') }
+      ];
+      pairs.forEach(({ dot, text }) => {
+        if (!dot || !text) return;
+        text.textContent = labelText;
+        if (state === 'synced') {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        } else if (state === 'syncing') {
+          dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+        }
+      });
+    }
+
+    const BUILDING_LIST = [
+      { id: 'b1', name: '光屋一館' },
+      { id: 'b2', name: '光屋二館 B棟' },
+      { id: 'b3', name: '光屋二館 A棟' },
+      { id: 'b4', name: '華盛街' },
+      { id: 'b5', name: '水秀路' }
+    ];
+    const BUILDINGS = BUILDING_LIST.map(b => b.name);
+
+    const BUILDING_ROOM_TYPES = {
+      '光屋一館': ['中房間', '大房間'],
+      '光屋二館 B棟': ['小房間', '大房間', '三人房'],
+      '光屋二館 A棟': ['小房間', '大房間', '三人房']
+    };
+    const ROOM_TYPE_BUILDINGS = Object.keys(BUILDING_ROOM_TYPES);
+
+    function getAllowedRoomTypes(building) {
+      return BUILDING_ROOM_TYPES[building] || [];
+    }
+
+    function hasRoomTypeFeature(building) {
+      return ROOM_TYPE_BUILDINGS.includes(building);
+    }
+
+    const TARGET_ACADEMIC_YEARS = {
+      '115': { label: '115年 (2026/07/01~2027/06/30)', start: '2026-07-01', end: '2027-06-30' },
+      '116': { label: '116年 (2027/07/01~2028/06/30)', start: '2027-07-01', end: '2028-06-30' },
+      '117': { label: '117年 (2028/07/01~2029/06/30)', start: '2028-07-01', end: '2029-06-30' }
+    };
+
+    const COLOR_TAG_META = {
+      yellow: { label: '黃色', dot: '🟡', badgeClass: 'bg-amber-50 text-amber-800 border-amber-200' },
+      blue: { label: '藍色', dot: '🔵', badgeClass: 'bg-sky-50 text-sky-800 border-sky-200' },
+      green: { label: '綠色', dot: '🟢', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+    };
+
+    const LEGACY_BUILDING_MAP = {
+      'A棟': '光屋一館',
+      'B棟': '光屋二館 B棟',
+      'C棟': '光屋二館 A棟',
+      'D棟': '華盛街',
+      'E棟': '水秀路'
+    };
+
+    const PRESET_EQUIPMENT = {
+      GUANGWU_2_SINGLE_AND_TRIPLE: [
+        '電視', 'MOD', '冷氣', '電熱水爐', '單人床', '單人床彈簧床', '保潔墊',
+        '偵煙器', '衣櫃', '書桌', '椅子', '冰箱', '鞋架', '鐵層架', '方桌', '房門鑰匙'
+      ],
+      GUANGWU_DOUBLE: [
+        '電視', 'MOD', '冷氣', '電熱水爐', '雙人床', '雙人彈簧床', '保潔墊',
+        '偵煙器', '衣櫃', '書桌', '椅子', '冰箱', '鞋架', '床邊櫃', '雙人沙發', '鐵層架', '小方桌', '房門鑰匙'
+      ],
+      GUANGWU_1_SINGLE: [
+        '電視', 'MOD', '冷氣', '電熱水爐', '雙人床', '雙人彈簧床', '保潔墊',
+        '偵煙器', '衣櫃', '書桌', '椅子', '冰箱', '鞋架', '床邊櫃', '鐵層架', '小方桌', '房門鑰匙'
+      ],
+      HUASHENG: [
+        '電視', 'MOD', '冷氣', '電熱水爐', '雙人床', '雙人彈簧床', '保潔墊',
+        '偵煙器', '衣櫃', '書桌', '椅子', '冰箱', '鞋架', '房門鑰匙'
+      ],
+      SHUIXIU: [
+        '電視', '網路機', '冷氣', '電熱水爐', '雙人彈簧床', '保潔墊',
+        '偵煙器', '衣櫃', '書桌', '椅子', '冰箱', '房門鑰匙', '沙發', '茶几'
+      ],
+      DEFAULT: [
+        '電視', 'MOD', '冷氣', '電熱水爐', '雙人床', '雙人彈簧床', '保潔墊',
+        '偵煙器', '衣櫃', '書桌', '椅子', '冰箱', '鞋架', '房門鑰匙'
+      ]
+    };
+
+    function getDefaultEquipmentNames(building, roomType) {
+      if (roomType === '三人房') {
+        return PRESET_EQUIPMENT.GUANGWU_2_SINGLE_AND_TRIPLE;
+      }
+      if ((building === '光屋二館 A棟' || building === '光屋二館 B棟') && (roomType === '小房間' || roomType === '單人房')) {
+        return PRESET_EQUIPMENT.GUANGWU_2_SINGLE_AND_TRIPLE;
+      }
+      if ((building === '光屋一館' || building === '光屋二館 A棟' || building === '光屋二館 B棟') && (roomType === '大房間' || roomType === '雙人房')) {
+        return PRESET_EQUIPMENT.GUANGWU_DOUBLE;
+      }
+      if (building === '光屋一館' && (roomType === '中房間' || roomType === '單人房')) {
+        return PRESET_EQUIPMENT.GUANGWU_1_SINGLE;
+      }
+      if (building === '華盛街') {
+        return PRESET_EQUIPMENT.HUASHENG;
+      }
+      if (building === '水秀路') {
+        return PRESET_EQUIPMENT.SHUIXIU;
+      }
+      return PRESET_EQUIPMENT.DEFAULT;
+    }
+
+    function getDefaultRentByType(building, roomType) {
+      if (building === '光屋二館 A棟' || building === '光屋二館 B棟') {
+        if (roomType === '小房間' || roomType === '單人房') return 6000;
+        if (roomType === '大房間' || roomType === '雙人房') return 7300;
+        if (roomType === '三人房') return 9600;
+      }
+      if (building === '光屋一館') {
+        return roomType === '大房間' ? 7300 : 6600;
+      }
+      if (building === '華盛街') return 11800;
+      if (building === '水秀路') return 12000;
+      return 12000;
+    }
+
+    function buildDefaultItems(building, roomType, prefix = 'item') {
+      return getDefaultEquipmentNames(building, roomType).map((name, idx) => ({
+        id: `${prefix}-${Date.now()}-${idx + 1}`,
+        name,
+        status: 'normal'
+      }));
+    }
+
+    function createPresetRoom({ id, building, floor, roomNumber, roomType, colorTag, status, rent, tenantName = '', occupation = '', occupants = 0, phone = '', leaseStart = '', leaseEnd = '', note = '無' }) {
+      const isOccupied = status === 'occupied';
+      return {
+        id,
+        building,
+        floor: floor || '',
+        roomNumber,
+        roomType: roomType || '',
+        colorTag: colorTag || '',
+        status,
+        rent,
+        deposit: rent * 2,
+        bookingDeposit: isOccupied ? 3000 : 0,
+        waterFee: 100,
+        electricityRate: 5,
+        garbageFee: 100,
+        maintenanceFee: 1000,
+        tenant: {
+          name: isOccupied ? tenantName : '',
+          idCard: isOccupied ? 'E123456789' : '',
+          occupation: isOccupied ? occupation : '',
+          occupants: isOccupied ? (occupants || 1) : 0,
+          phone: isOccupied ? phone : '',
+          address: isOccupied ? '高雄市三民區建工路415號' : '',
+          emergencyName: isOccupied ? '緊急聯絡人' : '',
+          emergencyPhone: isOccupied ? '0910-000-000' : '',
+          leaseStart: isOccupied ? leaseStart : '',
+          leaseEnd: isOccupied ? leaseEnd : '',
+          note: note || '無'
+        },
+        items: getDefaultEquipmentNames(building, roomType).map((name, idx) => ({
+          id: `${id}-i${idx + 1}`,
+          name,
+          status: 'normal'
+        }))
+      };
+    }
+
+    function generateAllDefaultRooms() {
+      const list = [];
+
+      // 範例承租資料對照表（光屋一館、光屋二館、華盛街統一 7/1 - 6/30 租期）
+      const sampleTenants = {
+        '光屋一館_S101': { status: 'occupied', tenantName: '林冠宇', occupation: '高科大電子系大四', occupants: 1, phone: '0912-345-678', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '光屋一館_S201': { status: 'occupied', tenantName: '陳怡君', occupation: '高醫附設醫院護理師', occupants: 1, phone: '0928-776-543', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '光屋一館_S302': { status: 'occupied', tenantName: '許家豪', occupation: '研究生', occupants: 2, phone: '0933-445-566', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
+        '光屋一館_S605': { status: 'occupied', tenantName: '鄭宇軒', occupation: '高科大機械系', occupants: 1, phone: '0944-556-677', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '光屋二館 B棟_T103': { status: 'occupied', tenantName: '張哲瑋', occupation: '高醫藥學系大二', occupants: 1, phone: '0933-819-204', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '光屋二館 B棟_T205': { status: 'occupied', tenantName: '李柏翰', occupation: '高醫牙醫系大三', occupants: 1, phone: '0911-223-344', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
+        '光屋二館 B棟_T306': { status: 'occupied', tenantName: '謝佩珊', occupation: '藥師', occupants: 2, phone: '0955-667-788', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '光屋二館 A棟_T121': { status: 'occupied', tenantName: '吳宗翰', occupation: '高醫藥學系碩士班', occupants: 1, phone: '0972-601-332', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '光屋二館 A棟_T218': { status: 'occupied', tenantName: '黃雅婷', occupation: '美妝品牌行銷專員', occupants: 2, phone: '0955-234-890', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
+        '光屋二館 A棟_T226': { status: 'occupied', tenantName: '蘇志豪', occupation: '高醫醫學系大四', occupants: 3, phone: '0929-111-222', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '華盛街_H202': { status: 'occupied', tenantName: '劉佳穎', occupation: '漢神巨蛋百貨專櫃人員', occupants: 1, phone: '0988-112-409', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '華盛街_H601': { status: 'occupied', tenantName: '何承翰', occupation: '研究生', occupants: 1, phone: '0934-444-555', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
+        '水秀路_W201': { status: 'occupied', tenantName: '蔡承翰', occupation: '銀行理財專員', occupants: 1, phone: '0911-508-792', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
+        '水秀路_W305': { status: 'occupied', tenantName: '周子涵', occupation: '軟體工程師', occupants: 1, phone: '0966-778-899', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' }
+      };
+
+      function pushRoom(id, building, floor, roomNumber, roomType, colorTag, defaultRent) {
+        const key = `${building}_${roomNumber}`;
+        const sample = sampleTenants[key];
+        list.push(createPresetRoom({
+          id,
+          building,
+          floor,
+          roomNumber,
+          roomType,
+          colorTag,
+          status: sample ? sample.status : 'vacant',
+          rent: defaultRent,
+          tenantName: sample?.tenantName || '',
+          occupation: sample?.occupation || '',
+          occupants: sample?.occupants || 0,
+          phone: sample?.phone || '',
+          leaseStart: sample?.leaseStart || '',
+          leaseEnd: sample?.leaseEnd || '',
+          note: sample?.note || '無'
+        }));
+      }
+
+      // =======================================================================
+      // 1. 第一棟：光屋一館 (1-5樓每層10間：6間中房間 + 4間大房間；6樓7間大房間)
+      // =======================================================================
+      const gw1MidTemplate = [
+        { suffix: '01', color: 'green' },
+        { suffix: '03', color: 'blue' },
+        { suffix: '05', color: 'blue' },
+        { suffix: '07', color: 'blue' },
+        { suffix: '09', color: 'yellow' },
+        { suffix: '11', color: 'yellow' }
+      ];
+      const gw1LargeTemplate = [
+        { suffix: '02', color: 'blue' },
+        { suffix: '06', color: 'green' },
+        { suffix: '08', color: 'blue' },
+        { suffix: '10', color: 'yellow' }
+      ];
+      for (let fl = 1; fl <= 5; fl++) {
+        const floorSlots = [
+          ...gw1MidTemplate.map(t => ({ num: `S${fl}${t.suffix}`, type: '中房間', color: t.color, rent: 6600 })),
+          ...gw1LargeTemplate.map(t => ({ num: `S${fl}${t.suffix}`, type: '大房間', color: t.color, rent: 7300 }))
+        ].sort((a, b) => a.num.localeCompare(b.num, 'zh-Hant', { numeric: true }));
+
+        floorSlots.forEach(slot => {
+          pushRoom(`r-b1-${slot.num}`, '光屋一館', `${fl}樓`, slot.num, slot.type, slot.color, slot.rent);
+        });
+      }
+      // 光屋一館 6樓 大房間: S605(綠色)、S606(綠色)、S607(藍色)、S608(藍色)、S609(黃色)、S610(藍色)、S611(黃色)
+      const gw1Floor6 = [
+        { num: 'S605', color: 'green' },
+        { num: 'S606', color: 'green' },
+        { num: 'S607', color: 'blue' },
+        { num: 'S608', color: 'blue' },
+        { num: 'S609', color: 'yellow' },
+        { num: 'S610', color: 'blue' },
+        { num: 'S611', color: 'yellow' }
+      ];
+      gw1Floor6.forEach(slot => {
+        pushRoom(`r-b1-${slot.num}`, '光屋一館', '6樓', slot.num, '大房間', slot.color, 7300);
+      });
+
+      // =======================================================================
+      // 2. 第二棟：光屋二館 B棟 (1-5樓每層12間：小房間預設6000元、大房間預設7300元)
+      // =======================================================================
+      const gw2bTemplate = [
+        { suffix: '01', type: '小房間', color: 'green', rent: 6000 },
+        { suffix: '02', type: '大房間', color: 'green', rent: 7300 },
+        { suffix: '03', type: '小房間', color: 'blue', rent: 6000 },
+        { suffix: '05', type: '小房間', color: 'blue', rent: 6000 },
+        { suffix: '06', type: '大房間', color: 'blue', rent: 7300 },
+        { suffix: '07', type: '小房間', color: 'blue', rent: 6000 },
+        { suffix: '08', type: '大房間', color: 'blue', rent: 7300 },
+        { suffix: '09', type: '小房間', color: 'blue', rent: 6000 },
+        { suffix: '10', type: '大房間', color: 'blue', rent: 7300 },
+        { suffix: '11', type: '小房間', color: 'yellow', rent: 6000 },
+        { suffix: '12', type: '大房間', color: 'yellow', rent: 7300 },
+        { suffix: '13', type: '小房間', color: 'yellow', rent: 6000 }
+      ];
+      for (let fl = 1; fl <= 5; fl++) {
+        gw2bTemplate.forEach(slot => {
+          const roomNum = `T${fl}${slot.suffix}`;
+          pushRoom(`r-b2-${roomNum}`, '光屋二館 B棟', `${fl}樓`, roomNum, slot.type, slot.color, slot.rent);
+        });
+      }
+
+      // =======================================================================
+      // 3. 第三棟：光屋二館 A棟 (1樓 6間 + 2-5樓每層13間；小房間6000元、大房間7300元)
+      // =======================================================================
+      const gw2aFloor1 = [
+        { num: 'T115', type: '小房間', color: 'yellow', rent: 6000 },
+        { num: 'T116', type: '大房間', color: 'yellow', rent: 7300 },
+        { num: 'T117', type: '小房間', color: 'yellow', rent: 6000 },
+        { num: 'T121', type: '小房間', color: 'blue', rent: 6000 },
+        { num: 'T123', type: '小房間', color: 'blue', rent: 6000 },
+        { num: 'T218 (1樓)', type: '大房間', color: 'blue', rent: 7300 }
+      ];
+      gw2aFloor1.forEach((slot, idx) => {
+        pushRoom(`r-b3-1F-${idx + 1}-${slot.num}`, '光屋二館 A棟', '1樓', slot.num, slot.type, slot.color, slot.rent);
+      });
+
+      const gw2aTemplate2to5 = [
+        { suffix: '15', type: '小房間', color: 'yellow', rent: 6000 },
+        { suffix: '16', type: '大房間', color: 'yellow', rent: 7300 },
+        { suffix: '17', type: '小房間', color: 'yellow', rent: 6000 },
+        { suffix: '18', type: '大房間', color: 'blue', rent: 7300 },
+        { suffix: '20', type: '大房間', color: 'blue', rent: 7300 },
+        { suffix: '21', type: '小房間', color: 'blue', rent: 6000 },
+        { suffix: '22', type: '大房間', color: 'green', rent: 7300 },
+        { suffix: '23', type: '小房間', color: 'blue', rent: 6000 },
+        { suffix: '25', type: '小房間', color: 'blue', rent: 6000 },
+        { suffix: '26', type: '三人房', color: 'blue', rent: 9600 },
+        { suffix: '27', type: '小房間', color: 'green', rent: 6000 },
+        { suffix: '29', type: '大房間', color: 'blue', rent: 7300 },
+        { suffix: '31', type: '大房間', color: 'blue', rent: 7300 }
+      ];
+      for (let fl = 2; fl <= 5; fl++) {
+        gw2aTemplate2to5.forEach(slot => {
+          const roomNum = `T${fl}${slot.suffix}`;
+          pushRoom(`r-b3-${fl}F-${roomNum}`, '光屋二館 A棟', `${fl}樓`, roomNum, slot.type, slot.color, slot.rent);
+        });
+      }
+
+      // =======================================================================
+      // 4. 第四棟：華盛街 (2-5樓每層6間 + 6樓4間)
+      // =======================================================================
+      const huashengTemplate2to5 = [
+        { suffix: '01', color: 'yellow', rent: 11800 },
+        { suffix: '02', color: 'yellow', rent: 11800 },
+        { suffix: '03', color: 'blue', rent: 12000 },
+        { suffix: '05', color: 'blue', rent: 12000 },
+        { suffix: '06', color: 'green', rent: 12200 },
+        { suffix: '07', color: 'blue', rent: 12000 }
+      ];
+      for (let fl = 2; fl <= 5; fl++) {
+        huashengTemplate2to5.forEach(slot => {
+          const roomNum = `H${fl}${slot.suffix}`;
+          pushRoom(`r-b4-${fl}F-${roomNum}`, '華盛街', `${fl}樓`, roomNum, '', slot.color, slot.rent);
+        });
+      }
+      const huashengFloor6 = [
+        { num: 'H601', color: 'blue', rent: 11500 },
+        { num: 'H602', color: 'green', rent: 11500 },
+        { num: 'H603', color: 'green', rent: 11500 },
+        { num: 'H605', color: 'yellow', rent: 11500 }
+      ];
+      huashengFloor6.forEach(slot => {
+        pushRoom(`r-b4-6F-${slot.num}`, '華盛街', '6樓', slot.num, '', slot.color, slot.rent);
+      });
+
+      // =======================================================================
+      // 5. 第五棟：水秀路 (2-5樓每層5間：W201~W206 依樓層遞增)
+      // =======================================================================
+      const shuixiuTemplate2to5 = [
+        { suffix: '01', color: 'yellow', rent: 12000 },
+        { suffix: '02', color: 'yellow', rent: 12000 },
+        { suffix: '03', color: 'blue', rent: 12200 },
+        { suffix: '05', color: 'blue', rent: 12200 },
+        { suffix: '06', color: 'green', rent: 12500 }
+      ];
+      for (let fl = 2; fl <= 5; fl++) {
+        shuixiuTemplate2to5.forEach(slot => {
+          const roomNum = `W${fl}${slot.suffix}`;
+          pushRoom(`r-b5-${fl}F-${roomNum}`, '水秀路', `${fl}樓`, roomNum, '', slot.color, slot.rent);
+        });
+      }
+
+      return list;
+    }
+
+    const DEFAULT_ROOMS = generateAllDefaultRooms();
+
+    const DEFAULT_REPAIRS = [
+      {
+        id: 'WO-20261201',
+        building: '光屋一館',
+        roomNumber: 'S201',
+        date: '2026-12-03',
+        category: '家電設備',
+        description: '東元單門小冰箱冷藏室完全不冷，壓縮機沒有運轉聲音',
+        technician: '家電陳師傅',
+        cost: 1800,
+        status: 'assigned'
+      },
+      {
+        id: 'WO-20261202',
+        building: '光屋二館 A棟',
+        roomNumber: 'T121',
+        date: '2026-12-06',
+        category: '衛浴水電',
+        description: '浴室洗手台下方排水管有滲水現象，地板會積水',
+        technician: '',
+        cost: 0,
+        status: 'pending'
+      },
+      {
+        id: 'WO-20261128',
+        building: '光屋一館',
+        roomNumber: 'S101',
+        date: '2026-11-28',
+        category: '冷氣空調',
+        description: '冷氣室內機出風口滴水，已請師傅疏通排水管並清洗濾網',
+        technician: '冷氣李師傅',
+        cost: 1200,
+        status: 'done'
+      },
+      {
+        id: 'WO-20261125',
+        building: '華盛街',
+        roomNumber: 'H202',
+        date: '2026-11-25',
+        category: '門鎖門窗',
+        description: '大門電子鎖感應不靈敏，更換電池與重新校正鎖舌',
+        technician: '鎖匠張師傅',
+        cost: 600,
+        status: 'done'
+      },
+      {
+        id: 'WO-20261204',
+        building: '光屋二館 B棟',
+        roomNumber: 'T103',
+        date: '2026-12-04',
+        category: '網路燈具',
+        description: '書桌上方 LED 吸頂燈閃爍嚴重，需要更換燈板',
+        technician: '水電王師傅',
+        cost: 850,
+        status: 'assigned'
+      }
+    ];
+
+    // =========================================================================
+    // 狀態管理與雲端即時同步讀寫
+    // =========================================================================
+    let rooms = [];
+    let repairs = [];
+    let currentTab = 'mobile';
+    let mobileBuilding = '光屋一館';
+    let mobileFloor = 'all';
+    let mobileFilter = 'all';
+    let mobileTargetYear = 'all';
+    let mobileColorFilter = 'all';
+    let mobileRoomType = 'all';
+    let adminBuilding = '光屋一館';
+    let adminFloor = 'all';
+    let adminColorFilter = 'all';
+    let adminRoomType = 'all';
+    let selectedRoomId = null;
+    let repairBuilding = 'all';
+    let repairFilter = 'all';
+    let showSensitiveIdCard = false;
+
+    function normalizeRoomRecord(raw) {
+      const mappedBuilding = LEGACY_BUILDING_MAP[raw.building] || raw.building || '光屋一館';
+      const allowedTypes = getAllowedRoomTypes(mappedBuilding);
+      let normalizedType = raw.roomType || '';
+      if (normalizedType === '單人房') normalizedType = mappedBuilding === '光屋一館' ? '中房間' : '小房間';
+      if (normalizedType === '雙人房') normalizedType = '大房間';
+      if (allowedTypes.length > 0 && !allowedTypes.includes(normalizedType)) {
+        normalizedType = allowedTypes[0];
+      } else if (allowedTypes.length === 0) {
+        normalizedType = '';
+      }
+      const defaultRent = getDefaultRentByType(mappedBuilding, normalizedType);
+      const t = raw.tenant || {};
+      return {
+        id: raw.id || `r-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        building: mappedBuilding,
+        floor: raw.floor || '',
+        roomNumber: String(raw.roomNumber || ''),
+        roomType: normalizedType,
+        colorTag: raw.colorTag || '',
+        status: raw.status === 'occupied' ? 'occupied' : 'vacant',
+        rent: raw.rent !== undefined ? Number(raw.rent) : defaultRent,
+        deposit: raw.deposit !== undefined ? Number(raw.deposit) : defaultRent * 2,
+        bookingDeposit: raw.bookingDeposit !== undefined ? Number(raw.bookingDeposit) : 0,
+        waterFee: raw.waterFee !== undefined ? Number(raw.waterFee) : 100,
+        electricityRate: raw.electricityRate !== undefined ? Number(raw.electricityRate) : 5,
+        garbageFee: raw.garbageFee !== undefined ? Number(raw.garbageFee) : 100,
+        maintenanceFee: raw.maintenanceFee !== undefined ? Number(raw.maintenanceFee) : 1000,
+        tenant: {
+          name: t.name || '',
+          idCard: t.idCard || '',
+          occupation: t.occupation || '',
+          occupants: t.occupants !== undefined ? Number(t.occupants) : (raw.status === 'occupied' ? 1 : 0),
+          phone: t.phone || '',
+          address: t.address || '',
+          emergencyName: t.emergencyName || '',
+          emergencyPhone: t.emergencyPhone || '',
+          leaseStart: t.leaseStart || '',
+          leaseEnd: t.leaseEnd || '',
+          note: t.note || '無'
+        },
+        items: Array.isArray(raw.items) ? raw.items : buildDefaultItems(mappedBuilding, normalizedType, raw.id || 'item')
+      };
+    }
+
+    function normalizeRepairRecord(raw) {
+      const mappedBuilding = LEGACY_BUILDING_MAP[raw.building] || raw.building || '光屋一館';
+      return {
+        id: raw.id || 'WO-' + Date.now(),
+        building: mappedBuilding,
+        roomNumber: String(raw.roomNumber || ''),
+        date: raw.date || '2026-12-08',
+        category: raw.category || '其他修繕',
+        description: raw.description || '',
+        cost: Number(raw.cost) || 0,
+        status: ['pending', 'assigned', 'done'].includes(raw.status) ? raw.status : 'pending'
+      };
+    }
+
+    function sortRoomsInMemory(list) {
+      return list.sort((a, b) => {
+        const idxA = BUILDINGS.indexOf(a.building);
+        const idxB = BUILDINGS.indexOf(b.building);
+        if (idxA !== idxB) return idxA - idxB;
+        return a.roomNumber.localeCompare(b.roomNumber, 'zh-Hant', { numeric: true });
+      });
+    }
+
+    function refreshCurrentView() {
+      updateGlobalBadges();
+      if (currentTab === 'mobile') {
+        renderMobileView();
+      } else if (currentTab === 'admin') {
+        renderAdminView();
+      } else if (currentTab === 'repair') {
+        renderRepairView();
+      }
+      lucide.createIcons();
+    }
+
+    async function seedCloudRooms(roomList) {
+      if (!cloudUser || !db) return;
+      updateCloudSyncStatus('syncing', '寫入雲端預設套房...');
+      const normalized = roomList.map(normalizeRoomRecord);
+      const chunkSize = 400;
+      for (let i = 0; i < normalized.length; i += chunkSize) {
+        const batch = writeBatch(db);
+        normalized.slice(i, i + chunkSize).forEach(r => {
+          const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', r.id);
+          batch.set(ref, r);
+        });
+        await batch.commit();
+      }
+      updateCloudSyncStatus('synced', '雲端已即時同步');
+    }
+
+    async function seedCloudRepairs(repairList) {
+      if (!cloudUser || !db) return;
+      const batch = writeBatch(db);
+      repairList.map(normalizeRepairRecord).forEach(rep => {
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'repairs', rep.id);
+        batch.set(ref, rep);
+      });
+      await batch.commit();
+    }
+
+    async function syncRoomToCloud(roomObj) {
+      if (!cloudUser || !db) return;
+      try {
+        updateCloudSyncStatus('syncing', '同步套房資料中...');
+        const cleanRoom = normalizeRoomRecord(roomObj);
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', cleanRoom.id);
+        await setDoc(ref, cleanRoom);
+        updateCloudSyncStatus('synced', '雲端已即時同步');
+      } catch (err) {
+        console.error('同步套房至雲端失敗:', err);
+        updateCloudSyncStatus('error', '雲端同步失敗');
+        showToast('雲端同步失敗，請檢查網路連線', 'error');
+      }
+    }
+
+    async function syncRepairToCloud(repairObj) {
+      if (!cloudUser || !db) return;
+      try {
+        updateCloudSyncStatus('syncing', '同步維修工單中...');
+        const cleanRepair = normalizeRepairRecord(repairObj);
+        const ref = doc(db, 'artifacts', appId, 'public', 'data', 'repairs', cleanRepair.id);
+        await setDoc(ref, cleanRepair);
+        updateCloudSyncStatus('synced', '雲端已即時同步');
+      } catch (err) {
+        console.error('同步工單至雲端失敗:', err);
+        updateCloudSyncStatus('error', '雲端同步失敗');
+        showToast('維修工單同步失敗，請檢查網路連線', 'error');
+      }
+    }
+
+    async function deleteRepairFromCloud(repairId) {
+      if (!cloudUser || !db) return;
+      try {
+        updateCloudSyncStatus('syncing', '更新雲端工單...');
+        const { deleteDoc } = await import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js");
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'repairs', repairId));
+        updateCloudSyncStatus('synced', '雲端已即時同步');
+      } catch (err) {
+        console.error('刪除雲端工單失敗:', err);
+        updateCloudSyncStatus('error', '雲端同步失敗');
+      }
+    }
+
+    async function initCloudSync() {
+      // 先載入預設架構讓畫面秒開不等待
+      rooms = sortRoomsInMemory(DEFAULT_ROOMS.map(normalizeRoomRecord));
+      repairs = DEFAULT_REPAIRS.map(normalizeRepairRecord);
+      const firstInAdminBldg = rooms.find(r => r.building === adminBuilding);
+      selectedRoomId = firstInAdminBldg ? firstInAdminBldg.id : (rooms[0]?.id || null);
+      refreshCurrentView();
+
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          updateCloudSyncStatus('error', '離線展示模式');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          cloudUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          cloudUser = cred.user;
+        }
+
+        if (!cloudUser) return;
+        isCloudReady = true;
+        updateCloudSyncStatus('syncing', '正在同步雲端資料...');
+
+        const roomsCol = collection(db, 'artifacts', appId, 'public', 'data', 'rooms');
+        onSnapshot(roomsCol, async (snapshot) => {
+          if (snapshot.empty && !hasSeededInitialRooms) {
+            hasSeededInitialRooms = true;
+            await seedCloudRooms(DEFAULT_ROOMS);
+            return;
+          }
+          const cloudRooms = [];
+          snapshot.forEach(docSnap => {
+            cloudRooms.push(normalizeRoomRecord({ id: docSnap.id, ...docSnap.data() }));
+          });
+          if (cloudRooms.length > 0) {
+            rooms = sortRoomsInMemory(cloudRooms);
+            if (!selectedRoomId || !rooms.some(r => r.id === selectedRoomId)) {
+              const firstInBldg = rooms.find(r => r.building === adminBuilding);
+              selectedRoomId = firstInBldg ? firstInBldg.id : rooms[0].id;
+            }
+            updateCloudSyncStatus('synced', '雲端已即時同步');
+            refreshCurrentView();
+          }
+        }, (err) => {
+          console.error('雲端套房監聽錯誤:', err);
+          updateCloudSyncStatus('error', '雲端連線異常');
+        });
+
+        const repairsCol = collection(db, 'artifacts', appId, 'public', 'data', 'repairs');
+        onSnapshot(repairsCol, async (snapshot) => {
+          if (snapshot.empty && !hasSeededInitialRepairs) {
+            hasSeededInitialRepairs = true;
+            await seedCloudRepairs(DEFAULT_REPAIRS);
+            return;
+          }
+          const cloudRepairs = [];
+          snapshot.forEach(docSnap => {
+            cloudRepairs.push(normalizeRepairRecord({ id: docSnap.id, ...docSnap.data() }));
+          });
+          repairs = cloudRepairs.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+          refreshCurrentView();
+        }, (err) => {
+          console.error('雲端維修監聽錯誤:', err);
+        });
+      } catch (err) {
+        console.error('雲端初始化失敗:', err);
+        updateCloudSyncStatus('error', '雲端連線失敗');
+      }
+    }
+
+    function saveData() {
+      updateGlobalBadges();
+    }
+
+    function getDaysRemaining(leaseEnd) {
+      if (!leaseEnd) return null;
+      const today = new Date('2026-12-08T00:00:00');
+      const end = new Date(`${leaseEnd}T00:00:00`);
+      if (Number.isNaN(end.getTime())) return null;
+      return Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function isExpiringSoon(room) {
+      if (room.status !== 'occupied' || !room.tenant?.leaseEnd) return false;
+      const days = getDaysRemaining(room.tenant.leaseEnd);
+      return days !== null && days >= 0 && days <= 30;
+    }
+
+    function renderColorTagBadge(colorTag) {
+      const meta = COLOR_TAG_META[colorTag];
+      if (!meta) return '';
+      return `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${meta.badgeClass}">${meta.dot} ${meta.label}</span>`;
+    }
+
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['mobile', 'admin', 'repair'].forEach(t => {
+        const viewEl = document.getElementById(`view-${t}`);
+        const btnEl = document.getElementById(`tab-${t}`);
+        if (viewEl) {
+          viewEl.classList.toggle('hidden', t !== tabName);
+        }
+        if (btnEl) {
+          if (t === tabName) {
+            btnEl.className = 'nav-btn flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap bg-brand-600 text-white shadow-xs';
+          } else {
+            btnEl.className = 'nav-btn flex-1 md:flex-none flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition whitespace-nowrap text-slate-300 hover:text-white hover:bg-slate-700/60';
+          }
+        }
+      });
+
+      if (tabName === 'mobile') {
+        renderMobileView();
+      } else if (tabName === 'admin') {
+        renderAdminView();
+      } else if (tabName === 'repair') {
+        renderRepairView();
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 7. 租客線上報修入口與 Google 表單整合邏輯
+    // =========================================================================
+    const GOOGLE_REPAIR_FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfink3NqyuV782yeYMqwyc3d3xusjMNr40sMFu7u7si_hHc4g/viewform?usp=header';
+
+    function copyGoogleFormUrl() {
+      const tempInput = document.createElement('input');
+      tempInput.value = GOOGLE_REPAIR_FORM_URL;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempInput);
+      showToast('已複製 Google 報修表單網址！');
+    }
+
+    function switchReportModalMode(mode) {
+      const gformContainer = document.getElementById('report-gform-container');
+      const quickForm = document.getElementById('form-tenant-report');
+      const btnGform = document.getElementById('report-mode-gform');
+      const btnQuick = document.getElementById('report-mode-quick');
+
+      if (mode === 'gform') {
+        gformContainer.classList.remove('hidden');
+        quickForm.classList.add('hidden');
+        btnGform.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-purple-600 text-white';
+        btnQuick.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100';
+      } else {
+        gformContainer.classList.add('hidden');
+        quickForm.classList.remove('hidden');
+        btnQuick.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition bg-brand-600 text-white';
+        btnGform.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100';
+      }
+    }
+
+    function parseCSVLine(line) {
+      const result = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (ch === ',' && !inQuotes) {
+          result.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      result.push(current.trim());
+      return result;
+    }
+
+    function importGoogleFormCSV(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const text = String(e.target?.result || '').replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+          if (lines.length < 2) {
+            showToast('CSV 檔案內沒有可匯入的報修資料', 'error');
+            return;
+          }
+          const headers = parseCSVLine(lines[0]);
+          const idxTime = headers.findIndex(h => h.includes('時間') || h.includes('Timestamp') || h.includes('日期'));
+          const idxBldg = headers.findIndex(h => h.includes('棟') || h.includes('館') || h.includes('地址') || h.includes('地點'));
+          const idxRoom = headers.findIndex(h => h.includes('房號') || h.includes('房間'));
+          const idxCat = headers.findIndex(h => h.includes('類別') || h.includes('項目') || h.includes('類型'));
+
+          let importedCount = 0;
+          for (let i = 1; i < lines.length; i++) {
+            const cols = parseCSVLine(lines[i]);
+            if (cols.length === 0) continue;
+
+            const rawDate = idxTime >= 0 ? cols[idxTime] : '';
+            const dateMatch = rawDate.match(/\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/);
+            const cleanDate = dateMatch ? dateMatch[0].replace(/\//g, '-') : '2026-12-08';
+
+            const rawBldg = idxBldg >= 0 ? cols[idxBldg] : '';
+            const matchedBldg = BUILDINGS.find(b => rawBldg.includes(b) || b.includes(rawBldg)) || '光屋一館';
+            const roomNum = (idxRoom >= 0 && cols[idxRoom]) ? cols[idxRoom] : '未填房號';
+            const category = (idxCat >= 0 && cols[idxCat]) ? cols[idxCat] : '表單報修';
+
+            const extraDetails = cols
+              .map((val, cIdx) => {
+                if (!val || cIdx === idxTime || cIdx === idxBldg || cIdx === idxRoom || cIdx === idxCat) return '';
+                return `${headers[cIdx] || '內容'}：${val}`;
+              })
+              .filter(Boolean)
+              .join(' ｜ ');
+            const newOrder = {
+              id: 'GF-' + (Date.now().toString().slice(-5)) + i,
+              building: matchedBldg,
+              roomNumber: roomNum,
+              date: cleanDate,
+              category: category,
+              description: extraDetails || '由 Google 表單匯入之報修紀錄',
+              cost: 0,
+              status: 'pending'
+            };
+            repairs.unshift(newOrder);
+            syncRepairToCloud(newOrder);
+            importedCount++;
+          }
+
+          saveData();
+          renderRepairView();
+          showToast(`成功從 Google 表單 CSV 匯入 ${importedCount} 筆報修工單並同步雲端！`);
+        } catch (err) {
+          showToast('匯入 CSV 失敗，請確認檔案格式是否正確', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function updateReportRoomOptions() {
+      const selectedBldg = document.getElementById('report-building-select').value;
+      const roomSelect = document.getElementById('report-room-select');
+      const bldgRooms = rooms.filter(r => r.building === selectedBldg);
+
+      if (bldgRooms.length === 0) {
+        roomSelect.innerHTML = `<option value="">該棟尚無套房</option>`;
+        return;
+      }
+
+      roomSelect.innerHTML = bldgRooms.map(r => `
+        <option value="${escapeHtml(r.roomNumber)}">${escapeHtml(r.roomNumber)} 房 ${r.tenant?.name ? `(${escapeHtml(r.tenant.name)})` : '(空房)'}</option>
+      `).join('');
+    }
+
+    function openTenantReportModal() {
+      const bldgSelect = document.getElementById('report-building-select');
+      bldgSelect.value = (repairBuilding !== 'all' ? repairBuilding : '光屋一館');
+      updateReportRoomOptions();
+      document.getElementById('report-desc').value = '';
+      switchReportModalMode('gform');
+      document.getElementById('modal-tenant-report').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function updateGlobalBadges() {
+      const pendingCount = repairs.filter(r => r.status === 'pending').length;
+      const badge = document.getElementById('nav-repair-badge');
+      if (pendingCount > 0) {
+        badge.textContent = pendingCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-slate-900 border-emerald-500 text-white' : 'bg-rose-600 border-rose-400 text-white';
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border-l-4 shadow-xl text-sm font-medium fade-in ${bgClass}`;
+      toast.innerHTML = `
+        <i data-lucide="${type === 'success' ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+        <span>${message}</span>
+      `;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // 4. 分頁一：【📱 手機帶看快查】渲染與操作邏輯
+    //    先選棟別 (五棟)，再看該棟房號（僅顯示房號、名字、租期）
+    // =========================================================================
+    function selectMobileBuilding(bldg) {
+      mobileBuilding = bldg;
+      mobileFloor = 'all';
+      mobileRoomType = 'all'; // 切換棟別時自動重置房型篩選
+      mobileColorFilter = 'all';
+      renderMobileView();
+      lucide.createIcons();
+    }
+
+    function setMobileFloor(floor) {
+      mobileFloor = floor;
+      renderMobileView();
+      lucide.createIcons();
+    }
+
+    function setMobileFilter(filter) {
+      mobileFilter = filter;
+      renderMobileView();
+      lucide.createIcons();
+    }
+
+    function setMobileTargetYear(yearKey) {
+      mobileTargetYear = yearKey;
+      renderMobileView();
+      lucide.createIcons();
+    }
+
+    function isRoomAvailableForYear(room, yearKey) {
+      if (yearKey === 'all') return room.status === 'vacant';
+      const target = TARGET_ACADEMIC_YEARS[yearKey];
+      if (!target) return room.status === 'vacant';
+      if (room.status === 'vacant') return true;
+      const leaseEnd = room.tenant?.leaseEnd;
+      if (!leaseEnd) return false;
+      // 若現有合約於該學年度起租日（7/1）前結束（例如 2027-06-30 <= 2027-07-01），代表該年度可出租
+      return leaseEnd <= target.start;
+    }
+
+    function setMobileColorFilter(color) {
+      mobileColorFilter = color;
+      renderMobileView();
+      lucide.createIcons();
+    }
+
+    function setMobileRoomType(roomType) {
+      mobileRoomType = roomType;
+      renderMobileView();
+      lucide.createIcons();
+    }
+
+    function getBuildingFloors(building) {
+      const floors = [...new Set(rooms.filter(r => r.building === building && r.floor).map(r => r.floor))];
+      return floors.sort((a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true }));
+    }
+
+    function renderMobileView() {
+      const searchQuery = (document.getElementById('mobile-search')?.value || '').trim().toLowerCase();
+      const totalVacantCount = rooms.filter(r => r.status === 'vacant').length;
+      document.getElementById('mobile-vacant-count').textContent = totalVacantCount;
+      document.getElementById('mobile-selected-bldg-label').textContent = `目前檢視：${mobileBuilding}`;
+
+      // 渲染該棟樓層快篩按鈕
+      const availableFloors = getBuildingFloors(mobileBuilding);
+      if (mobileFloor !== 'all' && !availableFloors.includes(mobileFloor)) {
+        mobileFloor = 'all';
+      }
+      const floorBar = document.getElementById('mobile-floor-filter-bar');
+      const floorBtns = document.getElementById('mobile-floor-buttons');
+      if (availableFloors.length > 1) {
+        floorBar.classList.remove('hidden');
+        const floorOpts = ['all', ...availableFloors];
+        floorBtns.innerHTML = floorOpts.map(fl => {
+          const label = fl === 'all' ? '全部樓層' : fl;
+          const activeClass = fl === mobileFloor
+            ? 'border-brand-600 bg-brand-600 text-white shadow-xs'
+            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100';
+          return `<button type="button" onclick="setMobileFloor('${fl}')" class="py-1 px-2.5 rounded-xl text-xs font-bold border transition ${activeClass}">${label}</button>`;
+        }).join('');
+      } else {
+        floorBar.classList.add('hidden');
+      }
+
+      // 更新色標快篩按鈕樣式
+      ['all', 'yellow', 'blue', 'green'].forEach(c => {
+        const btn = document.getElementById(`mcolor-${c}`);
+        if (!btn) return;
+        if (c === mobileColorFilter) {
+          btn.className = 'py-1.5 px-1 rounded-xl text-xs font-bold border border-slate-900 bg-slate-900 text-white transition text-center shadow-xs';
+        } else {
+          btn.className = 'py-1.5 px-1 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition text-center';
+        }
+      });
+
+      // 控制房型快篩列：光屋一館顯示【單人房】【雙人房】，光屋二館 B棟、A棟顯示【單人房】【雙人房】【三人房】
+      const showTypeBar = hasRoomTypeFeature(mobileBuilding);
+      const mobileTypeBar = document.getElementById('mobile-roomtype-filter-bar');
+      if (showTypeBar) {
+        const allowedTypes = getAllowedRoomTypes(mobileBuilding);
+        if (mobileRoomType !== 'all' && !allowedTypes.includes(mobileRoomType)) {
+          mobileRoomType = 'all';
+        }
+        const options = ['all', ...allowedTypes];
+        mobileTypeBar.classList.remove('hidden');
+        const btnGroup = document.getElementById('mobile-roomtype-buttons');
+        btnGroup.className = `grid ${options.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5`;
+        btnGroup.innerHTML = options.map(rt => {
+          const label = rt === 'all' ? '全部房型' : rt;
+          const activeClass = rt === mobileRoomType
+            ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+            : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100';
+          return `<button type="button" onclick="setMobileRoomType('${rt}')" class="py-1.5 px-1 rounded-xl text-xs font-bold border transition text-center ${activeClass}">${label}</button>`;
+        }).join('');
+      } else {
+        mobileTypeBar.classList.add('hidden');
+        mobileRoomType = 'all';
+      }
+
+      // 渲染五棟選擇按鈕（清楚顯示完整館別名稱與空房數）
+      const bldgSelectorEl = document.getElementById('mobile-building-selector');
+      bldgSelectorEl.innerHTML = BUILDING_LIST.map((bldgObj, idx) => {
+        const bldg = bldgObj.name;
+        const vacantInBldg = rooms.filter(r => r.building === bldg && r.status === 'vacant').length;
+        const isActive = bldg === mobileBuilding;
+        return `
+          <button onclick="selectMobileBuilding('${bldg}')" class="flex flex-col items-start justify-between p-2.5 rounded-xl border transition text-left ${isActive ? 'bg-brand-600 border-brand-600 text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
+            <div class="w-full flex items-center justify-between gap-1">
+              <span class="text-[10px] font-bold px-1.5 py-0.2 rounded ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-600'}">第${idx + 1}棟</span>
+              <span class="text-[11px] font-bold ${isActive ? 'text-brand-100' : (vacantInBldg > 0 ? 'text-emerald-600' : 'text-slate-400')}">
+                ${vacantInBldg > 0 ? `${vacantInBldg} 空房` : '滿租'}
+              </span>
+            </div>
+            <span class="text-xs font-extrabold mt-1.5 leading-tight truncate w-full">${bldg}</span>
+          </button>
+        `;
+      }).join('');
+
+      // 更新狀態篩選按鈕樣式
+      ['all', 'vacant', 'expiring'].forEach(f => {
+        const btn = document.getElementById(`mfilter-${f}`);
+        if (f === mobileFilter) {
+          btn.className = 'mfilter-btn py-2 px-2 rounded-xl text-xs font-bold border border-slate-900 bg-slate-900 text-white transition text-center shadow-xs';
+        } else {
+          btn.className = 'mfilter-btn py-2 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition text-center';
+        }
+      });
+
+      // 更新學年度空房快篩按鈕樣式
+      ['all', '115', '116', '117'].forEach(yr => {
+        const btn = document.getElementById(`myear-${yr}`);
+        if (!btn) return;
+        if (yr === mobileTargetYear) {
+          btn.className = 'py-1.5 px-1 rounded-xl text-xs font-bold border border-emerald-600 bg-emerald-600 text-white transition text-center shadow-xs';
+        } else {
+          btn.className = 'py-1.5 px-1 rounded-xl text-xs font-bold border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 transition text-center';
+        }
+      });
+      const yearHintEl = document.getElementById('mobile-year-hint');
+      if (yearHintEl) {
+        yearHintEl.textContent = mobileTargetYear === 'all'
+          ? '目前顯示全部年度'
+          : `篩選 ${TARGET_ACADEMIC_YEARS[mobileTargetYear].label} 可租空房`;
+      }
+
+      const filtered = rooms.filter(room => {
+        if (room.building !== mobileBuilding) return false;
+        if (mobileFloor !== 'all' && room.floor !== mobileFloor) return false;
+        if (mobileColorFilter !== 'all' && room.colorTag !== mobileColorFilter) return false;
+        if (showTypeBar && mobileRoomType !== 'all' && room.roomType !== mobileRoomType) return false;
+        if (mobileTargetYear !== 'all' && !isRoomAvailableForYear(room, mobileTargetYear)) return false;
+        const expiring = isExpiringSoon(room);
+        if (mobileFilter === 'vacant' && !isRoomAvailableForYear(room, mobileTargetYear)) return false;
+        if (mobileFilter === 'expiring' && !expiring) return false;
+
+        if (searchQuery) {
+          const matchRoom = room.roomNumber.toLowerCase().includes(searchQuery);
+          const matchFloor = (room.floor || '').toLowerCase().includes(searchQuery);
+          const matchName = (room.tenant?.name || '').toLowerCase().includes(searchQuery);
+          return matchRoom || matchFloor || matchName;
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById('mobile-room-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="bg-white rounded-2xl p-8 text-center border border-slate-200/80">
+            <p class="text-slate-500 text-sm font-medium">${mobileBuilding} 目前沒有符合條件的套房</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(room => {
+        const isVacant = room.status === 'vacant';
+        const isAvailForTargetYear = mobileTargetYear !== 'all' && isRoomAvailableForYear(room, mobileTargetYear);
+        const expiring = isExpiringSoon(room);
+
+        let borderAccent = 'border-l-4 border-l-slate-300';
+        let nameDisplay = `<span class="text-base font-bold text-slate-800">${escapeHtml(room.tenant.name)}</span>`;
+        let leaseDisplay = `${room.tenant.leaseStart} ~ ${room.tenant.leaseEnd}`;
+        let leaseBadge = '';
+
+        if (isVacant) {
+          borderAccent = 'border-l-4 border-l-emerald-500';
+          nameDisplay = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">🟢 ${mobileTargetYear !== 'all' ? `${mobileTargetYear}年空房` : '空房可出租'}</span>`;
+          leaseDisplay = `<span class="text-emerald-700 font-semibold">${mobileTargetYear !== 'all' ? `${TARGET_ACADEMIC_YEARS[mobileTargetYear].start} 起可租` : '立即可入住'}</span>`;
+        } else if (isAvailForTargetYear) {
+          borderAccent = 'border-l-4 border-l-emerald-500';
+          leaseBadge = `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">🟢 ${mobileTargetYear}年空房（期滿釋出）</span>`;
+        } else if (expiring) {
+          borderAccent = 'border-l-4 border-l-amber-500';
+          const days = getDaysRemaining(room.tenant.leaseEnd);
+          leaseBadge = `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">剩 ${days} 天到期</span>`;
+        }
+
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/90 ${borderAccent} flex items-center justify-between gap-3 transition hover:shadow-md">
+            <!-- 左側：僅顯示【房號】、【房客名字】、【租期】三項核心資訊 -->
+            <div class="space-y-1.5 min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-600">${escapeHtml(room.building)}${room.floor ? ` · ${escapeHtml(room.floor)}` : ''}</span>
+                <span class="text-xl font-extrabold tracking-tight text-slate-900">${escapeHtml(room.roomNumber)}</span>
+                ${renderColorTagBadge(room.colorTag)}
+                ${showTypeBar && room.roomType ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/80">${escapeHtml(room.roomType)}</span>` : ''}
+                ${nameDisplay}
+              </div>
+              <div class="flex items-center text-xs text-slate-500 flex-wrap gap-y-1">
+                <span class="font-medium text-slate-400 mr-1.5">租期：</span>
+                <span class="font-medium text-slate-700">${leaseDisplay}</span>
+                ${leaseBadge}
+              </div>
+            </div>
+
+            <!-- 右側：帶看現場一鍵狀態操作 -->
+            <div class="shrink-0">
+              ${isVacant ? `
+                <button onclick="openQuickCheckinModal('${room.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition">
+                  現場收訂入住
+                </button>
+              ` : `
+                <button onclick="markRoomVacant('${room.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-amber-100 hover:text-amber-800 text-slate-600 text-xs font-semibold transition">
+                  設為空房
+                </button>
+              `}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openQuickCheckinModal(roomId) {
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+      document.getElementById('qc-room-id').value = room.id;
+      document.getElementById('quick-checkin-subtitle').textContent = `${room.building} - 房號 ${room.roomNumber}（月租 $${room.rent.toLocaleString()}）`;
+      document.getElementById('qc-name').value = '';
+      document.getElementById('qc-phone').value = '';
+      document.getElementById('qc-idcard').value = '';
+      document.getElementById('qc-address').value = '';
+      const defaultYr = TARGET_ACADEMIC_YEARS[mobileTargetYear] || TARGET_ACADEMIC_YEARS['115'];
+      document.getElementById('qc-start').value = defaultYr.start;
+      document.getElementById('qc-end').value = defaultYr.end;
+      document.getElementById('modal-quick-checkin').classList.remove('hidden');
+    }
+
+    function submitQuickCheckin(e) {
+      e.preventDefault();
+      const roomId = document.getElementById('qc-room-id').value;
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+
+      room.status = 'occupied';
+      room.tenant = {
+        name: document.getElementById('qc-name').value.trim(),
+        phone: document.getElementById('qc-phone').value.trim(),
+        idCard: document.getElementById('qc-idcard').value.trim().toUpperCase(),
+        occupation: '',
+        occupants: 1,
+        address: document.getElementById('qc-address').value.trim(),
+        emergencyName: '',
+        emergencyPhone: '',
+        leaseStart: document.getElementById('qc-start').value,
+        leaseEnd: document.getElementById('qc-end').value,
+        note: '無'
+      };
+
+      saveData();
+      syncRoomToCloud(room);
+      closeModal('modal-quick-checkin');
+      if (currentTab === 'mobile') renderMobileView();
+      if (currentTab === 'admin') renderAdminView();
+      lucide.createIcons();
+      showToast(`已完成 ${room.building} ${room.roomNumber} 房簽約入住並同步雲端！`);
+    }
+
+    function markRoomVacant(roomId) {
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+      openConfirmDialog(
+        `釋出 ${room.building} ${room.roomNumber} 房為空房？`,
+        `確定要將 ${room.building} ${room.roomNumber} 房（目前房客：${room.tenant.name}）變更為「空房可出租」狀態嗎？`,
+        () => {
+          room.status = 'vacant';
+          room.bookingDeposit = 0;
+          room.tenant = { name: '', idCard: '', occupation: '', occupants: 0, phone: '', address: '', emergencyName: '', emergencyPhone: '', leaseStart: '', leaseEnd: '', note: '無' };
+          saveData();
+          syncRoomToCloud(room);
+          if (currentTab === 'mobile') renderMobileView();
+          if (currentTab === 'admin') renderAdminView();
+          lucide.createIcons();
+          showToast(`${room.building} ${room.roomNumber} 房已變更為「空房可出租」`);
+        }
+      );
+    }
+
+    // =========================================================================
+    // 5. 分頁二：【💻 完整管理後台】渲染與編輯邏輯
+    //    先選擇棟別 (五棟)，再選擇左側房號檢視完整資料
+    // =========================================================================
+    function selectAdminBuilding(bldg) {
+      adminBuilding = bldg;
+      adminFloor = 'all';
+      adminRoomType = 'all'; // 切換棟別時自動重置房型篩選
+      adminColorFilter = 'all';
+      const roomsInBldg = rooms.filter(r => r.building === adminBuilding);
+      selectedRoomId = roomsInBldg.length > 0 ? roomsInBldg[0].id : null;
+      renderAdminView();
+      lucide.createIcons();
+    }
+
+    function setAdminFloor(floor) {
+      adminFloor = floor;
+      renderAdminList();
+      lucide.createIcons();
+    }
+
+    function setAdminColorFilter(color) {
+      adminColorFilter = color;
+      renderAdminList();
+      lucide.createIcons();
+    }
+
+    function setAdminRoomType(roomType) {
+      adminRoomType = roomType;
+      renderAdminList();
+      lucide.createIcons();
+    }
+
+    function renderAdminView() {
+      // 渲染五棟切換卡片
+      const bldgTabsEl = document.getElementById('admin-building-tabs');
+      bldgTabsEl.innerHTML = BUILDING_LIST.map((bldgObj, idx) => {
+        const bldg = bldgObj.name;
+        const bldgRooms = rooms.filter(r => r.building === bldg);
+        const vacantCount = bldgRooms.filter(r => r.status === 'vacant').length;
+        const isSelected = bldg === adminBuilding;
+
+        return `
+          <button onclick="selectAdminBuilding('${bldg}')" class="p-3.5 rounded-2xl border text-left transition flex flex-col justify-between gap-2 ${isSelected ? 'bg-slate-900 border-slate-900 text-white shadow-md' : 'bg-white border-slate-200/90 text-slate-800 hover:border-brand-400 hover:bg-brand-50/30'}">
+            <div class="w-full flex items-center justify-between">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md ${isSelected ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-500'}">第 ${idx + 1} 棟</span>
+              <span class="px-2 py-0.5 rounded-lg text-xs font-bold ${vacantCount > 0 ? (isSelected ? 'bg-emerald-500 text-white' : 'bg-emerald-100 text-emerald-700') : (isSelected ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-500')}">
+                ${vacantCount > 0 ? `${vacantCount} 空房` : '滿租'}
+              </span>
+            </div>
+            <div>
+              <div class="text-base font-extrabold leading-snug">${bldg}</div>
+              <div class="text-xs mt-0.5 ${isSelected ? 'text-slate-300' : 'text-slate-500'}">共 ${bldgRooms.length} 間套房</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // 更新當前棟別統計數字
+      const currentBldgRooms = rooms.filter(r => r.building === adminBuilding);
+      const total = currentBldgRooms.length;
+      const vacant = currentBldgRooms.filter(r => r.status === 'vacant').length;
+      const expiring = currentBldgRooms.filter(r => isExpiringSoon(r)).length;
+      const totalRent = currentBldgRooms.filter(r => r.status === 'occupied').reduce((sum, r) => sum + Number(r.rent || 0), 0);
+
+      document.getElementById('stat-bldg-title').textContent = `${adminBuilding} 總套房數`;
+      document.getElementById('stat-total-rooms').textContent = `${total} 間`;
+      document.getElementById('stat-vacant-rooms').textContent = `${vacant} 間`;
+      document.getElementById('stat-expiring-rooms').textContent = `${expiring} 間`;
+      document.getElementById('stat-monthly-rent').textContent = `$${totalRent.toLocaleString()}`;
+      document.getElementById('admin-list-heading').textContent = `步驟 2：選擇 ${adminBuilding} 房號`;
+
+      renderAdminList();
+      renderAdminDetail();
+    }
+
+    function renderAdminList() {
+      const query = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
+      const statusFilter = document.getElementById('admin-status-filter')?.value || 'all';
+
+      // 渲染後台樓層快篩按鈕
+      const availableFloors = getBuildingFloors(adminBuilding);
+      if (adminFloor !== 'all' && !availableFloors.includes(adminFloor)) {
+        adminFloor = 'all';
+      }
+      const adminFloorBtns = document.getElementById('admin-floor-buttons');
+      if (availableFloors.length > 1) {
+        adminFloorBtns.classList.remove('hidden');
+        const floorOpts = ['all', ...availableFloors];
+        adminFloorBtns.innerHTML = floorOpts.map(fl => {
+          const label = fl === 'all' ? '全部樓層' : fl;
+          const activeClass = fl === adminFloor
+            ? 'border-brand-600 bg-brand-600 text-white'
+            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100';
+          return `<button type="button" onclick="setAdminFloor('${fl}')" class="py-1 px-2.5 rounded-xl text-xs font-bold border transition ${activeClass}">${label}</button>`;
+        }).join('');
+      } else {
+        adminFloorBtns.classList.add('hidden');
+      }
+
+      // 更新後台色標快篩按鈕樣式
+      ['all', 'yellow', 'blue', 'green'].forEach(c => {
+        const btn = document.getElementById(`acolor-${c}`);
+        if (!btn) return;
+        if (c === adminColorFilter) {
+          btn.className = 'py-1.5 px-2 rounded-xl text-xs font-bold border border-slate-900 bg-slate-900 text-white transition text-center';
+        } else {
+          btn.className = 'py-1.5 px-2 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition text-center';
+        }
+      });
+
+      // 控制後台房型快篩列：光屋一館顯示【單人房】【雙人房】，光屋二館 B棟、A棟顯示【單人房】【雙人房】【三人房】
+      const showTypeBar = hasRoomTypeFeature(adminBuilding);
+      const adminTypeBar = document.getElementById('admin-roomtype-filter-bar');
+      if (showTypeBar) {
+        const allowedTypes = getAllowedRoomTypes(adminBuilding);
+        if (adminRoomType !== 'all' && !allowedTypes.includes(adminRoomType)) {
+          adminRoomType = 'all';
+        }
+        const options = ['all', ...allowedTypes];
+        adminTypeBar.classList.remove('hidden');
+        adminTypeBar.className = `grid ${options.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-1.5 pt-1`;
+        adminTypeBar.innerHTML = options.map(rt => {
+          const label = rt === 'all' ? '全部房型' : rt;
+          const activeClass = rt === adminRoomType
+            ? 'border-indigo-600 bg-indigo-600 text-white'
+            : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100';
+          return `<button type="button" onclick="setAdminRoomType('${rt}')" class="py-1.5 px-2 rounded-xl text-xs font-bold border transition text-center ${activeClass}">${label}</button>`;
+        }).join('');
+      } else {
+        adminTypeBar.classList.add('hidden');
+        adminRoomType = 'all';
+      }
+
+      const bldgRooms = rooms.filter(r => r.building === adminBuilding);
+      const filtered = bldgRooms.filter(room => {
+        if (adminFloor !== 'all' && room.floor !== adminFloor) return false;
+        if (adminColorFilter !== 'all' && room.colorTag !== adminColorFilter) return false;
+        if (showTypeBar && adminRoomType !== 'all' && room.roomType !== adminRoomType) return false;
+        const expiring = isExpiringSoon(room);
+        if (statusFilter === 'vacant' && room.status !== 'vacant') return false;
+        if (statusFilter === 'occupied' && room.status !== 'occupied') return false;
+        if (statusFilter === 'expiring' && !expiring) return false;
+
+        if (query) {
+          const inRoom = room.roomNumber.toLowerCase().includes(query);
+          const inFloor = (room.floor || '').toLowerCase().includes(query);
+          const inName = (room.tenant?.name || '').toLowerCase().includes(query);
+          const inPhone = (room.tenant?.phone || '').toLowerCase().includes(query);
+          return inRoom || inFloor || inName || inPhone;
+        }
+        return true;
+      });
+
+      document.getElementById('admin-list-count').textContent = `顯示 ${filtered.length} / ${bldgRooms.length} 筆`;
+      const listEl = document.getElementById('admin-room-list');
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-400">${adminBuilding} 無符合搜尋條件的套房</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(room => {
+        const isSelected = room.id === selectedRoomId;
+        const isVacant = room.status === 'vacant';
+        const expiring = isExpiringSoon(room);
+
+        let badgeHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">已出租</span>`;
+        if (isVacant) {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">🟢 空房可出租</span>`;
+        } else if (expiring) {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">🟡 即將到期</span>`;
+        }
+
+        return `
+          <div onclick="selectAdminRoom('${room.id}')" class="p-4 cursor-pointer transition flex items-center justify-between gap-3 ${isSelected ? 'bg-brand-50/90 border-l-4 border-l-brand-600' : 'hover:bg-slate-50'}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-200/70 text-slate-700">${escapeHtml(room.building)}${room.floor ? ` · ${escapeHtml(room.floor)}` : ''}</span>
+                <span class="font-bold text-slate-900 text-base">${escapeHtml(room.roomNumber)}</span>
+                ${renderColorTagBadge(room.colorTag)}
+                ${showTypeBar && room.roomType ? `<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(room.roomType)}</span>` : ''}
+                ${badgeHtml}
+              </div>
+              <div class="text-xs text-slate-500 mt-1 truncate">
+                ${isVacant ? '等待新租客入住' : `房客：${escapeHtml(room.tenant.name)} ｜ ${escapeHtml(room.tenant.phone || '未填手機')}`}
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-sm font-bold text-slate-800">$${Number(room.rent).toLocaleString()}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5">${isVacant ? '立即可租' : `${room.tenant.leaseEnd} 到期`}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectAdminRoom(roomId) {
+      selectedRoomId = roomId;
+      renderAdminList();
+      renderAdminDetail();
+      lucide.createIcons();
+    }
+
+    function toggleIdCardVisibility() {
+      showSensitiveIdCard = !showSensitiveIdCard;
+      renderAdminDetail();
+      lucide.createIcons();
+    }
+
+    function maskIdCard(idStr) {
+      if (!idStr) return '';
+      if (showSensitiveIdCard) return idStr;
+      if (idStr.length >= 6) {
+        return idStr.slice(0, 3) + '****' + idStr.slice(-3);
+      }
+      return '********';
+    }
+
+    function renderAdminDetail() {
+      const panel = document.getElementById('admin-detail-panel');
+      const room = rooms.find(r => r.id === selectedRoomId);
+      if (!room) {
+        panel.innerHTML = `<div class="py-16 text-center text-slate-400">請從左側列表選擇一間套房檢視詳細資料</div>`;
+        return;
+      }
+
+      const isVacant = room.status === 'vacant';
+      const showTypeField = hasRoomTypeFeature(room.building);
+      const t = room.tenant || {};
+
+      panel.innerHTML = `
+        <!-- 房間標題與快速狀態切換 -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-1 rounded-xl text-sm font-extrabold bg-slate-900 text-white">${escapeHtml(room.building)}${room.floor ? ` (${escapeHtml(room.floor)})` : ''}</span>
+              <h3 class="text-2xl font-extrabold text-slate-900">${escapeHtml(room.roomNumber)}</h3>
+              ${renderColorTagBadge(room.colorTag)}
+              ${showTypeField && room.roomType ? `<span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(room.roomType)}</span>` : ''}
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isVacant ? 'bg-emerald-100 text-emerald-700' : 'bg-brand-100 text-brand-700'}">
+                ${isVacant ? '空房待租中' : '合約有效中'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">月租金：$${Number(room.rent).toLocaleString()} 元 ｜ 押金：$${Number(room.deposit || 0).toLocaleString()} 元 ｜ 訂金：$${Number(room.bookingDeposit || 0).toLocaleString()} 元</p>
+          </div>
+          <div class="flex items-center gap-2">
+            ${!isVacant ? `
+              <button onclick="markRoomVacant('${room.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 transition">
+                辦理退租（轉為空房）
+              </button>
+            ` : `
+              <button onclick="openQuickCheckinModal('${room.id}')" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition">
+                + 登記新房客入住
+              </button>
+            `}
+          </div>
+        </div>
+
+        <!-- 區塊 A：完整房客基本資料表單（含身分證、地址、手機、緊急聯絡人） -->
+        <form onsubmit="saveAdminRoomDetails(event, '${room.id}')" class="mt-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="user-check" class="w-4 h-4 text-brand-600"></i>
+              完整房客資料與合約明細
+            </h4>
+            <button type="button" onclick="toggleIdCardVisibility()" class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800 bg-slate-100 px-2.5 py-1 rounded-lg transition">
+              <i data-lucide="${showSensitiveIdCard ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5"></i>
+              ${showSensitiveIdCard ? '隱藏身分證' : '顯示完整身分證'}
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 bg-slate-50/80 p-4 rounded-2xl border border-slate-200/70">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">房客姓名</label>
+              <input type="text" id="edit-t-name" value="${escapeHtml(t.name || '')}" placeholder="${isVacant ? '目前為空房' : '請輸入姓名'}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">身分證字號</label>
+              <input type="text" id="edit-t-idcard" value="${escapeHtml(showSensitiveIdCard ? (t.idCard || '') : maskIdCard(t.idCard || ''))}" ${!showSensitiveIdCard && t.idCard ? 'readonly onclick="toggleIdCardVisibility()"' : ''} placeholder="例如：E123456789" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">年級科系或職業</label>
+              <input type="text" id="edit-t-occupation" value="${escapeHtml(t.occupation || '')}" placeholder="例如：高醫醫學系大三 / 工程師" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">入住人數</label>
+              <input type="number" min="0" id="edit-t-occupants" value="${t.occupants ?? (isVacant ? 0 : 1)}" placeholder="1" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">聯絡手機</label>
+              <input type="text" id="edit-t-phone" value="${escapeHtml(t.phone || '')}" placeholder="09XX-XXX-XXX" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">戶籍 / 通訊地址</label>
+              <input type="text" id="edit-t-address" value="${escapeHtml(t.address || '')}" placeholder="請輸入完整戶籍或聯絡地址" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+
+            <!-- 租金與各項費用明細區塊 -->
+            <div class="sm:col-span-2 pt-2 mt-1 border-t border-slate-200/80">
+              <div class="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
+                <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+                租金、押訂金與各項雜費明細
+              </div>
+            </div>
+            <div class="sm:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">月租金 (NT$)</label>
+                <input type="number" id="edit-r-rent" value="${room.rent ?? 0}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">押金 (NT$)</label>
+                <input type="number" id="edit-r-deposit" value="${room.deposit ?? 0}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">訂金 (NT$)</label>
+                <input type="number" id="edit-r-booking-deposit" value="${room.bookingDeposit ?? 0}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">水費 (預設100元)</label>
+                <input type="number" id="edit-r-water" value="${room.waterFee ?? 100}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">電費/度 (預設5元)</label>
+                <input type="number" step="0.1" id="edit-r-electricity" value="${room.electricityRate ?? 5}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">垃圾清運費 (預設100元)</label>
+                <input type="number" id="edit-r-garbage" value="${room.garbageFee ?? 100}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-600 mb-1">設備維護費 (預設1000元)</label>
+                <input type="number" id="edit-r-maintenance" value="${room.maintenanceFee ?? 1000}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+            </div>
+
+            <!-- 緊急聯絡人資訊區塊（僅保留緊急聯絡人與聯絡人電話） -->
+            <div class="sm:col-span-2 pt-2 mt-1 border-t border-slate-200/80">
+              <div class="text-xs font-bold text-rose-700 flex items-center gap-1.5">
+                <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
+                緊急聯絡人資訊
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">緊急聯絡人</label>
+              <input type="text" id="edit-t-emg-name" value="${escapeHtml(t.emergencyName || '')}" placeholder="請輸入緊急聯絡人姓名與關係" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">聯絡人電話</label>
+              <input type="text" id="edit-t-emg-phone" value="${escapeHtml(t.emergencyPhone || '')}" placeholder="09XX-XXX-XXX" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+
+            <div class="sm:col-span-2 pt-2 mt-1 border-t border-slate-200/80">
+              <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-brand-600"></i>
+                租約期間與備註
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">租期起日</label>
+              <input type="date" id="edit-t-start" value="${t.leaseStart || ''}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">租期訖日</label>
+              <input type="date" id="edit-t-end" value="${t.leaseEnd || ''}" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1">管理備註（預設：無）</label>
+              <input type="text" id="edit-t-note" value="${escapeHtml(t.note || '無')}" placeholder="無" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs transition">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i>
+              儲存房客與合約資料
+            </button>
+          </div>
+        </form>
+
+        <!-- 區塊 B：房間內物品清單（設備資產點交表） -->
+        <div class="mt-6 pt-5 border-t border-slate-200">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+            <div>
+              <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                <i data-lucide="package-check" class="w-4 h-4 text-emerald-600"></i>
+                房間內物品清單（點交與設備狀態）
+              </h4>
+              <p class="text-xs text-slate-500 mt-0.5">點擊設備狀態標籤可切換「正常 / 需維修」，方便退租點交核對</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="resetRoomItemsToPreset('${room.id}')" class="text-xs font-bold text-brand-700 bg-brand-50 hover:bg-brand-100 border border-brand-200 px-2.5 py-1 rounded-lg transition">
+                套用該房型預設設備
+              </button>
+              <span class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">共 ${room.items.length} 項物品</span>
+            </div>
+          </div>
+
+          <!-- 新增房間內物品表單 -->
+          <div class="flex gap-2 mb-3">
+            <input type="text" id="new-item-input" onkeydown="if(event.key==='Enter'){event.preventDefault(); addRoomItem('${room.id}');}" placeholder="輸入新增物品名稱（例如：除濕機、電腦椅、微波爐...）" class="flex-1 border border-slate-300 rounded-xl px-3.5 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <button type="button" onclick="addRoomItem('${room.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition shrink-0">
+              + 新增物品
+            </button>
+          </div>
+
+          <!-- 物品清單列表 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${room.items.length === 0 ? `
+              <div class="col-span-2 text-center py-6 bg-slate-50 rounded-xl text-xs text-slate-400">尚未登錄任何房間內物品</div>
+            ` : room.items.map(item => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl border ${item.status === 'repair' ? 'bg-rose-50/70 border-rose-200' : 'bg-white border-slate-200'} transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2 h-2 rounded-full shrink-0 ${item.status === 'repair' ? 'bg-rose-500' : 'bg-emerald-500'}"></span>
+                  <span class="text-sm font-medium text-slate-800 truncate">${escapeHtml(item.name)}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="toggleItemStatus('${room.id}', '${item.id}')" class="px-2 py-1 rounded-lg text-[11px] font-bold transition ${item.status === 'repair' ? 'bg-rose-100 text-rose-700 hover:bg-rose-200' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}">
+                    ${item.status === 'repair' ? '⚠️ 需維修' : '✓ 正常'}
+                  </button>
+                  <button type="button" onclick="deleteRoomItem('${room.id}', '${item.id}')" title="移除物品" class="p-1 text-slate-400 hover:text-rose-600 rounded-lg transition">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function saveAdminRoomDetails(e, roomId) {
+      e.preventDefault();
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+
+      const name = document.getElementById('edit-t-name').value.trim();
+      const idInput = document.getElementById('edit-t-idcard').value.trim().toUpperCase();
+      // 若目前處於遮罩狀態且輸入框有星號，保留原本的身分證字號
+      const finalIdCard = (!showSensitiveIdCard && idInput.includes('*')) ? room.tenant.idCard : idInput;
+
+      room.rent = Number(document.getElementById('edit-r-rent').value) || 0;
+      room.deposit = Number(document.getElementById('edit-r-deposit').value) || 0;
+      room.bookingDeposit = Number(document.getElementById('edit-r-booking-deposit').value) || 0;
+      room.waterFee = Number(document.getElementById('edit-r-water').value) || 0;
+      room.electricityRate = Number(document.getElementById('edit-r-electricity').value) || 0;
+      room.garbageFee = Number(document.getElementById('edit-r-garbage').value) || 0;
+      room.maintenanceFee = Number(document.getElementById('edit-r-maintenance').value) || 0;
+      room.tenant = {
+        name: name,
+        idCard: finalIdCard,
+        occupation: document.getElementById('edit-t-occupation').value.trim(),
+        occupants: Number(document.getElementById('edit-t-occupants').value) || 0,
+        phone: document.getElementById('edit-t-phone').value.trim(),
+        address: document.getElementById('edit-t-address').value.trim(),
+        emergencyName: document.getElementById('edit-t-emg-name').value.trim(),
+        emergencyPhone: document.getElementById('edit-t-emg-phone').value.trim(),
+        leaseStart: document.getElementById('edit-t-start').value,
+        leaseEnd: document.getElementById('edit-t-end').value,
+        note: document.getElementById('edit-t-note').value.trim() || '無'
+      };
+
+      // 若填寫了房客姓名且原本是空房，自動轉為已出租
+      if (name && room.status === 'vacant') {
+        room.status = 'occupied';
+      }
+
+      saveData();
+      syncRoomToCloud(room);
+      renderAdminView();
+      lucide.createIcons();
+      showToast(`已成功儲存 ${room.roomNumber} 房資料並同步至雲端`);
+    }
+
+    function addRoomItem(roomId) {
+      const input = document.getElementById('new-item-input');
+      const itemName = input.value.trim();
+      if (!itemName) return;
+
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+
+      room.items.push({
+        id: 'item-' + Date.now(),
+        name: itemName,
+        status: 'normal'
+      });
+
+      saveData();
+      syncRoomToCloud(room);
+      renderAdminDetail();
+      lucide.createIcons();
+      showToast(`已新增「${itemName}」至 ${room.roomNumber} 房物品清單`);
+    }
+
+    function toggleItemStatus(roomId, itemId) {
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+      const item = room.items.find(i => i.id === itemId);
+      if (!item) return;
+
+      item.status = item.status === 'normal' ? 'repair' : 'normal';
+      saveData();
+      syncRoomToCloud(room);
+      renderAdminDetail();
+      lucide.createIcons();
+    }
+
+    function deleteRoomItem(roomId, itemId) {
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+      room.items = room.items.filter(i => i.id !== itemId);
+      saveData();
+      syncRoomToCloud(room);
+      renderAdminDetail();
+      lucide.createIcons();
+      showToast('已從房間物品清單移除該項目');
+    }
+
+    function resetRoomItemsToPreset(roomId) {
+      const room = rooms.find(r => r.id === roomId);
+      if (!room) return;
+      const typeLabel = room.roomType ? `（${room.roomType}）` : '';
+      openConfirmDialog(
+        '套用預設設備清單',
+        `確定要將 ${room.building} ${room.roomNumber}${typeLabel} 的物品清單重設為該館別與房型的預設設備嗎？`,
+        () => {
+          room.items = buildDefaultItems(room.building, room.roomType, room.id);
+          saveData();
+          syncRoomToCloud(room);
+          renderAdminDetail();
+          lucide.createIcons();
+          showToast(`已套用 ${room.building}${typeLabel} 預設設備清單（共 ${room.items.length} 項）`);
+        }
+      );
+    }
+
+    // 新增套房彈窗操作
+    function toggleNewRoomTypeField() {
+      const bldg = document.getElementById('new-room-building').value;
+      const wrapper = document.getElementById('new-roomtype-wrapper');
+      const selectEl = document.getElementById('new-room-type');
+      const rentInput = document.getElementById('new-room-rent');
+      const depositInput = document.getElementById('new-tenant-deposit');
+      if (hasRoomTypeFeature(bldg)) {
+        const allowed = getAllowedRoomTypes(bldg);
+        selectEl.innerHTML = allowed.map(rt => `<option value="${rt}">${rt}</option>`).join('');
+        selectEl.onchange = () => {
+          const defaultRent = getDefaultRentByType(bldg, selectEl.value);
+          rentInput.value = defaultRent;
+          depositInput.value = defaultRent * 2;
+        };
+        wrapper.classList.remove('hidden');
+        const defaultRent = getDefaultRentByType(bldg, allowed[0]);
+        rentInput.value = defaultRent;
+        depositInput.value = defaultRent * 2;
+      } else {
+        selectEl.innerHTML = '';
+        selectEl.onchange = null;
+        wrapper.classList.add('hidden');
+        const defaultRent = getDefaultRentByType(bldg, '');
+        rentInput.value = defaultRent;
+        depositInput.value = defaultRent * 2;
+      }
+    }
+
+    function openAddRoomModal() {
+      document.getElementById('form-add-room').reset();
+      document.getElementById('new-room-building').value = adminBuilding;
+      toggleNewRoomTypeField();
+      document.getElementById('new-tenant-fields').classList.add('hidden');
+      document.getElementById('modal-add-room').classList.remove('hidden');
+    }
+
+    function toggleNewTenantFields() {
+      const status = document.getElementById('new-room-status').value;
+      const fields = document.getElementById('new-tenant-fields');
+      if (status === 'occupied') {
+        fields.classList.remove('hidden');
+      } else {
+        fields.classList.add('hidden');
+      }
+    }
+
+    function submitNewRoom(e) {
+      e.preventDefault();
+      const building = document.getElementById('new-room-building').value;
+      const roomNumber = document.getElementById('new-room-number').value.trim();
+      if (rooms.some(r => r.building === building && r.roomNumber === roomNumber)) {
+        showToast(`${building} ${roomNumber} 房已經存在！`, 'error');
+        return;
+      }
+
+      const status = document.getElementById('new-room-status').value;
+      const roomType = hasRoomTypeFeature(building) ? document.getElementById('new-room-type').value : '';
+      const newRoom = {
+        id: 'r-' + Date.now(),
+        building: building,
+        floor: document.getElementById('new-room-floor').value.trim(),
+        roomNumber: roomNumber,
+        roomType: roomType,
+        colorTag: document.getElementById('new-room-color').value,
+        status: status,
+        rent: Number(document.getElementById('new-room-rent').value) || 12000,
+        deposit: Number(document.getElementById('new-tenant-deposit').value) || 24000,
+        bookingDeposit: Number(document.getElementById('new-tenant-booking-deposit').value) || 0,
+        waterFee: Number(document.getElementById('new-tenant-water-fee').value) ?? 100,
+        electricityRate: Number(document.getElementById('new-tenant-electricity-rate').value) ?? 5,
+        garbageFee: Number(document.getElementById('new-tenant-garbage-fee').value) ?? 100,
+        maintenanceFee: Number(document.getElementById('new-tenant-maintenance-fee').value) ?? 1000,
+        tenant: status === 'occupied' ? {
+          name: document.getElementById('new-tenant-name').value.trim() || '新房客',
+          idCard: document.getElementById('new-tenant-id').value.trim().toUpperCase(),
+          occupation: document.getElementById('new-tenant-occupation').value.trim(),
+          occupants: Number(document.getElementById('new-tenant-occupants').value) || 1,
+          phone: document.getElementById('new-tenant-phone').value.trim(),
+          address: document.getElementById('new-tenant-address').value.trim(),
+          emergencyName: document.getElementById('new-emergency-name').value.trim(),
+          emergencyPhone: document.getElementById('new-emergency-phone').value.trim(),
+          leaseStart: document.getElementById('new-lease-start').value || '2026-07-01',
+          leaseEnd: document.getElementById('new-lease-end').value || '2027-06-30',
+          note: '無'
+        } : { name: '', idCard: '', occupation: '', occupants: 0, phone: '', address: '', emergencyName: '', emergencyPhone: '', leaseStart: '', leaseEnd: '', note: '無' },
+        items: buildDefaultItems(building, roomType, 'new')
+      };
+
+      rooms.push(newRoom);
+      rooms.sort((a, b) => {
+        const idxA = BUILDINGS.indexOf(a.building);
+        const idxB = BUILDINGS.indexOf(b.building);
+        if (idxA !== idxB) return idxA - idxB;
+        return a.roomNumber.localeCompare(b.roomNumber, 'zh-Hant', { numeric: true });
+      });
+      adminBuilding = building;
+      selectedRoomId = newRoom.id;
+      saveData();
+      syncRoomToCloud(newRoom);
+      closeModal('modal-add-room');
+      renderAdminView();
+      lucide.createIcons();
+      showToast(`已新增 ${building} ${roomNumber} 號套房並同步至雲端`);
+    }
+
+    // 匯出相容 Excel 的 CSV 檔案 (含 UTF-8 BOM 確保中文不亂碼)
+    function exportRoomsCSV() {
+      const headers = ['棟別', '樓層', '房號', '色標', '房型', '狀態', '房客姓名', '身分證字號', '年級科系或職業', '入住人數', '手機號碼', '戶籍通訊地址', '緊急聯絡人', '聯絡人電話', '租期起日', '租期訖日', '月租金', '押金', '訂金', '水費', '電費(度)', '垃圾清運費', '設備維護費', '房間內物品清單', '管理備註'];
+      const rows = rooms.map(r => {
+        const statusText = r.status === 'vacant' ? '空房可出租' : (isExpiringSoon(r) ? '即將到期' : '已出租');
+        const colorText = COLOR_TAG_META[r.colorTag]?.label || '-';
+        const itemsText = r.items.map(i => `${i.name}(${i.status === 'repair' ? '需維修' : '正常'})`).join('、');
+        return [
+          r.building,
+          r.floor || '-',
+          r.roomNumber,
+          colorText,
+          r.roomType || '-',
+          statusText,
+          r.tenant?.name || '',
+          r.tenant?.idCard || '',
+          r.tenant?.occupation || '',
+          r.tenant?.occupants ?? 0,
+          r.tenant?.phone || '',
+          r.tenant?.address || '',
+          r.tenant?.emergencyName || '',
+          r.tenant?.emergencyPhone || '',
+          r.tenant?.leaseStart || '',
+          r.tenant?.leaseEnd || '',
+          r.rent ?? 0,
+          r.deposit ?? 0,
+          r.bookingDeposit ?? 0,
+          r.waterFee ?? 100,
+          r.electricityRate ?? 5,
+          r.garbageFee ?? 100,
+          r.maintenanceFee ?? 1000,
+          itemsText,
+          r.tenant?.note || '無'
+        ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `五棟套房管理總表_20261208.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('已匯出五棟套房 Excel 相容 CSV 報表！');
+    }
+
+    // =========================================================================
+    // 6. 分頁三：【🔧 維修系統】渲染與工單更新邏輯
+    // =========================================================================
+    function setRepairBuilding(bldg) {
+      repairBuilding = bldg;
+      renderRepairView();
+    }
+
+    function setRepairFilter(filter) {
+      repairFilter = filter;
+      renderRepairView();
+    }
+
+    function renderRepairView() {
+      // 渲染棟別篩選列
+      const bldgFiltersEl = document.getElementById('repair-building-filters');
+      const bldgOptions = ['all', ...BUILDINGS];
+      bldgFiltersEl.innerHTML = bldgOptions.map(bldg => {
+        const label = bldg === 'all' ? '全部棟別' : bldg;
+        const count = bldg === 'all'
+          ? repairs.filter(r => r.status !== 'done').length
+          : repairs.filter(r => r.building === bldg && r.status !== 'done').length;
+        const isActive = repairBuilding === bldg;
+        return `
+          <button onclick="setRepairBuilding('${bldg}')" class="px-3 py-1 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${isActive ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">
+            <span>${label}</span>
+            ${count > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] ${isActive ? 'bg-white/20 text-white' : 'bg-rose-100 text-rose-700'}">${count}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      // 依棟別計算統計卡片
+      const bldgScopedRepairs = repairBuilding === 'all' ? repairs : repairs.filter(r => r.building === repairBuilding);
+      const pendingCount = bldgScopedRepairs.filter(r => r.status === 'pending').length;
+      const assignedCount = bldgScopedRepairs.filter(r => r.status === 'assigned').length;
+      const doneCount = bldgScopedRepairs.filter(r => r.status === 'done').length;
+      const totalCost = bldgScopedRepairs.reduce((sum, r) => sum + Number(r.cost || 0), 0);
+
+      document.getElementById('repair-stat-pending').textContent = `${pendingCount} 件`;
+      document.getElementById('repair-stat-assigned').textContent = `${assignedCount} 件`;
+      document.getElementById('repair-stat-done').textContent = `${doneCount} 件`;
+      document.getElementById('repair-stat-cost').textContent = `$${totalCost.toLocaleString()}`;
+
+      // 更新狀態篩選按鈕樣式
+      ['all', 'pending', 'assigned', 'done'].forEach(f => {
+        const btn = document.getElementById(`rfilter-${f}`);
+        if (f === repairFilter) {
+          btn.className = 'rfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-900 bg-slate-900 text-white transition';
+        } else {
+          btn.className = 'rfilter-btn px-3.5 py-1.5 rounded-xl text-xs font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition';
+        }
+      });
+
+      const query = (document.getElementById('repair-search')?.value || '').trim().toLowerCase();
+      const filtered = bldgScopedRepairs.filter(rep => {
+        if (repairFilter !== 'all' && rep.status !== repairFilter) return false;
+        if (query) {
+          return rep.building.toLowerCase().includes(query) ||
+                 rep.roomNumber.toLowerCase().includes(query) ||
+                 rep.category.toLowerCase().includes(query) ||
+                 rep.description.toLowerCase().includes(query);
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('repair-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400 text-sm">目前沒有符合條件的維修工單</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(rep => {
+        const room = rooms.find(r => r.building === rep.building && r.roomNumber === rep.roomNumber);
+        const tenantName = room && room.tenant?.name ? room.tenant.name : '空房/管理員';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="font-bold text-slate-800 text-xs">${escapeHtml(rep.id)}</div>
+              <div class="text-xs text-slate-400 mt-0.5">${escapeHtml(rep.date)}</div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-slate-100 text-slate-700">${escapeHtml(rep.building)}</span>
+                <span class="font-extrabold text-slate-900">${escapeHtml(rep.roomNumber)} 房</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(tenantName)}</div>
+            </td>
+            <td class="py-3.5 px-4 max-w-xs">
+              <span class="inline-block text-xs font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md mb-1">${escapeHtml(rep.category)}</span>
+              <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(rep.description)}</p>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-1">
+                <span class="text-xs text-slate-400">$</span>
+                <input type="number" value="${rep.cost || 0}" onchange="updateRepairField('${rep.id}', 'cost', Number(this.value))" class="w-20 border border-slate-200 rounded-lg px-2 py-1.5 text-xs text-right font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">
+              <select onchange="updateRepairField('${rep.id}', 'status', this.value)" class="border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                <option value="pending" ${rep.status === 'pending' ? 'selected' : ''}>🔴 待處理</option>
+                <option value="assigned" ${rep.status === 'assigned' ? 'selected' : ''}>🟡 處理中</option>
+                <option value="done" ${rep.status === 'done' ? 'selected' : ''}>🟢 已完工</option>
+              </select>
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <button onclick="deleteRepairOrder('${rep.id}')" title="刪除工單" class="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function updateRepairField(repairId, field, value) {
+      const rep = repairs.find(r => r.id === repairId);
+      if (!rep) return;
+      rep[field] = value;
+      saveData();
+      syncRepairToCloud(rep);
+      renderRepairView();
+      showToast(`工單 ${rep.id} 已更新並同步雲端`);
+    }
+
+    function deleteRepairOrder(repairId) {
+      openConfirmDialog('刪除維修工單', `確定要刪除工單 ${repairId} 嗎？此操作無法復原。`, () => {
+        repairs = repairs.filter(r => r.id !== repairId);
+        saveData();
+        deleteRepairFromCloud(repairId);
+        renderRepairView();
+        showToast(`已刪除工單 ${repairId}`);
+      });
+    }
+
+    // =========================================================================
+    // 7. 租客線上報修入口彈窗邏輯（先選棟別，再連動該棟房號）
+    // =========================================================================
+    function submitTenantReport(e) {
+      e.preventDefault();
+      const building = document.getElementById('report-building-select').value;
+      const roomNumber = document.getElementById('report-room-select').value;
+      if (!roomNumber) {
+        showToast('請先選擇有效的房號！', 'error');
+        return;
+      }
+      const category = document.getElementById('report-category').value;
+      const description = document.getElementById('report-desc').value.trim();
+
+      const newOrder = {
+        id: 'WO-' + Math.floor(20261209 + Math.random() * 899),
+        building: building,
+        roomNumber: roomNumber,
+        date: '2026-12-08',
+        category: category,
+        description: description,
+        technician: '',
+        cost: 0,
+        status: 'pending'
+      };
+
+      repairs.unshift(newOrder);
+      saveData();
+      syncRepairToCloud(newOrder);
+      closeModal('modal-tenant-report');
+      if (currentTab === 'repair') renderRepairView();
+      showToast(`已收到 ${building} ${roomNumber} 房的報修單，並同步至雲端維修系統！`);
+    }
+
+    // =========================================================================
+    // 8. 通用彈窗控制與重置資料
+    // =========================================================================
+    function closeModal(modalId) {
+      document.getElementById(modalId).classList.add('hidden');
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.onclick = () => {
+        closeModal('modal-confirm');
+        onConfirm();
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function confirmResetData() {
+      openConfirmDialog(
+        '重置為預設範例資料',
+        '這將會把雲端資料庫還原為系統內建的完整五棟套房與範例資料，確定要繼續嗎？',
+        async () => {
+          rooms = sortRoomsInMemory(DEFAULT_ROOMS.map(normalizeRoomRecord));
+          repairs = DEFAULT_REPAIRS.map(normalizeRepairRecord);
+          await seedCloudRooms(DEFAULT_ROOMS);
+          await seedCloudRepairs(DEFAULT_REPAIRS);
+          renderAdminView();
+          lucide.createIcons();
+          showToast('雲端資料已恢復為預設範例資料！');
+        }
+      );
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // 將 HTML inline 事件會呼叫的函式掛載到 window
+    Object.assign(window, {
+      switchTab,
+      openTenantReportModal,
+      switchReportModalMode,
+      copyGoogleFormUrl,
+      importGoogleFormCSV,
+      updateReportRoomOptions,
+      submitTenantReport,
+      selectMobileBuilding,
+      setMobileFloor,
+      setMobileFilter,
+      setMobileTargetYear,
+      setMobileColorFilter,
+      setMobileRoomType,
+      renderMobileView,
+      openQuickCheckinModal,
+      submitQuickCheckin,
+      markRoomVacant,
+      selectAdminBuilding,
+      setAdminFloor,
+      setAdminColorFilter,
+      setAdminRoomType,
+      renderAdminList,
+      selectAdminRoom,
+      toggleIdCardVisibility,
+      saveAdminRoomDetails,
+      addRoomItem,
+      toggleItemStatus,
+      deleteRoomItem,
+      resetRoomItemsToPreset,
+      toggleNewRoomTypeField,
+      openAddRoomModal,
+      toggleNewTenantFields,
+      submitNewRoom,
+      exportRoomsCSV,
+      setRepairBuilding,
+      setRepairFilter,
+      renderRepairView,
+      updateRepairField,
+      deleteRepairOrder,
+      closeModal,
+      confirmResetData,
+      openPwaInstallModal,
+      triggerPwaInstallPrompt
+    });
+
+    // 初始化啟動
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPwaManifestAndIcons();
+      switchTab('mobile'); // 預設開啟「手機帶看快查」視角
+      initCloudSync();
+    });
+  </script>
+</body>
+</html>
