@@ -964,7 +964,16 @@
     // =========================================================================
     // 1. 雲端資料庫連線與狀態顯示設定
     // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const USER_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBDpZfNit0bzJQthPqF1dc8Rs5zQE-pcD8",
+      authDomain: "gina-s-suite.firebaseapp.com",
+      projectId: "gina-s-suite",
+      storageBucket: "gina-s-suite.firebasestorage.app",
+      messagingSenderId: "668651514347",
+      appId: "1:668651514347:web:79c040ac8c9cb3a28ed1ae",
+      measurementId: "G-3PRWWW53CB"
+    };
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'gina-s-suite';
     let db = null;
     let auth = null;
     let cloudUser = null;
@@ -1457,6 +1466,14 @@
           leaseEnd: t.leaseEnd || '',
           note: t.note || '無'
         },
+        nextLease: raw.nextLease ? {
+          name: raw.nextLease.name || '',
+          idCard: raw.nextLease.idCard || '',
+          phone: raw.nextLease.phone || '',
+          address: raw.nextLease.address || '',
+          leaseStart: raw.nextLease.leaseStart || '',
+          leaseEnd: raw.nextLease.leaseEnd || ''
+        } : null,
         items: Array.isArray(raw.items) ? raw.items : buildDefaultItems(mappedBuilding, normalizedType, raw.id || 'item')
       };
     }
@@ -1574,11 +1591,9 @@
       refreshCurrentView();
 
       try {
-        if (typeof __firebase_config === 'undefined') {
-          updateCloudSyncStatus('error', '離線展示模式');
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
+        const firebaseConfig = (typeof __firebase_config !== 'undefined')
+          ? JSON.parse(__firebase_config)
+          : USER_FIREBASE_CONFIG;
         const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
@@ -1902,15 +1917,45 @@
       lucide.createIcons();
     }
 
-    function isRoomAvailableForYear(room, yearKey) {
-      if (yearKey === 'all') return room.status === 'vacant';
+    // 判斷兩段日期區間是否重疊（用於精準判定 115 / 116 / 117 學年度是否已出租或為空房）
+    function isDateRangeOverlap(startA, endA, startB, endB) {
+      if (!startA || !endA || !startB || !endB) return false;
+      return startA < endB && endA > startB;
+    }
+
+    // 取得該房間在指定學年度的承租狀態：{ isAvailable: boolean, occupiedTenant: object|null }
+    function getRoomYearStatus(room, yearKey) {
+      if (yearKey === 'all') {
+        return {
+          isAvailable: room.status === 'vacant',
+          occupiedTenant: room.status === 'occupied' ? room.tenant : null
+        };
+      }
       const target = TARGET_ACADEMIC_YEARS[yearKey];
-      if (!target) return room.status === 'vacant';
-      if (room.status === 'vacant') return true;
-      const leaseEnd = room.tenant?.leaseEnd;
-      if (!leaseEnd) return false;
-      // 若現有合約於該學年度起租日（7/1）前結束（例如 2027-06-30 <= 2027-07-01），代表該年度可出租
-      return leaseEnd <= target.start;
+      if (!target) {
+        return { isAvailable: room.status === 'vacant', occupiedTenant: null };
+      }
+
+      // 1. 檢查主合約是否與該學年度（例如 116年 2027-07-01 ~ 2028-06-30）重疊
+      if (room.status === 'occupied' && room.tenant?.leaseStart && room.tenant?.leaseEnd) {
+        if (isDateRangeOverlap(room.tenant.leaseStart, room.tenant.leaseEnd, target.start, target.end)) {
+          return { isAvailable: false, occupiedTenant: room.tenant };
+        }
+      }
+
+      // 2. 檢查是否有提前預租合約（nextLease）與該學年度重疊
+      if (room.nextLease && room.nextLease.leaseStart && room.nextLease.leaseEnd) {
+        if (isDateRangeOverlap(room.nextLease.leaseStart, room.nextLease.leaseEnd, target.start, target.end)) {
+          return { isAvailable: false, occupiedTenant: room.nextLease };
+        }
+      }
+
+      // 若合約於該學年度起租日前（如 2028-06-30）結束，則該學年度為空房可出租
+      return { isAvailable: true, occupiedTenant: null };
+    }
+
+    function isRoomAvailableForYear(room, yearKey) {
+      return getRoomYearStatus(room, yearKey).isAvailable;
     }
 
     function setMobileColorFilter(color) {
@@ -1996,7 +2041,7 @@
       const bldgSelectorEl = document.getElementById('mobile-building-selector');
       bldgSelectorEl.innerHTML = BUILDING_LIST.map((bldgObj, idx) => {
         const bldg = bldgObj.name;
-        const vacantInBldg = rooms.filter(r => r.building === bldg && r.status === 'vacant').length;
+        const vacantInBldg = rooms.filter(r => r.building === bldg && isRoomAvailableForYear(r, mobileTargetYear)).length;
         const isActive = bldg === mobileBuilding;
         return `
           <button onclick="selectMobileBuilding('${bldg}')" class="flex flex-col items-start justify-between p-2.5 rounded-xl border transition text-left ${isActive ? 'bg-brand-600 border-brand-600 text-white shadow-xs' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'}">
@@ -2043,15 +2088,19 @@
         if (mobileFloor !== 'all' && room.floor !== mobileFloor) return false;
         if (mobileColorFilter !== 'all' && room.colorTag !== mobileColorFilter) return false;
         if (showTypeBar && mobileRoomType !== 'all' && room.roomType !== mobileRoomType) return false;
-        if (mobileTargetYear !== 'all' && !isRoomAvailableForYear(room, mobileTargetYear)) return false;
+        const yearStatus = getRoomYearStatus(room, mobileTargetYear);
         const expiring = isExpiringSoon(room);
-        if (mobileFilter === 'vacant' && !isRoomAvailableForYear(room, mobileTargetYear)) return false;
+
+        // 若選了特定年度（115/116/117），預設與「空房可出租」皆只顯示該年度可租空房（除非切到「即將到期」）
+        if (mobileFilter === 'vacant' && !yearStatus.isAvailable) return false;
+        if (mobileFilter === 'all' && mobileTargetYear !== 'all' && !yearStatus.isAvailable) return false;
         if (mobileFilter === 'expiring' && !expiring) return false;
 
         if (searchQuery) {
           const matchRoom = room.roomNumber.toLowerCase().includes(searchQuery);
           const matchFloor = (room.floor || '').toLowerCase().includes(searchQuery);
-          const matchName = (room.tenant?.name || '').toLowerCase().includes(searchQuery);
+          const matchName = (room.tenant?.name || '').toLowerCase().includes(searchQuery) ||
+                            (room.nextLease?.name || '').toLowerCase().includes(searchQuery);
           return matchRoom || matchFloor || matchName;
         }
         return true;
@@ -2069,26 +2118,39 @@
 
       listEl.innerHTML = filtered.map(room => {
         const isVacant = room.status === 'vacant';
-        const isAvailForTargetYear = mobileTargetYear !== 'all' && isRoomAvailableForYear(room, mobileTargetYear);
+        const yearStatus = getRoomYearStatus(room, mobileTargetYear);
+        const isAvailForTargetYear = mobileTargetYear !== 'all' && yearStatus.isAvailable;
+        const activeTenantForYear = yearStatus.occupiedTenant || room.tenant;
         const expiring = isExpiringSoon(room);
 
         let borderAccent = 'border-l-4 border-l-slate-300';
-        let nameDisplay = `<span class="text-base font-bold text-slate-800">${escapeHtml(room.tenant.name)}</span>`;
-        let leaseDisplay = `${room.tenant.leaseStart} ~ ${room.tenant.leaseEnd}`;
+        let nameDisplay = `<span class="text-base font-bold text-slate-800">${escapeHtml(activeTenantForYear?.name || '')}</span>`;
+        let leaseDisplay = `${activeTenantForYear?.leaseStart || ''} ~ ${activeTenantForYear?.leaseEnd || ''}`;
         let leaseBadge = '';
 
-        if (isVacant) {
+        if (isVacant && (!room.nextLease || isAvailForTargetYear)) {
           borderAccent = 'border-l-4 border-l-emerald-500';
           nameDisplay = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">🟢 ${mobileTargetYear !== 'all' ? `${mobileTargetYear}年空房` : '空房可出租'}</span>`;
           leaseDisplay = `<span class="text-emerald-700 font-semibold">${mobileTargetYear !== 'all' ? `${TARGET_ACADEMIC_YEARS[mobileTargetYear].start} 起可租` : '立即可入住'}</span>`;
         } else if (isAvailForTargetYear) {
           borderAccent = 'border-l-4 border-l-emerald-500';
-          leaseBadge = `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">🟢 ${mobileTargetYear}年空房（期滿釋出）</span>`;
-        } else if (expiring) {
-          borderAccent = 'border-l-4 border-l-amber-500';
-          const days = getDaysRemaining(room.tenant.leaseEnd);
-          leaseBadge = `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">剩 ${days} 天到期</span>`;
+          nameDisplay = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">🟢 ${mobileTargetYear}年空房</span>`;
+          leaseDisplay = `<span class="text-emerald-700 font-semibold">${TARGET_ACADEMIC_YEARS[mobileTargetYear].start} 起可租</span>`;
+          if (room.tenant?.leaseEnd) {
+            leaseBadge = `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600">現住至 ${room.tenant.leaseEnd}</span>`;
+          }
+        } else {
+          if (mobileTargetYear !== 'all') {
+            leaseBadge = `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-100 text-sky-800">🔵 ${mobileTargetYear}年已出租</span>`;
+          } else if (expiring) {
+            borderAccent = 'border-l-4 border-l-amber-500';
+            const days = getDaysRemaining(room.tenant.leaseEnd);
+            leaseBadge = `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-800">剩 ${days} 天到期</span>`;
+          }
         }
+
+        const canBookNow = isVacant || isAvailForTargetYear;
+        const actionBtnLabel = (isAvailForTargetYear && !isVacant) ? `預約${mobileTargetYear}年入住` : '現場收訂入住';
 
         return `
           <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/90 ${borderAccent} flex items-center justify-between gap-3 transition hover:shadow-md">
@@ -2110,9 +2172,9 @@
 
             <!-- 右側：帶看現場一鍵狀態操作 -->
             <div class="shrink-0">
-              ${isVacant ? `
+              ${canBookNow ? `
                 <button onclick="openQuickCheckinModal('${room.id}')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shadow-xs transition">
-                  現場收訂入住
+                  ${actionBtnLabel}
                 </button>
               ` : `
                 <button onclick="markRoomVacant('${room.id}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-amber-100 hover:text-amber-800 text-slate-600 text-xs font-semibold transition">
@@ -2146,8 +2208,9 @@
       const room = rooms.find(r => r.id === roomId);
       if (!room) return;
 
-      room.status = 'occupied';
-      room.tenant = {
+      const newStart = document.getElementById('qc-start').value;
+      const newEnd = document.getElementById('qc-end').value;
+      const newTenantObj = {
         name: document.getElementById('qc-name').value.trim(),
         phone: document.getElementById('qc-phone').value.trim(),
         idCard: document.getElementById('qc-idcard').value.trim().toUpperCase(),
@@ -2156,10 +2219,25 @@
         address: document.getElementById('qc-address').value.trim(),
         emergencyName: '',
         emergencyPhone: '',
-        leaseStart: document.getElementById('qc-start').value,
-        leaseEnd: document.getElementById('qc-end').value,
+        leaseStart: newStart,
+        leaseEnd: newEnd,
         note: '無'
       };
+
+      // 若目前該房已有現住租客，且新簽約的起租日是在現有合約到期之後（例如提前預租 116 或 117 學年），則存入 nextLease 保留現住資料
+      if (room.status === 'occupied' && room.tenant?.leaseEnd && newStart >= room.tenant.leaseEnd) {
+        room.nextLease = {
+          name: newTenantObj.name,
+          idCard: newTenantObj.idCard,
+          phone: newTenantObj.phone,
+          address: newTenantObj.address,
+          leaseStart: newStart,
+          leaseEnd: newEnd
+        };
+      } else {
+        room.status = 'occupied';
+        room.tenant = newTenantObj;
+      }
 
       saveData();
       syncRoomToCloud(room);
@@ -2167,7 +2245,7 @@
       if (currentTab === 'mobile') renderMobileView();
       if (currentTab === 'admin') renderAdminView();
       lucide.createIcons();
-      showToast(`已完成 ${room.building} ${room.roomNumber} 房簽約入住並同步雲端！`);
+      showToast(`已完成 ${room.building} ${room.roomNumber} 房簽約登記（${newStart} ~ ${newEnd}）並同步雲端！`);
     }
 
     function markRoomVacant(roomId) {
@@ -2179,6 +2257,7 @@
         () => {
           room.status = 'vacant';
           room.bookingDeposit = 0;
+          room.nextLease = null;
           room.tenant = { name: '', idCard: '', occupation: '', occupants: 0, phone: '', address: '', emergencyName: '', emergencyPhone: '', leaseStart: '', leaseEnd: '', note: '無' };
           saveData();
           syncRoomToCloud(room);
