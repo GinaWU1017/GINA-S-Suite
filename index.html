@@ -1198,26 +1198,7 @@
     function generateAllDefaultRooms() {
       const list = [];
 
-      const sampleTenants = {
-        '光屋一館_S101': { status: 'occupied', tenantName: '林冠宇', occupation: '高科大電子系大四', occupants: 1, phone: '0912-345-678', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋一館_S201': { status: 'occupied', tenantName: '陳怡君', occupation: '高醫附設醫院護理師', occupants: 1, phone: '0928-776-543', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋一館_S302': { status: 'occupied', tenantName: '許家豪', occupation: '研究生', occupants: 2, phone: '0933-445-566', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '光屋一館_S605': { status: 'occupied', tenantName: '鄭宇軒', occupation: '高科大機械系', occupants: 1, phone: '0944-556-677', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 B棟_T103': { status: 'occupied', tenantName: '張哲瑋', occupation: '高醫藥學系大二', occupants: 1, phone: '0933-819-204', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 B棟_T205': { status: 'occupied', tenantName: '李柏翰', occupation: '高醫牙醫系大三', occupants: 1, phone: '0911-223-344', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '光屋二館 B棟_T306': { status: 'occupied', tenantName: '謝佩珊', occupation: '藥師', occupants: 2, phone: '0955-667-788', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 A棟_T121': { status: 'occupied', tenantName: '吳宗翰', occupation: '高醫藥學系碩士班', occupants: 1, phone: '0972-601-332', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 A棟_T218': { status: 'occupied', tenantName: '黃雅婷', occupation: '美妝品牌行銷專員', occupants: 2, phone: '0955-234-890', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '光屋二館 A棟_T226': { status: 'occupied', tenantName: '蘇志豪', occupation: '高醫醫學系大四', occupants: 3, phone: '0929-111-222', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '華盛街_H202': { status: 'occupied', tenantName: '劉佳穎', occupation: '漢神巨蛋百貨專櫃人員', occupants: 1, phone: '0988-112-409', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '華盛街_H601': { status: 'occupied', tenantName: '何承翰', occupation: '研究生', occupants: 1, phone: '0934-444-555', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '水秀路_W201': { status: 'occupied', tenantName: '蔡承翰', occupation: '銀行理財專員', occupants: 1, phone: '0911-508-792', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '水秀路_W305': { status: 'occupied', tenantName: '周子涵', occupation: '軟體工程師', occupants: 1, phone: '0966-778-899', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' }
-      };
-
       function pushRoom(id, building, floor, roomNumber, roomType, colorTag, defaultRent) {
-        const key = `${building}_${roomNumber}`;
-        const sample = sampleTenants[key];
         list.push(createPresetRoom({
           id,
           building,
@@ -1225,19 +1206,19 @@
           roomNumber,
           roomType,
           colorTag,
-          status: sample ? sample.status : 'vacant',
+          status: 'vacant',
           rent: defaultRent,
-          tenantName: sample?.tenantName || '',
-          occupation: sample?.occupation || '',
-          occupants: sample?.occupants || 0,
-          phone: sample?.phone || '',
-          leaseStart: sample?.leaseStart || '',
-          leaseEnd: sample?.leaseEnd || '',
-          note: sample?.note || '無'
+          tenantName: '',
+          occupation: '',
+          occupants: 0,
+          phone: '',
+          leaseStart: '',
+          leaseEnd: '',
+          note: '無'
         }));
       }
 
-      // 1. 第一棟：光屋一館
+      // 1. 第一棟：光屋一館（57間：1~5樓各10間 + 6樓7間）
       const gw1MidTemplate = [
         { suffix: '01', color: 'green' },
         { suffix: '03', color: 'blue' },
@@ -1275,7 +1256,7 @@
         pushRoom(`r-b1-${slot.num}`, '光屋一館', '6樓', slot.num, '大房間', slot.color, 7300);
       });
 
-      // 2. 第二棟：光屋二館 B棟
+      // 2. 第二棟：光屋二館 B棟（60間：1~5樓各12間）
       const gw2bTemplate = [
         { suffix: '01', type: '小房間', color: 'green', rent: 6000 },
         { suffix: '02', type: '大房間', color: 'green', rent: 7300 },
@@ -1297,7 +1278,7 @@
         });
       }
 
-      // 3. 第三棟：光屋二館 A棟
+      // 3. 第三棟：光屋二館 A棟（58間：1樓6間 + 2~5樓各13間）
       const gw2aFloor1 = [
         { num: 'T115', type: '小房間', color: 'yellow', rent: 6000 },
         { num: 'T116', type: '大房間', color: 'yellow', rent: 7300 },
@@ -1332,7 +1313,7 @@
         });
       }
 
-      // 4. 第四棟：華盛街
+      // 4. 第四棟：華盛街（28間：2~5樓各6間 + 6樓4間）
       const huashengTemplate2to5 = [
         { suffix: '01', color: 'yellow', rent: 11800 },
         { suffix: '02', color: 'yellow', rent: 11800 },
@@ -1357,7 +1338,7 @@
         pushRoom(`r-b4-6F-${slot.num}`, '華盛街', '6樓', slot.num, '', slot.color, slot.rent);
       });
 
-      // 5. 第五棟：水秀路
+      // 5. 第五棟：水秀路（20間：2~5樓各5間）
       const shuixiuTemplate2to5 = [
         { suffix: '01', color: 'yellow', rent: 12000 },
         { suffix: '02', color: 'yellow', rent: 12000 },
@@ -1628,8 +1609,8 @@
           });
 
           if (!autoRepairedMissingBuildings && cloudRooms.length > 0) {
-            const existingBuildings = new Set(cloudRooms.map(r => r.building));
-            const missingRooms = DEFAULT_ROOMS.filter(r => !existingBuildings.has(r.building));
+            const existingIds = new Set(cloudRooms.map(r => r.id));
+            const missingRooms = DEFAULT_ROOMS.filter(r => !existingIds.has(r.id));
             if (missingRooms.length > 0) {
               autoRepairedMissingBuildings = true;
               await seedCloudRooms(missingRooms);
