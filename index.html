@@ -297,7 +297,18 @@
           <div class="flex-1 grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div class="sm:col-span-4">
               <label id="landlord-name-label" class="block text-xs font-bold text-slate-700 mb-1">光屋一館 房東名字</label>
-              <input type="text" id="admin-landlord-name" placeholder="請輸入房東姓名" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              <div id="landlord-preset-wrapper" class="flex gap-1.5">
+                <select id="admin-landlord-preset" onchange="handleLandlordPresetChange(this.value)" class="w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  <option value="">-- 請選擇房東 --</option>
+                  <option value="吳孟澤">吳孟澤</option>
+                  <option value="吳春生">吳春生</option>
+                  <option value="吳啟富">吳啟富</option>
+                  <option value="吳啟銘">吳啟銘</option>
+                  <option value="吳啓霖">吳啓霖</option>
+                  <option value="__custom__">其他 / 自訂輸入...</option>
+                </select>
+                <input type="text" id="admin-landlord-name" placeholder="請輸入房東姓名" class="hidden w-full bg-slate-50 focus:bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
             </div>
             <div class="sm:col-span-8">
               <label id="landlord-addr-label" class="block text-xs font-bold text-slate-700 mb-1">光屋一館 房東地址</label>
@@ -981,6 +992,7 @@
     let cloudUser = null;
     let hasSeededInitialRooms = false;
     let hasSeededInitialRepairs = false;
+    let autoRepairedMissingBuildings = false;
 
     function updateCloudSyncStatus(state, labelText) {
       const pairs = [
@@ -1016,12 +1028,40 @@
     };
     const ROOM_TYPE_BUILDINGS = Object.keys(BUILDING_ROOM_TYPES);
 
-    function getAllowedRoomTypes(building) {
-      return BUILDING_ROOM_TYPES[building] || [];
+    const GUANGWU_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'];
+    const PRESET_GUANGWU_LANDLORDS = ['吳孟澤', '吳春生', '吳啟富', '吳啟銘', '吳啓霖'];
+    const DEFAULT_GUANGWU_ADDRESS_TEMPLATE = '松福街56巷    號    樓';
+
+    const BUILDING_DEFAULT_LANDLORD_INFO = {
+      '水秀路': {
+        landlordName: '吳紫寧',
+        landlordAddress: '水秀路76號    樓'
+      },
+      '華盛街': {
+        landlordName: '郭靖芳',
+        landlordAddress: '華盛街106巷36號      樓'
+      }
+    };
+
+    function getDefaultLandlordInfoForBuilding(buildingName) {
+      if (BUILDING_DEFAULT_LANDLORD_INFO[buildingName]) {
+        return { ...BUILDING_DEFAULT_LANDLORD_INFO[buildingName] };
+      }
+      if (GUANGWU_BUILDINGS.includes(buildingName)) {
+        return {
+          landlordName: '',
+          landlordAddress: DEFAULT_GUANGWU_ADDRESS_TEMPLATE
+        };
+      }
+      return { landlordName: '', landlordAddress: '' };
     }
 
     function hasRoomTypeFeature(building) {
       return ROOM_TYPE_BUILDINGS.includes(building);
+    }
+
+    function getAllowedRoomTypes(building) {
+      return BUILDING_ROOM_TYPES[building] || [];
     }
 
     const TARGET_ACADEMIC_YEARS = {
@@ -1532,8 +1572,8 @@
 
     async function seedCloudRooms(roomList) {
       if (!db || !cloudUser) return;
-      updateCloudSyncStatus('syncing', '初始化雲端套房資料...');
-      const chunkSize = 150;
+      updateCloudSyncStatus('syncing', `同步套房至雲端 (${roomList.length}間)...`);
+      const chunkSize = 40;
       for (let i = 0; i < roomList.length; i += chunkSize) {
         const batch = writeBatch(db);
         const slice = roomList.slice(i, i + chunkSize);
@@ -1542,6 +1582,7 @@
           batch.set(ref, room);
         });
         await batch.commit();
+        await new Promise(resolve => setTimeout(resolve, 120));
       }
       updateCloudSyncStatus('synced', '雲端已即時同步');
     }
@@ -1585,6 +1626,17 @@
           snapshot.forEach(docSnap => {
             cloudRooms.push(normalizeRoomRecord({ id: docSnap.id, ...docSnap.data() }));
           });
+
+          if (!autoRepairedMissingBuildings && cloudRooms.length > 0) {
+            const existingBuildings = new Set(cloudRooms.map(r => r.building));
+            const missingRooms = DEFAULT_ROOMS.filter(r => !existingBuildings.has(r.building));
+            if (missingRooms.length > 0) {
+              autoRepairedMissingBuildings = true;
+              await seedCloudRooms(missingRooms);
+              return;
+            }
+          }
+
           const bldgOrder = Object.fromEntries(BUILDINGS.map((b, i) => [b, i]));
           rooms = cloudRooms.sort((a, b) => {
             const bDiff = (bldgOrder[a.building] ?? 99) - (bldgOrder[b.building] ?? 99);
@@ -1646,19 +1698,75 @@
     function renderBuildingLandlordFields() {
       const nameLabel = document.getElementById('landlord-name-label');
       const addrLabel = document.getElementById('landlord-addr-label');
+      const presetSelect = document.getElementById('admin-landlord-preset');
       const nameInput = document.getElementById('admin-landlord-name');
       const addrInput = document.getElementById('admin-landlord-address');
-      if (!nameInput || !addrInput) return;
+      if (!nameInput || !addrInput || !presetSelect) return;
+
       if (nameLabel) nameLabel.textContent = `${adminBuilding} 房東名字`;
       if (addrLabel) addrLabel.textContent = `${adminBuilding} 房東地址`;
-      const meta = buildingMeta[adminBuilding] || { landlordName: '', landlordAddress: '' };
-      nameInput.value = meta.landlordName || '';
-      addrInput.value = meta.landlordAddress || '';
+
+      const isGuangwu = GUANGWU_BUILDINGS.includes(adminBuilding);
+      const defaultInfo = getDefaultLandlordInfoForBuilding(adminBuilding);
+      const savedMeta = buildingMeta[adminBuilding];
+      const currentName = (savedMeta && savedMeta.landlordName !== undefined && savedMeta.landlordName !== '')
+        ? savedMeta.landlordName
+        : defaultInfo.landlordName;
+      const currentAddr = (savedMeta && savedMeta.landlordAddress !== undefined && savedMeta.landlordAddress !== '')
+        ? savedMeta.landlordAddress
+        : defaultInfo.landlordAddress;
+
+      if (isGuangwu) {
+        presetSelect.classList.remove('hidden');
+        if (PRESET_GUANGWU_LANDLORDS.includes(currentName)) {
+          presetSelect.value = currentName;
+          nameInput.value = currentName;
+          nameInput.classList.add('hidden');
+        } else if (currentName === '') {
+          presetSelect.value = '';
+          nameInput.value = '';
+          nameInput.classList.add('hidden');
+        } else {
+          presetSelect.value = '__custom__';
+          nameInput.value = currentName;
+          nameInput.classList.remove('hidden');
+        }
+      } else {
+        presetSelect.classList.add('hidden');
+        nameInput.classList.remove('hidden');
+        nameInput.value = currentName;
+      }
+
+      addrInput.value = currentAddr;
+    }
+
+    function handleLandlordPresetChange(selectedVal) {
+      const nameInput = document.getElementById('admin-landlord-name');
+      const addrInput = document.getElementById('admin-landlord-address');
+      if (!nameInput) return;
+
+      if (selectedVal === '__custom__') {
+        nameInput.classList.remove('hidden');
+        nameInput.value = '';
+        nameInput.focus();
+      } else {
+        nameInput.classList.add('hidden');
+        nameInput.value = selectedVal;
+        if (addrInput && (!addrInput.value.trim() || addrInput.value === DEFAULT_GUANGWU_ADDRESS_TEMPLATE)) {
+          addrInput.value = DEFAULT_GUANGWU_ADDRESS_TEMPLATE;
+        }
+      }
     }
 
     async function saveBuildingLandlordInfo(e) {
       e.preventDefault();
-      const landlordName = document.getElementById('admin-landlord-name').value.trim();
+      const presetSelect = document.getElementById('admin-landlord-preset');
+      const nameInput = document.getElementById('admin-landlord-name');
+      const isGuangwu = GUANGWU_BUILDINGS.includes(adminBuilding);
+      let landlordName = nameInput.value.trim();
+      if (isGuangwu && presetSelect && presetSelect.value && presetSelect.value !== '__custom__') {
+        landlordName = presetSelect.value;
+      }
       const landlordAddress = document.getElementById('admin-landlord-address').value.trim();
       buildingMeta[adminBuilding] = { landlordName, landlordAddress };
       if (cloudUser && db) {
@@ -1940,7 +2048,6 @@
         `;
       }).join('');
 
-      // 渲染該棟樓層快篩
       const floors = getUniqueFloorsForBuilding(mobileBuilding);
       const floorButtonsEl = document.getElementById('mobile-floor-buttons');
       floorButtonsEl.innerHTML = [
@@ -1951,7 +2058,6 @@
         })
       ].join('');
 
-      // 色標快篩按鈕樣式
       ['all', 'yellow', 'blue', 'green'].forEach(c => {
         const btn = document.getElementById(`mcolor-${c}`);
         if (!btn) return;
@@ -1962,7 +2068,6 @@
         }
       });
 
-      // 年度空房按鈕樣式
       const yearHintEl = document.getElementById('mobile-year-hint');
       if (yearHintEl) {
         yearHintEl.textContent = mobileTargetYear === 'all'
@@ -1979,7 +2084,6 @@
         }
       });
 
-      // 條件式房型快篩
       const roomTypeBar = document.getElementById('mobile-roomtype-filter-bar');
       const roomTypeBtnsEl = document.getElementById('mobile-roomtype-buttons');
       if (hasRoomTypeFeature(mobileBuilding)) {
@@ -2002,7 +2106,6 @@
         mobileRoomTypeFilter = 'all';
       }
 
-      // 狀態篩選按鈕樣式
       ['all', 'vacant', 'expiring'].forEach(f => {
         const btn = document.getElementById(`mfilter-${f}`);
         if (f === mobileFilter) {
@@ -2051,7 +2154,6 @@
         const expiring = isExpiringSoon(room);
         const daysLeft = getDaysUntil(room.tenant?.leaseEnd);
 
-        // 決定顯示狀態（支援學年度空房獨立判定）
         let statusBadge = '';
         let cardBorder = 'border-slate-200/90';
         let displayTenantName = '';
@@ -2070,7 +2172,6 @@
               ? `${formatDateROC(targetYearInfo.start)} 起可租（前約至 ${formatDateROC(room.tenant.leaseEnd)}）`
               : `預計租期：${formatDateROC(targetYearInfo.start)} ~ ${formatDateROC(targetYearInfo.end)}`;
           } else {
-            // 該學年度已被預約或現約涵蓋
             const isBookedByNext = room.nextLease && isContractOverlappingYear(room.nextLease.leaseStart, room.nextLease.leaseEnd, mobileTargetYear);
             const activeContract = isBookedByNext ? room.nextLease : room.tenant;
             statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800">🔵 ${mobileTargetYear}年已出租</span>`;
@@ -2108,7 +2209,6 @@
           : '';
         const colorBadge = renderColorBadgeHTML(room.colorTag);
 
-        // 操作按鈕：支援當下直接簽約入住，或提前預租指定學年
         let actionBtnHTML = '';
         if (isYearMode && isAvailableInTarget && room.status === 'occupied') {
           actionBtnHTML = `
@@ -2508,7 +2608,6 @@
       lucide.createIcons();
     }
 
-    // 複製空白 LINE 範本給學生填寫
     function copyLineStudentTemplate() {
       const template = [
         '姓名：',
@@ -2528,7 +2627,6 @@
       }
     }
 
-    // 解析 LINE 學生傳來的文字並自動填入表單欄位
     function parseAndFillLineStudentData() {
       const rawText = document.getElementById('line-paste-input')?.value || '';
       if (!rawText.trim()) {
@@ -2540,7 +2638,6 @@
       const parsed = {};
 
       lines.forEach(line => {
-        // 支援全形冒號「：」、半形冒號「:」、或「年級科系或職業」無冒號接文字
         const match = line.match(/^([^：:\s]+(?:\s*[^：:]+)?)[：:]\s*(.*)$/);
         if (match) {
           const key = match[1].replace(/\s+/g, '');
@@ -2628,7 +2725,6 @@
       ` : '';
 
       panel.innerHTML = `
-        <!-- 頂部房間標題與退租操作 -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -2653,7 +2749,6 @@
 
         ${nextLeaseBoxHTML}
 
-        <!-- LINE 學生資料一鍵貼上自動填表區塊 -->
         <div class="mt-4 bg-indigo-50/70 border border-indigo-200/90 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
@@ -2674,7 +2769,6 @@
           </div>
         </div>
 
-        <!-- 區塊 A：完整房客個資與合約表單 -->
         <form onsubmit="saveAdminRoomDetails(event, '${room.id}')" class="mt-4 space-y-4">
           <div class="flex items-center justify-between">
             <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
@@ -2729,7 +2823,6 @@
               <input type="text" id="edit-t-address" value="${escapeHtml(t.address || '')}" placeholder="請輸入完整戶籍或聯絡地址" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
             </div>
 
-            <!-- 租金與各項費用明細區塊 -->
             <div class="sm:col-span-2 pt-2 mt-1 border-t border-slate-200/80">
               <div class="text-xs font-bold text-emerald-700 flex items-center gap-1.5">
                 <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
@@ -2767,7 +2860,6 @@
               </div>
             </div>
 
-            <!-- 緊急聯絡人資訊區塊 -->
             <div class="sm:col-span-2 pt-2 mt-1 border-t border-slate-200/80">
               <div class="text-xs font-bold text-rose-700 flex items-center gap-1.5">
                 <i data-lucide="phone-call" class="w-3.5 h-3.5"></i>
@@ -2811,7 +2903,6 @@
           </div>
         </form>
 
-        <!-- 區塊 B：房間內物品清單 -->
         <div class="mt-6 pt-5 border-t border-slate-200">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
@@ -3079,10 +3170,12 @@
       showToast(`已成功新增「${building} - 房號 ${roomNumber}」套房！`);
     }
 
-    // 匯出相容 Excel 的 CSV 檔案（單館匯出或五館分檔匯出）
     function buildBuildingCSVContent(bldgName) {
       const bldgRooms = rooms.filter(r => r.building === bldgName);
-      const meta = buildingMeta[bldgName] || { landlordName: '', landlordAddress: '' };
+      const defaultInfo = getDefaultLandlordInfoForBuilding(bldgName);
+      const savedMeta = buildingMeta[bldgName] || {};
+      const landlordName = savedMeta.landlordName || defaultInfo.landlordName || '';
+      const landlordAddress = savedMeta.landlordAddress || defaultInfo.landlordAddress || '';
       const headers = [
         '館別', '房東名字', '房東地址', '樓層', '房號', '色標', '房型', '狀態',
         '房客姓名', '身分證字號', '年級科系或職業', '入住人數', '手機號碼', '車牌號碼',
@@ -3096,8 +3189,8 @@
         const itemsText = r.items.map(i => `${i.name}(${i.status === 'repair' ? '需維修' : '正常'})`).join('、');
         return [
           r.building,
-          meta.landlordName || '',
-          meta.landlordAddress || '',
+          landlordName,
+          landlordAddress,
           r.floor || '-',
           r.roomNumber,
           colorText,
@@ -3529,7 +3622,6 @@
         .replace(/'/g, '&#039;');
     }
 
-    // 將函式掛載至全域 window 供 inline HTML 事件呼叫
     Object.assign(window, {
       switchTab,
       openPwaInstallModal,
@@ -3550,6 +3642,7 @@
       submitQuickCheckin,
       markRoomVacant,
       selectAdminBuilding,
+      handleLandlordPresetChange,
       saveBuildingLandlordInfo,
       setAdminFloor,
       setAdminColorFilter,
@@ -3581,7 +3674,6 @@
       confirmResetData
     });
 
-    // 系統啟動初始化
     document.addEventListener('DOMContentLoaded', () => {
       setupPwaManifestAndIcons();
       loadLocalFallbackData();
