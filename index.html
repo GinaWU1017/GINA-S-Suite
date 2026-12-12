@@ -2117,7 +2117,19 @@
     }
 
     async function initFirebaseCloud() {
-      const cfgRaw = typeof __firebase_config !== 'undefined' ? __firebase_config : '';
+      const defaultFirebaseConfig = {
+        apiKey: "AIzaSyBDpZfNit0bzJQthPqF1dc8Rs5zQE-pcD8",
+        authDomain: "gina-s-suite.firebaseapp.com",
+        databaseURL: "https://gina-s-suite-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "gina-s-suite",
+        storageBucket: "gina-s-suite.firebasestorage.app",
+        messagingSenderId: "668651514347",
+        appId: "1:668651514347:web:79c040ac8c9cb3a28ed1ae",
+        measurementId: "G-3PRWWW53CB"
+      };
+      const cfgRaw = (typeof __firebase_config !== 'undefined' && __firebase_config)
+        ? __firebase_config
+        : JSON.stringify(defaultFirebaseConfig);
       if (!cfgRaw) {
         updateCloudBadge('local', '本機快取模式');
         return;
