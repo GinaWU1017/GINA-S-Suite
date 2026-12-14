@@ -16,6 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
   <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     body { font-family: 'Inter', 'Noto Sans TC', sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
@@ -852,8 +853,8 @@
         <button type="button" onclick="closeModal('modal-pwa-install')" class="text-slate-400">✕</button>
       </div>
       <p class="text-xs text-slate-600 leading-relaxed">
-        • <strong>iPhone Safari</strong>：點擊下方「分享」圖示 → 選擇「加入主畫面」。<br>
-        • <strong>Android / 電腦 Chrome</strong>：點擊右上角「⋮」→ 選擇「安裝應用程式」或「加到主畫面」。
+- <strong>iPhone Safari</strong>：點擊下方「分享」圖示 → 選擇「加入主畫面」。<br>
+- <strong>Android / 電腦 Chrome</strong>：點擊右上角「⋮」→ 選擇「安裝應用程式」或「加到主畫面」。
       </p>
       <div class="flex justify-end">
         <button type="button" onclick="closeModal('modal-pwa-install')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">我知道了</button>
@@ -883,6 +884,7 @@
     const BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街', '水秀路', '鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
     const NON_ACADEMIC_YEAR_BUILDINGS = ['水秀路', '青山', '漢民2樓', '雅族', '張鈞'];
     const MAINTENANCE_FEE_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
+    const GUANGWU_ROOM_ADDR_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'];
     const ODD_BIMONTHLY_BUILDINGS = ['鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
     const PRESET_LANDLORDS = ['吳春生', '吳孟澤', '吳啟富', '吳啟銘', '吳啓霖', '郭靖芳', '吳紫寧', '吳春美', '吳春其', '溫文雄', '孫陳惠勤', '張鈞'];
     const BUILDING_LANDLORD_OPTIONS = {
@@ -907,6 +909,16 @@
 
     function isNonAcademicYearBuilding(b) {
       return NON_ACADEMIC_YEAR_BUILDINGS.includes(b);
+    }
+
+    function getRoomAddressDefault(building, roomObj) {
+      if (roomObj && roomObj.roomAddress !== undefined && roomObj.roomAddress !== '') {
+        return roomObj.roomAddress;
+      }
+      if (GUANGWU_ROOM_ADDR_BUILDINGS.includes(building)) {
+        return '松福街56巷    號    樓';
+      }
+      return '';
     }
 
     function getDefaultRecurringFees(building, yr = state.currentAcademicYear) {
@@ -944,7 +956,7 @@
         return [...commonBase, { item: '雙人床組(雙人床、雙人床架、雙人保潔墊)', category: '臥室床組', qty: 1 }, { item: '鐵層架', category: '桌椅收納', qty: 1 }];
       }
       if (roomType === '大房間') {
-        return [...commonBase, { item: '雙人床組(雙人床、雙人床架、單人保潔墊)'.replace('單人保潔墊', '雙人保潔墊'), category: '臥室床組', qty: 1 }, { item: '沙發', category: '桌椅收納', qty: 1 }, { item: '小方桌', category: '桌椅收納', qty: 1 }];
+        return [...commonBase, { item: '雙人床組(雙人床、雙人床架、雙人保潔墊)', category: '臥室床組', qty: 1 }, { item: '沙發', category: '桌椅收納', qty: 1 }, { item: '小方桌', category: '桌椅收納', qty: 1 }];
       }
       return [];
     }
@@ -975,6 +987,7 @@
           floor,
           rent,
           doorLock,
+          roomAddress: GUANGWU_ROOM_ADDR_BUILDINGS.includes(building) ? '松福街56巷    號    樓' : '',
           colorTag,
           roomType,
           status: tenant ? 'occupied' : 'vacant',
@@ -1017,7 +1030,7 @@
         add('光屋一館', code, '6樓', 7000, 'blue', rType, tName ? { name: tName, rent: 7000, deposit: 14000, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' } : null);
       });
 
-      // 光屋二館 B棟 (1~5樓)
+      // 光屋二館 B棟 (1~5樓，共 60 間)
       const gw2BColors = {
         'T101': 'green', 'T102': 'blue', 'T103': 'yellow', 'T105': 'blue', 'T106': 'green', 'T107': 'blue', 'T108': 'yellow', 'T109': 'yellow', 'T110': 'yellow', 'T111': 'green', 'T112': 'blue', 'T113': 'yellow',
         'T201': 'green', 'T202': 'blue', 'T203': 'yellow', 'T205': 'blue', 'T206': 'green', 'T207': 'blue', 'T208': 'yellow', 'T209': 'yellow', 'T210': 'yellow', 'T211': 'green', 'T212': 'blue', 'T213': 'yellow',
@@ -1034,7 +1047,7 @@
         });
       }
 
-      // 光屋二館 A棟 (1~5樓)
+      // 光屋二館 A棟 (1~5樓，共 65 間)
       const gw2AColors = {
         'T115': 'green', 'T116': 'blue', 'T117': 'yellow', 'T118': 'blue', 'T120': 'green', 'T121': 'blue', 'T122': 'yellow', 'T123': 'yellow', 'T125': 'yellow', 'T126': 'green', 'T127': 'blue', 'T129': 'yellow', 'T131': 'green',
         'T215': 'green', 'T216': 'blue', 'T217': 'yellow', 'T218': 'blue', 'T220': 'green', 'T221': 'blue', 'T222': 'yellow', 'T223': 'yellow', 'T225': 'yellow', 'T226': 'green', 'T227': 'blue', 'T229': 'yellow', 'T231': 'green',
@@ -1051,7 +1064,7 @@
         });
       }
 
-      // 華盛街
+      // 華盛街 (14 間)
       const huashengColors = {
         'H201': 'yellow', 'H205': 'blue', 'H207': 'green',
         'H301': 'yellow', 'H302': 'blue', 'H303': 'green', 'H305': 'blue', 'H307': 'yellow',
@@ -1063,7 +1076,7 @@
         add('華盛街', code, `${code[1]}樓`, 6000, huashengColors[code] || '', '中房間', { name: `華盛住戶_${code}`, rent: 6000, deposit: 12000, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
       });
 
-      // 水秀路（社會人士館別）
+      // 水秀路（社會人士館別，20 間）
       const shuixiuColors = {
         'W201': 'green', 'W202': 'blue', 'W203': 'yellow', 'W205': 'blue', 'W206': 'green',
         'W301': 'green', 'W302': 'blue', 'W303': 'yellow', 'W305': 'blue', 'W306': 'green',
@@ -1074,29 +1087,29 @@
         add('水秀路', code, `${code[1]}樓`, 6200, shuixiuColors[code] || '', '中房間', null);
       });
 
-      // 鳳陽
+      // 鳳陽 (22 間)
       ['店面', '1A', '2A', '2B', '2C', '2D', '2E', '2F', '3A', '3B(小間)', '3C', '3D', '3E', '3F', '4A', '4C', '4D', '4E', '4F', '5A', '5B', '5C'].forEach(code => {
         add('鳳陽', code, /^\d/.test(code) ? `${code[0]}樓` : '1樓', 6000, '', '中房間', null);
       });
 
-      // 青山（社會人士館別）
+      // 青山（社會人士館別，26 間）
       ['41-1', '43-1', '43-2', '101', '201', '202', '203', '205', '207', '208', '301', '303', '305', '306', '307', '308', '401', '402', '403', '405', '407', '408', '501', '503', '505', '508'].forEach(code => {
         add('青山', code, code.length === 3 ? `${code[0]}樓` : '1樓', 6000, '', '中房間', { name: `青山住戶_${code}`, rent: 6000, deposit: 12000, waterFee: 100, electricityRate: 5 });
       });
 
-      // 漢民2樓（社會人士館別）
+      // 漢民2樓（社會人士館別，20 間）
       for (let i = 1; i <= 22; i++) {
         if (i === 4 || i === 14) continue;
         const code = `A${String(i).padStart(2, '0')}`;
         add('漢民2樓', code, '2樓', 5800, 'green', '中房間', { name: `漢民住戶_${code}`, rent: 5800, deposit: 11600, waterFee: 100, electricityRate: 5 });
       }
 
-      // 雅族（社會人士館別）
+      // 雅族（社會人士館別，26 間）
       ['2-1', '2-2', '2-3', '2-5', '2-6', '2-7', '3-1', '3-2', '3-3', '3-5', '3-6', '3-7', '4-1', '4-2', '4-3', '4-5', '4-6', '4-7', '5-1', '5-2', '5-3', '5-5', '5-6', '5-7', '6-1', '6-2'].forEach(code => {
         add('雅族', code, `${code[0]}樓`, 6500, '', '中房間', { name: `雅族住戶_${code}`, rent: 6500, deposit: 13000, waterFee: 100, electricityRate: 5 });
       });
 
-      // 張鈞（社會人士館別）
+      // 張鈞（社會人士館別，8 間）
       ['C101', 'C102', 'C201', 'C202', 'C203', 'C301', 'C302', 'C303'].forEach(code => {
         add('張鈞', code, `${code[1]}樓`, 6000, '', '中房間', null);
       });
@@ -1186,7 +1199,6 @@
       // 水秀路、青山、漢民2樓、雅族、張鈞 不分年度，直接共用 115 基底長期名冊
       const nonAcademicShared = base.filter(r => isNonAcademicYearBuilding(r.building));
       if (!state.roomsByYear[yr] || state.roomsByYear[yr].length === 0) {
-        const startAd = 1911 + yr;
         const academicOnly = base.filter(r => !isNonAcademicYearBuilding(r.building)).map(r => {
           const fees = getDefaultRecurringFees(r.building, yr);
           return {
@@ -1286,7 +1298,7 @@
         return;
       }
 
-      box.innerHTML = matches.slice(0, 8).map((m, idx) => `
+      box.innerHTML = matches.slice(0, 8).map(m => `
         <button type="button" onclick="applyLegacyTenant(${m.yr}, '${m.room.id}')"
           class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold transition text-left">
           👤 ${m.room.tenant.name}（${isNonAcademicYearBuilding(m.room.building) ? '長期名冊' : m.yr + '學年度'}・${m.room.building} ${m.room.roomNumber}）
@@ -1772,6 +1784,8 @@
       const t = room.tenant || {};
       const defaultFees = getDefaultRecurringFees(room.building, state.currentAcademicYear);
       const furnList = room.furniture || [];
+      const roomAddrVal = getRoomAddressDefault(room.building, room);
+
       panel.innerHTML = `
         <form onsubmit="saveRoomDetail(event, '${room.id}')" class="space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1816,7 +1830,29 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">聯絡手機</label>
+              <input type="text" id="edit-t-phone" value="${t.phone || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">身分證字號</label>
+              <input type="text" id="edit-t-id" value="${t.idCard || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">緊急聯絡人 / 電話</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input type="text" id="edit-t-emg-name" value="${t.emergencyName || ''}" placeholder="聯絡人" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
+                <input type="text" id="edit-t-emg-phone" value="${t.emergencyPhone || ''}" placeholder="電話" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
+              </div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-slate-700 mb-1">租賃標的門牌地址（光屋一、二館每間房可獨立微調幾號幾樓）</label>
+              <input type="text" id="edit-r-address" value="${roomAddrVal}" placeholder="例如：松福街56巷12號3樓" class="w-full bg-amber-50/70 border border-amber-300 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-900">
+            </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">房間牆壁顏色</label>
               <select id="edit-r-color" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold">
@@ -1918,6 +1954,7 @@
       if (!room) return;
       const nameVal = document.getElementById('edit-t-name').value.trim();
       const rentVal = Number(document.getElementById('edit-t-rent').value || 0);
+      room.roomAddress = (document.getElementById('edit-r-address')?.value || '').trim();
       room.rent = rentVal;
       room.doorLock = (document.getElementById('edit-r-doorlock')?.value || '').trim();
       room.colorTag = document.getElementById('edit-r-color')?.value || '';
@@ -1932,16 +1969,16 @@
           name: nameVal,
           occupation: (document.getElementById('edit-t-occupation')?.value || '').trim(),
           occupants: Number(document.getElementById('edit-t-occupants')?.value || 1),
-          phone: document.getElementById('edit-t-phone').value.trim(),
-          idCard: document.getElementById('edit-t-id').value.trim(),
+          phone: (document.getElementById('edit-t-phone')?.value || '').trim(),
+          idCard: (document.getElementById('edit-t-id')?.value || '').trim(),
           emergencyName: (document.getElementById('edit-t-emg-name')?.value || '').trim(),
           emergencyPhone: (document.getElementById('edit-t-emg-phone')?.value || '').trim(),
           rent: rentVal,
           deposit: Number(document.getElementById('edit-t-deposit').value || 0),
           licensePlate: document.getElementById('edit-t-plate').value.trim(),
           maintenanceFee: Number(document.getElementById('edit-t-maintenance')?.value || 0),
-          waterFee: Number(document.getElementById('edit-t-water').value || 0),
-          garbageFee: Number(document.getElementById('edit-t-garbage').value || 0),
+          waterFee: Number(document.getElementById('edit-t-water')?.value || 0),
+          garbageFee: Number(document.getElementById('edit-t-garbage')?.value || 0),
           accountLast5: document.getElementById('edit-t-acc').value.trim(),
           leaseStart: document.getElementById('edit-t-start').value,
           leaseEnd: document.getElementById('edit-t-end').value,
@@ -1982,8 +2019,9 @@
       if (!roomNumber) return;
       const id = `${building}-${roomNumber}`;
       const newObj = {
-        id, building, roomNumber, floor, rent, doorLock: '', colorTag, roomType,
-        status: 'vacant', tenant: null, furniture: getRoomFurniturePreset(roomType)
+        id, building, roomNumber, floor, rent, doorLock: '',
+        roomAddress: GUANGWU_ROOM_ADDR_BUILDINGS.includes(building) ? '松福街56巷    號    樓' : '',
+        colorTag, roomType, status: 'vacant', tenant: null, furniture: getRoomFurniturePreset(roomType)
       };
       currentYearRooms().push(newObj);
       state.selectedBuilding = building;
@@ -1996,15 +2034,16 @@
 
     function exportSelectedBuildingCSV() {
       const targetBldg = document.getElementById('export-building-select')?.value || state.selectedBuilding;
-      const headers = ['學年度', '棟別', '房號', '樓層', '狀態', '住戶姓名', '科系/職業', '電話', '身分證字號', '車牌', '帳號後五碼', '月租金', '押金', '水費', '垃圾清運費', '租期起日', '租期訖日', '地址', '房東姓名', '房東地址'];
+      const headers = ['學年度', '棟別', '房號', '樓層', '租賃門牌地址', '狀態', '住戶姓名', '科系/職業', '電話', '身分證字號', '車牌', '帳號後五碼', '月租金', '押金', '設備維護費', '水費', '垃圾清運費', '租期起日', '租期訖日', '地址', '房東姓名', '房東地址'];
       const ll = state.landlords[targetBldg] || {};
       const yrLabel = isNonAcademicYearBuilding(targetBldg) ? '長期名冊' : `${state.currentAcademicYear}學年度`;
       const rows = currentYearRooms().filter(r => r.building === targetBldg).map(r => {
         const t = r.tenant || {};
+        const rAddr = getRoomAddressDefault(r.building, r);
         return [
-          yrLabel, r.building, r.roomNumber, r.floor || '', getRoomStatus(r) === 'vacant' ? '空房' : '已出租',
+          yrLabel, r.building, r.roomNumber, r.floor || '', rAddr, getRoomStatus(r) === 'vacant' ? '空房' : '已出租',
           t.name || '', t.occupation || '', t.phone || '', t.idCard || '', t.licensePlate || '', t.accountLast5 || '',
-          t.rent ?? r.rent ?? 0, t.deposit ?? 0, t.waterFee ?? 0, t.garbageFee ?? 0,
+          t.rent ?? r.rent ?? 0, t.deposit ?? 0, t.maintenanceFee ?? 0, t.waterFee ?? 0, t.garbageFee ?? 0,
           t.leaseStart || '', t.leaseEnd || '', t.address || '', ll.name || '', ll.address || ''
         ];
       });
@@ -2536,9 +2575,9 @@
       raw.split(/\r?\n/).forEach(line => {
         const t = line.trim();
         if (!t) return;
-        const nums = t.match(/\d{3,6}/g)?.map(Number) || [];
-        const amount = nums.length >= 2 ? nums[nums.length - 2] : (nums[0] || 0);
-        if (amount > 0) tx.push({ amount, raw: t });
+        const cleanNums = (t.replace(/,/g, '').match(/\b\d{3,6}\b/g) || []).map(Number).filter(n => n >= 500 && n <= 100000);
+        const amount = cleanNums.length >= 2 ? cleanNums[cleanNums.length - 2] : (cleanNums[0] || 0);
+        if (amount > 0) tx.push({ amount, raw: t.replace(/,/g, '') });
       });
       state.bankTransactions = tx;
       document.getElementById('bank-tx-count-label').textContent = `已載入 ${tx.length} 筆網銀入帳紀錄`;
@@ -2548,9 +2587,30 @@
     function importBankStatementFile(e) {
       const file = e.target.files?.[0];
       if (!file) return;
+      const isExcel = /\.(xlsx|xls)$/i.test(file.name);
       const reader = new FileReader();
-      reader.onload = ev => { document.getElementById('bank-statement-paste').value = String(ev.target?.result || ''); runBankReconciliationFromPaste(); e.target.value = ''; };
-      reader.readAsText(file);
+      if (isExcel && typeof XLSX !== 'undefined') {
+        reader.onload = ev => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+            document.getElementById('bank-statement-paste').value = rows.map(r => r.join('\t')).join('\n');
+            runBankReconciliationFromPaste();
+          } catch (err) {
+            showToast('Excel 解析失敗，請改用 CSV 或直接複製貼上', 'warning');
+          }
+          e.target.value = '';
+        };
+        reader.readAsArrayBuffer(file);
+      } else {
+        reader.onload = ev => {
+          document.getElementById('bank-statement-paste').value = String(ev.target?.result || '');
+          runBankReconciliationFromPaste();
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      }
     }
     function renderBillingView() {
       const mInp = document.getElementById('billing-month-input');
