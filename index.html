@@ -882,6 +882,7 @@
 
     const BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街', '水秀路', '鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
     const NON_ACADEMIC_YEAR_BUILDINGS = ['水秀路', '青山', '漢民2樓', '雅族', '張鈞'];
+    const MAINTENANCE_FEE_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
     const ODD_BIMONTHLY_BUILDINGS = ['鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
     const PRESET_LANDLORDS = ['吳春生', '吳孟澤', '吳啟富', '吳啟銘', '吳啓霖', '郭靖芳', '吳紫寧', '吳春美', '吳春其', '溫文雄', '孫陳惠勤', '張鈞'];
     const BUILDING_LANDLORD_OPTIONS = {
@@ -906,6 +907,21 @@
 
     function isNonAcademicYearBuilding(b) {
       return NON_ACADEMIC_YEAR_BUILDINGS.includes(b);
+    }
+
+    function getDefaultRecurringFees(building, yr = state.currentAcademicYear) {
+      if (MAINTENANCE_FEE_BUILDINGS.includes(building)) {
+        return {
+          maintenanceFee: Number(yr) >= 116 ? 1000 : 0,
+          waterFee: 100,
+          garbageFee: 100
+        };
+      }
+      return {
+        maintenanceFee: 0,
+        waterFee: 100,
+        garbageFee: 0
+      };
     }
 
     function getRoomFurniturePreset(roomType) {
@@ -1171,15 +1187,29 @@
       const nonAcademicShared = base.filter(r => isNonAcademicYearBuilding(r.building));
       if (!state.roomsByYear[yr] || state.roomsByYear[yr].length === 0) {
         const startAd = 1911 + yr;
-        const academicOnly = base.filter(r => !isNonAcademicYearBuilding(r.building)).map(r => ({
-          ...JSON.parse(JSON.stringify(r)),
-          id: `y${yr}-${r.id}`,
-          status: 'vacant',
-          tenant: null
-        }));
+        const academicOnly = base.filter(r => !isNonAcademicYearBuilding(r.building)).map(r => {
+          const fees = getDefaultRecurringFees(r.building, yr);
+          return {
+            ...JSON.parse(JSON.stringify(r)),
+            id: `y${yr}-${r.id}`,
+            status: 'vacant',
+            tenant: null,
+            defaultMaintenanceFee: fees.maintenanceFee,
+            defaultWaterFee: fees.waterFee,
+            defaultGarbageFee: fees.garbageFee
+          };
+        });
         state.roomsByYear[yr] = [...nonAcademicShared, ...academicOnly];
       } else {
-        const academicExisting = state.roomsByYear[yr].filter(r => !isNonAcademicYearBuilding(r.building));
+        const academicExisting = state.roomsByYear[yr].filter(r => !isNonAcademicYearBuilding(r.building)).map(r => {
+          const fees = getDefaultRecurringFees(r.building, yr);
+          if (r.tenant && r.tenant.name && MAINTENANCE_FEE_BUILDINGS.includes(r.building) && Number(yr) >= 116) {
+            if (r.tenant.maintenanceFee === undefined || r.tenant.maintenanceFee === 0) r.tenant.maintenanceFee = fees.maintenanceFee;
+            if (r.tenant.waterFee === undefined) r.tenant.waterFee = fees.waterFee;
+            if (r.tenant.garbageFee === undefined) r.tenant.garbageFee = fees.garbageFee;
+          }
+          return r;
+        });
         state.roomsByYear[yr] = [...nonAcademicShared, ...academicExisting];
       }
       return state.roomsByYear[yr];
@@ -1269,6 +1299,7 @@
       if (!srcRoom || !srcRoom.tenant) return;
       const t = srcRoom.tenant;
       const startAd = 1911 + state.currentAcademicYear;
+      const fees = getDefaultRecurringFees(state.selectedBuilding, state.currentAcademicYear);
 
       document.getElementById('edit-t-name').value = t.name || '';
       document.getElementById('edit-t-occupation').value = t.occupation || '';
@@ -1279,11 +1310,14 @@
       document.getElementById('edit-t-addr').value = t.address || '';
       document.getElementById('edit-t-plate').value = t.licensePlate || '';
       document.getElementById('edit-t-acc').value = t.accountLast5 || '';
+      document.getElementById('edit-t-maintenance').value = fees.maintenanceFee;
+      document.getElementById('edit-t-water').value = fees.waterFee;
+      document.getElementById('edit-t-garbage').value = fees.garbageFee;
       document.getElementById('edit-t-start').value = `${startAd}-07-01`;
       document.getElementById('edit-t-end').value = `${startAd + 1}-06-30`;
       document.getElementById('edit-t-notes').value = `沿用 ${yr} 學年度（${srcRoom.building} ${srcRoom.roomNumber}）資料`;
 
-      showToast(`已帶入「${t.name}」的完整個資與新學年度租期！`, 'success');
+      showToast(`已帶入「${t.name}」的完整個資與 ${state.currentAcademicYear} 學年度費用設定！`, 'success');
     }
 
     function addNextAcademicYear() {
@@ -1736,6 +1770,7 @@
         return;
       }
       const t = room.tenant || {};
+      const defaultFees = getDefaultRecurringFees(room.building, state.currentAcademicYear);
       const furnList = room.furniture || [];
       panel.innerHTML = `
         <form onsubmit="saveRoomDetail(event, '${room.id}')" class="space-y-4">
@@ -1817,14 +1852,18 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">設備維護費</label>
+              <input type="number" id="edit-t-maintenance" value="${t.maintenanceFee ?? defaultFees.maintenanceFee}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+            </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">水費</label>
-              <input type="number" id="edit-t-water" value="${t.waterFee ?? 100}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <input type="number" id="edit-t-water" value="${t.waterFee ?? defaultFees.waterFee}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">垃圾清運費</label>
-              <input type="number" id="edit-t-garbage" value="${t.garbageFee ?? 0}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <input type="number" id="edit-t-garbage" value="${t.garbageFee ?? defaultFees.garbageFee}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">帳號後五碼 / 無摺代號</label>
@@ -1900,6 +1939,7 @@
           rent: rentVal,
           deposit: Number(document.getElementById('edit-t-deposit').value || 0),
           licensePlate: document.getElementById('edit-t-plate').value.trim(),
+          maintenanceFee: Number(document.getElementById('edit-t-maintenance')?.value || 0),
           waterFee: Number(document.getElementById('edit-t-water').value || 0),
           garbageFee: Number(document.getElementById('edit-t-garbage').value || 0),
           accountLast5: document.getElementById('edit-t-acc').value.trim(),
@@ -2488,7 +2528,7 @@
     }
     function isMeterReadingMonth(bldg, mStr) {
       const m = Number(String(mStr || '').split('-')[1] || 0);
-      return ODD_BIMONTHLY_BUILDINGS.includes(bldg) ? (m % 2 === 1) : [3, 6, 11].includes(m);
+      return ODD_BIMONTHLY_BUILDINGS.includes(bldg) ? [1, 3, 5, 7, 9, 11].includes(m) : [3, 6, 11].includes(m);
     }
     function runBankReconciliationFromPaste() {
       const raw = (document.getElementById('bank-statement-paste')?.value || '').trim();
@@ -2517,7 +2557,10 @@
       if (mInp) mInp.value = state.billingMonth;
       const bldg = state.billingBuilding;
       const reading = isMeterReadingMonth(bldg, state.billingMonth);
-      document.getElementById('billing-meter-status-banner').textContent = reading ? `${bldg} 本月為【抄電表月份】($5/度)` : `${bldg} 本月免抄電表`;
+      const scheduleLabel = ODD_BIMONTHLY_BUILDINGS.includes(bldg) ? '1、3、5、7、9、11月' : '3、6、11月';
+      document.getElementById('billing-meter-status-banner').textContent = reading
+        ? `${bldg} 本月為【電費收費月（${scheduleLabel}）】($5/度)`
+        : `${bldg} 本月免收電費（電費收費月：${scheduleLabel}）`;
       document.getElementById('billing-building-tabs').innerHTML = BUILDINGS.map(b => `<button type="button" onclick="state.billingBuilding='${b}'; renderBillingView();" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${b === bldg ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${b}</button>`).join('');
 
       ['all', 'unpaid', 'mismatch', 'matched'].forEach(f => {
@@ -2527,10 +2570,15 @@
 
       const rooms = currentYearRooms().filter(r => r.building === bldg && r.tenant?.name);
       let expSum = 0, mat = 0, mis = 0, unp = 0;
+      const defaultFees = getDefaultRecurringFees(bldg, state.currentAcademicYear);
       const rows = rooms.map(room => {
         const t = room.tenant;
         const entry = getBillingEntry(room.id);
-        const fixed = Number(t.rent ?? room.rent ?? 0) + Number(t.waterFee ?? 0) + Number(t.garbageFee ?? 0);
+        const rentAmt = Number(t.rent ?? room.rent ?? 0);
+        const maintAmt = Number(t.maintenanceFee ?? defaultFees.maintenanceFee);
+        const waterAmt = Number(t.waterFee ?? defaultFees.waterFee);
+        const garbageAmt = Number(t.garbageFee ?? defaultFees.garbageFee);
+        const fixed = rentAmt + maintAmt + waterAmt + garbageAmt;
         const elec = reading ? Math.max(0, entry.currMeter - entry.prevMeter) * Number(t.electricityRate ?? 5) : 0;
         const expected = fixed + elec + Number(entry.adjustment || 0);
         expSum += expected;
@@ -2540,7 +2588,7 @@
         let st = 'unpaid', paid = 0;
         if (hit) { paid = hit.amount; st = paid === expected ? 'matched' : 'mismatch'; }
         if (st === 'matched') mat++; else if (st === 'mismatch') mis++; else unp++;
-        return { room, entry, fixed, expected, st, paid };
+        return { room, entry, rentAmt, maintAmt, waterAmt, garbageAmt, fixed, expected, st, paid };
       });
 
       document.getElementById('billing-stat-expected').textContent = `$${expSum.toLocaleString()}`;
@@ -2551,11 +2599,14 @@
       const vis = rows.filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
       document.getElementById('billing-table-body').innerHTML = vis.length === 0
         ? `<tr><td colspan="8" class="py-10 text-center text-sm text-slate-400">沒有符合條件的對帳資料</td></tr>`
-        : vis.map(({ room, entry, fixed, expected, st, paid }) => `
+        : vis.map(({ room, entry, rentAmt, maintAmt, waterAmt, garbageAmt, fixed, expected, st, paid }) => `
           <tr>
             <td class="py-3 px-3 text-xs font-bold">${room.roomNumber}・${room.tenant.name}</td>
             <td class="py-3 px-3 text-xs font-mono">${room.tenant.accountLast5 || '未填'}</td>
-            <td class="py-3 px-3 text-xs font-bold">$${fixed.toLocaleString()}</td>
+            <td class="py-3 px-3 text-xs">
+              <div class="font-extrabold text-slate-900">$${fixed.toLocaleString()}</div>
+              <div class="text-[10px] text-slate-500">租$${rentAmt.toLocaleString()} + 維$${maintAmt.toLocaleString()} + 水$${waterAmt.toLocaleString()} + 垃$${garbageAmt.toLocaleString()}</div>
+            </td>
             <td class="py-3 px-3 text-xs"><input type="number" value="${entry.prevMeter}" onchange="updateBillingEntry('${room.id}','prevMeter',this.value)" class="w-16 border rounded px-1.5 py-1"> → <input type="number" value="${entry.currMeter}" onchange="updateBillingEntry('${room.id}','currMeter',this.value)" class="w-16 border rounded px-1.5 py-1"></td>
             <td class="py-3 px-3 text-xs"><input type="number" value="${entry.adjustment}" onchange="updateBillingEntry('${room.id}','adjustment',this.value)" class="w-16 border rounded px-1.5 py-1"> <input type="text" value="${entry.note || ''}" onchange="updateBillingEntry('${room.id}','note',this.value)" placeholder="備註" class="w-24 border rounded px-1.5 py-1"></td>
             <td class="py-3 px-3 text-xs font-extrabold">$${expected.toLocaleString()}</td>
