@@ -779,6 +779,15 @@
             </select>
           </div>
         </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">房間牆壁顏色</label>
+          <select id="new-room-color" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white">
+            <option value="">未設定顏色</option>
+            <option value="yellow">🟡 黃色</option>
+            <option value="blue">🔵 藍色</option>
+            <option value="green">🟢 綠色</option>
+          </select>
+        </div>
         <div class="pt-2 flex justify-end gap-2">
           <button type="button" onclick="closeModal('modal-add-room')" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600">取消</button>
           <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-sky-600 text-white">儲存套房</button>
@@ -993,33 +1002,60 @@
       });
 
       // 光屋二館 B棟 (1~5樓)
+      const gw2BColors = {
+        'T101': 'green', 'T102': 'blue', 'T103': 'yellow', 'T105': 'blue', 'T106': 'green', 'T107': 'blue', 'T108': 'yellow', 'T109': 'yellow', 'T110': 'yellow', 'T111': 'green', 'T112': 'blue', 'T113': 'yellow',
+        'T201': 'green', 'T202': 'blue', 'T203': 'yellow', 'T205': 'blue', 'T206': 'green', 'T207': 'blue', 'T208': 'yellow', 'T209': 'yellow', 'T210': 'yellow', 'T211': 'green', 'T212': 'blue', 'T213': 'yellow',
+        'T301': 'green', 'T302': 'blue', 'T303': 'yellow', 'T305': 'blue', 'T306': 'green', 'T307': 'blue', 'T308': 'yellow', 'T309': 'yellow', 'T310': 'yellow', 'T311': 'green', 'T312': 'blue', 'T313': 'yellow',
+        'T401': 'green', 'T402': 'blue', 'T403': 'yellow', 'T405': 'blue', 'T406': 'green', 'T407': 'blue', 'T408': 'yellow', 'T409': 'yellow', 'T410': 'yellow', 'T411': 'green', 'T412': 'blue', 'T413': 'yellow',
+        'T501': 'green', 'T502': 'blue', 'T503': 'yellow', 'T505': 'blue', 'T506': 'green', 'T507': 'blue', 'T508': 'yellow', 'T509': 'yellow', 'T510': 'yellow', 'T511': 'green', 'T512': 'blue', 'T513': 'yellow'
+      };
       for (let f = 1; f <= 5; f++) {
         ['01', '02', '03', '05', '06', '07', '08', '09', '10', '11', '12', '13'].forEach((suf, idx) => {
           const code = `T${f}${suf}`;
           const rType = idx % 2 === 0 ? '小房間' : '大房間';
           const rent = rType === '小房間' ? 6000 : 7000;
-          add('光屋二館 B棟', code, `${f}樓`, rent, '', rType, { name: `B棟住戶_${code}`, rent, deposit: rent * 2, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
+          add('光屋二館 B棟', code, `${f}樓`, rent, gw2BColors[code] || '', rType, { name: `B棟住戶_${code}`, rent, deposit: rent * 2, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
         });
       }
 
       // 光屋二館 A棟 (1~5樓)
+      const gw2AColors = {
+        'T115': 'green', 'T116': 'blue', 'T117': 'yellow', 'T118': 'blue', 'T120': 'green', 'T121': 'blue', 'T122': 'yellow', 'T123': 'yellow', 'T125': 'yellow', 'T126': 'green', 'T127': 'blue', 'T129': 'yellow', 'T131': 'green',
+        'T215': 'green', 'T216': 'blue', 'T217': 'yellow', 'T218': 'blue', 'T220': 'green', 'T221': 'blue', 'T222': 'yellow', 'T223': 'yellow', 'T225': 'yellow', 'T226': 'green', 'T227': 'blue', 'T229': 'yellow', 'T231': 'green',
+        'T315': 'green', 'T316': 'blue', 'T317': 'yellow', 'T318': 'blue', 'T320': 'green', 'T321': 'blue', 'T322': 'yellow', 'T323': 'yellow', 'T325': 'yellow', 'T326': 'green', 'T327': 'blue', 'T329': 'yellow', 'T331': 'green',
+        'T415': 'green', 'T416': 'blue', 'T417': 'yellow', 'T418': 'blue', 'T420': 'green', 'T421': 'blue', 'T422': 'yellow', 'T423': 'yellow', 'T425': 'yellow', 'T426': 'green', 'T427': 'blue', 'T429': 'yellow', 'T431': 'green',
+        'T515': 'green', 'T516': 'blue', 'T517': 'yellow', 'T518': 'blue', 'T520': 'green', 'T521': 'blue', 'T522': 'yellow', 'T523': 'yellow', 'T525': 'yellow', 'T526': 'green', 'T527': 'blue', 'T529': 'yellow', 'T531': 'green'
+      };
       for (let f = 1; f <= 5; f++) {
         ['15', '16', '17', '18', '20', '21', '22', '23', '25', '26', '27', '29', '31'].forEach((suf, idx) => {
           const code = `T${f}${suf}`;
           const rType = idx % 2 === 0 ? '小房間' : '大房間';
           const rent = rType === '小房間' ? 6000 : 7000;
-          add('光屋二館 A棟', code, `${f}樓`, rent, '', rType, { name: `A棟住戶_${code}`, rent, deposit: rent * 2, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
+          add('光屋二館 A棟', code, `${f}樓`, rent, gw2AColors[code] || '', rType, { name: `A棟住戶_${code}`, rent, deposit: rent * 2, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
         });
       }
 
       // 華盛街
+      const huashengColors = {
+        'H201': 'yellow', 'H205': 'blue', 'H207': 'green',
+        'H301': 'yellow', 'H302': 'blue', 'H303': 'green', 'H305': 'blue', 'H307': 'yellow',
+        'H405': 'blue', 'H407': 'green',
+        'H501': 'yellow', 'H505': 'blue', 'H507': 'green',
+        'H605': 'blue'
+      };
       ['H201', 'H205', 'H207', 'H301', 'H302', 'H303', 'H305', 'H307', 'H405', 'H407', 'H501', 'H505', 'H507', 'H605'].forEach(code => {
-        add('華盛街', code, `${code[1]}樓`, 6000, '', '中房間', { name: `華盛住戶_${code}`, rent: 6000, deposit: 12000, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
+        add('華盛街', code, `${code[1]}樓`, 6000, huashengColors[code] || '', '中房間', { name: `華盛住戶_${code}`, rent: 6000, deposit: 12000, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
       });
 
       // 水秀路（社會人士館別）
+      const shuixiuColors = {
+        'W201': 'green', 'W202': 'blue', 'W203': 'yellow', 'W205': 'blue', 'W206': 'green',
+        'W301': 'green', 'W302': 'blue', 'W303': 'yellow', 'W305': 'blue', 'W306': 'green',
+        'W401': 'green', 'W402': 'blue', 'W403': 'yellow', 'W405': 'blue', 'W406': 'green',
+        'W501': 'green', 'W502': 'blue', 'W503': 'yellow', 'W505': 'blue', 'W506': 'green'
+      };
       ['W201', 'W202', 'W203', 'W205', 'W206', 'W301', 'W302', 'W303', 'W305', 'W306', 'W401', 'W402', 'W403', 'W405', 'W406', 'W501', 'W502', 'W503', 'W505', 'W506'].forEach(code => {
-        add('水秀路', code, `${code[1]}樓`, 6200, '', '中房間', null);
+        add('水秀路', code, `${code[1]}樓`, 6200, shuixiuColors[code] || '', '中房間', null);
       });
 
       // 鳳陽
@@ -1510,6 +1546,13 @@
 
       const listEl = document.getElementById('mobile-room-list');
       if (!listEl) return;
+      const colorBadgeHtml = (c) => c === 'yellow'
+        ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">🟡 黃色</span>'
+        : c === 'blue'
+          ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300">🔵 藍色</span>'
+          : c === 'green'
+            ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">🟢 綠色</span>'
+            : '';
       listEl.innerHTML = filtered.length === 0
         ? `<div class="bg-white rounded-2xl p-8 text-center border text-sm text-slate-400">查無符合條件的房間</div>`
         : filtered.map(r => {
@@ -1517,9 +1560,10 @@
           return `
             <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between gap-3">
               <div>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-base font-extrabold text-slate-900">${r.roomNumber}</span>
                   <span class="text-xs text-slate-400">${r.floor || ''}</span>
+                  ${colorBadgeHtml(r.colorTag)}
                   <span class="px-2 py-0.5 rounded-full text-xs font-bold ${st === 'vacant' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'}">${st === 'vacant' ? '🟢 空房可出租' : '🔵 已出租'}</span>
                 </div>
                 <div class="text-xs text-slate-600 mt-1">${r.tenant?.name ? `${r.tenant.name}｜${r.tenant.leaseStart || ''} ～ ${r.tenant.leaseEnd || ''}` : '目前可立即安排帶看簽約'}</div>
@@ -1656,13 +1700,21 @@
         : rooms.map(r => {
           const active = r.id === state.selectedRoomId;
           const st = getRoomStatus(r);
+          const colorBadge = r.colorTag === 'yellow'
+            ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">🟡 黃</span>'
+            : r.colorTag === 'blue'
+              ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">🔵 藍</span>'
+              : r.colorTag === 'green'
+                ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">🟢 綠</span>'
+                : '';
           return `
             <button type="button" onclick="state.selectedRoomId='${r.id}'; renderAdminList(); renderAdminDetail();" class="w-full p-3.5 text-left flex items-center justify-between gap-2 transition ${active ? 'bg-sky-50 border-l-4 border-sky-600' : 'hover:bg-slate-50'}">
               <div class="min-w-0">
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1.5">
                   <span class="w-2 h-2 rounded-full ${st === 'vacant' ? 'bg-emerald-500' : 'bg-sky-500'}"></span>
                   <span class="font-bold text-sm text-slate-900">${r.roomNumber}</span>
                   <span class="text-xs text-slate-400">${r.floor || ''}</span>
+                  ${colorBadge}
                 </div>
                 <div class="text-xs text-slate-600 mt-0.5 truncate">${r.tenant?.name || '空房可出租'}</div>
               </div>
@@ -1729,21 +1781,24 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">聯絡電話</label>
-              <input type="text" id="edit-t-phone" value="${t.phone || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block text-xs font-bold text-slate-700 mb-1">房間牆壁顏色</label>
+              <select id="edit-r-color" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold">
+                <option value="" ${!room.colorTag ? 'selected' : ''}>未設定顏色</option>
+                <option value="yellow" ${room.colorTag === 'yellow' ? 'selected' : ''}>🟡 黃色</option>
+                <option value="blue" ${room.colorTag === 'blue' ? 'selected' : ''}>🔵 藍色</option>
+                <option value="green" ${room.colorTag === 'green' ? 'selected' : ''}>🟢 綠色</option>
+              </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">身分證字號</label>
-              <input type="text" id="edit-t-id" value="${t.idCard || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">緊急聯絡人 / 電話</label>
-              <div class="grid grid-cols-2 gap-1.5">
-                <input type="text" id="edit-t-emg-name" value="${t.emergencyName || ''}" placeholder="聯絡人" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
-                <input type="text" id="edit-t-emg-phone" value="${t.emergencyPhone || ''}" placeholder="電話" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
-              </div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">房型標配</label>
+              <select id="edit-r-roomtype" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold">
+                <option value="小房間" ${room.roomType === '小房間' ? 'selected' : ''}>小房間</option>
+                <option value="中房間" ${room.roomType === '中房間' ? 'selected' : ''}>中房間</option>
+                <option value="大房間" ${room.roomType === '大房間' ? 'selected' : ''}>大房間</option>
+                <option value="" ${!room.roomType ? 'selected' : ''}>標準套房</option>
+              </select>
             </div>
           </div>
 
@@ -1826,6 +1881,8 @@
       const rentVal = Number(document.getElementById('edit-t-rent').value || 0);
       room.rent = rentVal;
       room.doorLock = (document.getElementById('edit-r-doorlock')?.value || '').trim();
+      room.colorTag = document.getElementById('edit-r-color')?.value || '';
+      room.roomType = document.getElementById('edit-r-roomtype')?.value || '';
       if (!nameVal) {
         room.tenant = null;
         room.status = 'vacant';
@@ -1881,10 +1938,11 @@
       const floor = document.getElementById('new-room-floor').value.trim() || '1樓';
       const rent = Number(document.getElementById('new-room-rent').value || 6500);
       const roomType = document.getElementById('new-room-type').value;
+      const colorTag = document.getElementById('new-room-color')?.value || '';
       if (!roomNumber) return;
       const id = `${building}-${roomNumber}`;
       const newObj = {
-        id, building, roomNumber, floor, rent, doorLock: '', colorTag: '', roomType,
+        id, building, roomNumber, floor, rent, doorLock: '', colorTag, roomType,
         status: 'vacant', tenant: null, furniture: getRoomFurniturePreset(roomType)
       };
       currentYearRooms().push(newObj);
