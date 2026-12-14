@@ -1499,97 +1499,101 @@
     import { getFirestore, doc, setDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
-    // 0. PWA 手機主畫面設定
+    // 1. 雲端資料庫連線與狀態顯示設定（完整保留 gina-s-suite 金鑰與 smart_suite_app 路徑）
     // =========================================================================
-    let deferredInstallPrompt = null;
-
-    function setupPwaManifestAndIcons() {
-      try {
-        const svgIcon = `
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-            <rect width="512" height="512" rx="112" fill="#0f172a"/>
-            <rect x="44" y="44" width="424" height="424" rx="88" fill="#10b981" fill-opacity="0.14"/>
-            <path d="M136 392V176a24 24 0 0 1 24-24h112a24 24 0 0 1 24 24v216M296 240h56a24 24 0 0 1 24 24v128M112 392h288" stroke="#10b981" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-            <rect x="184" y="204" width="28" height="28" rx="6" fill="#34d399"/>
-            <rect x="236" y="204" width="28" height="28" rx="6" fill="#34d399"/>
-            <rect x="184" y="264" width="28" height="28" rx="6" fill="#34d399"/>
-            <rect x="236" y="264" width="28" height="28" rx="6" fill="#34d399"/>
-            <rect x="196" y="332" width="40" height="60" rx="6" fill="#10b981"/>
-          </svg>
-        `.trim();
-
-        const canvas = document.createElement('canvas');
-        canvas.width = 512;
-        canvas.height = 512;
-        const ctx = canvas.getContext('2d');
-        const img = new Image();
-        const svgBlob = new Blob([svgIcon], { type: 'image/svg+xml;charset=utf-8' });
-        const svgUrl = URL.createObjectURL(svgBlob);
-
-        img.onload = () => {
-          ctx.drawImage(img, 0, 0, 512, 512);
-          URL.revokeObjectURL(svgUrl);
-          const pngDataUrl = canvas.toDataURL('image/png');
-          const appleIconEl = document.getElementById('pwa-apple-icon');
-          if (appleIconEl) appleIconEl.href = pngDataUrl;
-
-          const manifestObj = {
-            name: '智居套房管理系統',
-            short_name: '智居套房',
-            description: '帶看快查・管理後台・維修・家具庫存整合平台',
-            start_url: window.location.href,
-            display: 'standalone',
-            background_color: '#0f172a',
-            theme_color: '#0f172a',
-            orientation: 'portrait-primary',
-            icons: [{ src: pngDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }]
-          };
-          const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-          const manifestUrl = URL.createObjectURL(manifestBlob);
-          const manifestLink = document.getElementById('pwa-manifest-link');
-          if (manifestLink) manifestLink.href = manifestUrl;
-        };
-        img.src = svgUrl;
-      } catch (err) {
-        console.warn('PWA Manifest 初始化略過:', err);
-      }
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const directBox = document.getElementById('pwa-direct-install-box');
-      if (directBox) directBox.classList.remove('hidden');
-    });
-
-    function openPwaInstallModal() {
-      const directBox = document.getElementById('pwa-direct-install-box');
-      if (directBox) directBox.classList.toggle('hidden', !deferredInstallPrompt);
-      document.getElementById('modal-pwa-install').classList.remove('hidden');
-      lucide.createIcons();
-    }
-
-    async function triggerPwaInstallPrompt() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      const { outcome } = await deferredInstallPrompt.userChoice;
-      if (outcome === 'accepted') {
-        showToast('已開始將「智居套房」安裝至手機桌面！');
-        closeModal('modal-pwa-install');
-      }
-      deferredInstallPrompt = null;
-    }
-
-    // =========================================================================
-    // 1. 雲端資料庫連線與狀態顯示設定
-    // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    const appId = (typeof __app_id !== 'undefined' && __app_id) ? __app_id : 'smart_suite_app';
     let db = null;
     let auth = null;
     let cloudUser = null;
     let isCloudReady = false;
     let hasSeededInitialRooms = false;
     let hasSeededInitialRepairs = false;
+    let deferredPwaPrompt = null;
+
+    function setupPwaManifestAndIcons() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath();
+          ctx.roundRect(48, 48, 416, 416, 96);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 210px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('智居', 256, 268);
+
+          const iconUrl = canvas.toDataURL('image/png');
+          const appleLink = document.getElementById('pwa-apple-icon');
+          if (appleLink) appleLink.href = iconUrl;
+
+          const manifest = {
+            name: '智居套房管理系統',
+            short_name: '智居套房',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#0f172a',
+            theme_color: '#0f172a',
+            icons: [{ src: iconUrl, sizes: '512x512', type: 'image/png' }]
+          };
+          const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+          const manifestLink = document.getElementById('pwa-manifest-link');
+          if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+        }
+      } catch (err) {
+        console.warn('PWA 圖示初始化略過：', err);
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPwaPrompt = e;
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPwaPrompt = null;
+        showToast('已成功將「智居套房」安裝到桌面！');
+      });
+    }
+
+    function openPwaInstallModal() {
+      const box = document.getElementById('pwa-direct-install-box');
+      if (box) {
+        if (deferredPwaPrompt) box.classList.remove('hidden');
+        else box.classList.add('hidden');
+      }
+      const modal = document.getElementById('modal-pwa-install');
+      if (modal) modal.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function triggerPwaInstallPrompt() {
+      if (!deferredPwaPrompt) return;
+      try {
+        deferredPwaPrompt.prompt();
+        await deferredPwaPrompt.userChoice;
+        deferredPwaPrompt = null;
+        closeModal('modal-pwa-install');
+      } catch (err) {
+        console.warn('PWA 安裝提示錯誤：', err);
+      }
+    }
+
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBDpZfNit0bzJQthPqF1dc8Rs5zQE-pcD8",
+      authDomain: "gina-s-suite.firebaseapp.com",
+      databaseURL: "https://gina-s-suite-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "gina-s-suite",
+      storageBucket: "gina-s-suite.firebasestorage.app",
+      messagingSenderId: "668651514347",
+      appId: "1:668651514347:web:79c040ac8c9cb3a28ed1ae",
+      measurementId: "G-3PRWWW53CB"
+    };
 
     function updateCloudSyncStatus(state, labelText) {
       const pairs = [
@@ -1856,159 +1860,536 @@
     }
 
     function generateAllDefaultRooms() {
-      const list = [];
-      const sampleTenants = {
-        '光屋一館_S101': { status: 'occupied', tenantName: '林冠宇', occupation: '高科大電子系大四', occupants: 1, phone: '0912-345-678', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋一館_S201': { status: 'occupied', tenantName: '陳怡君', occupation: '高醫附設醫院護理師', occupants: 1, phone: '0928-776-543', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋一館_S302': { status: 'occupied', tenantName: '許家豪', occupation: '研究生', occupants: 2, phone: '0933-445-566', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '光屋一館_S605': { status: 'occupied', tenantName: '鄭宇軒', occupation: '高科大機械系', occupants: 1, phone: '0944-556-677', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 B棟_T103': { status: 'occupied', tenantName: '張哲瑋', occupation: '高醫藥學系大二', occupants: 1, phone: '0933-819-204', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 B棟_T205': { status: 'occupied', tenantName: '李柏翰', occupation: '高醫牙醫系大三', occupants: 1, phone: '0911-223-344', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '光屋二館 B棟_T306': { status: 'occupied', tenantName: '謝佩珊', occupation: '藥師', occupants: 2, phone: '0955-667-788', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 A棟_T121': { status: 'occupied', tenantName: '吳宗翰', occupation: '高醫藥學系碩士班', occupants: 1, phone: '0972-601-332', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '光屋二館 A棟_T218': { status: 'occupied', tenantName: '黃雅婷', occupation: '美妝品牌行銷專員', occupants: 2, phone: '0955-234-890', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '光屋二館 A棟_T226': { status: 'occupied', tenantName: '蘇志豪', occupation: '高醫醫學系大四', occupants: 3, phone: '0929-111-222', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '華盛街_H202': { status: 'occupied', tenantName: '劉佳穎', occupation: '漢神巨蛋百貨專櫃人員', occupants: 1, phone: '0988-112-409', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '華盛街_H601': { status: 'occupied', tenantName: '何承翰', occupation: '研究生', occupants: 1, phone: '0934-444-555', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' },
-        '水秀路_W201': { status: 'occupied', tenantName: '蔡承翰', occupation: '銀行理財專員', occupants: 1, phone: '0911-508-792', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', note: '無' },
-        '水秀路_W305': { status: 'occupied', tenantName: '周子涵', occupation: '軟體工程師', occupants: 1, phone: '0966-778-899', leaseStart: '2026-07-01', leaseEnd: '2028-06-30', note: '無' }
+      const rooms = [];
+      const addRoom = (building, roomNumber, floor, rent, colorTag = '', roomType = '', extra = {}) => {
+        const cleanNum = roomNumber.replace(/\s+/g, '');
+        const id = `${building}-${cleanNum}`;
+        const t = extra.tenant;
+        const isOcc = Boolean(t && t.name);
+        rooms.push({
+          id,
+          building,
+          floor: floor || '',
+          roomNumber,
+          roomType: roomType || '',
+          colorTag: colorTag || '',
+          doorLock: extra.doorLock || '',
+          status: isOcc ? 'occupied' : 'vacant',
+          rent: isOcc && t.rent !== undefined ? Number(t.rent) : Number(rent || 0),
+          deposit: isOcc && t.deposit !== undefined ? Number(t.deposit) : Number(rent || 0) * 2,
+          bookingDeposit: isOcc ? Number(t.bookingDeposit || 0) : 0,
+          waterFee: isOcc && t.waterFee !== undefined ? Number(t.waterFee) : 100,
+          electricityRate: isOcc && t.electricityRate !== undefined ? Number(t.electricityRate) : 5,
+          garbageFee: isOcc && t.garbageFee !== undefined ? Number(t.garbageFee) : 100,
+          maintenanceFee: isOcc && t.maintenanceFee !== undefined ? Number(t.maintenanceFee) : 0,
+          publicElec: isOcc && t.publicElec !== undefined ? Number(t.publicElec) : 0,
+          tenant: isOcc ? {
+            name: t.name || '',
+            idCard: t.idCard || '',
+            occupation: t.occupation || '',
+            occupants: Number(t.occupants || 1),
+            phone: t.phone || '',
+            licensePlate: t.licensePlate || '',
+            accountLast5: t.accountLast5 || '',
+            address: t.address || '',
+            emergencyName: t.emergencyName || '',
+            emergencyPhone: t.emergencyPhone || '',
+            leaseStart: t.leaseStart || '',
+            leaseEnd: t.leaseEnd || '',
+            note: t.notes || t.note || '無'
+          } : {
+            name: '', idCard: '', occupation: '', occupants: 0, phone: '', licensePlate: '',
+            accountLast5: '', address: '', emergencyName: '', emergencyPhone: '', leaseStart: '', leaseEnd: '', note: '無'
+          },
+          items: getDefaultEquipmentNames(building, roomType).map((name, idx) => ({
+            id: `${id}-i${idx + 1}`,
+            name,
+            qty: 1,
+            status: 'normal'
+          }))
+        });
       };
 
-      function pushRoom(id, building, floor, roomNumber, roomType, colorTag, defaultRent) {
-        const key = `${building}_${roomNumber}`;
-        const sample = sampleTenants[key];
-        list.push(createPresetRoom({
-          id, building, floor, roomNumber, roomType, colorTag,
-          status: sample ? sample.status : 'vacant',
-          rent: defaultRent,
-          tenantName: sample?.tenantName || '',
-          occupation: sample?.occupation || '',
-          occupants: sample?.occupants || 0,
-          phone: sample?.phone || '',
-          leaseStart: sample?.leaseStart || '',
-          leaseEnd: sample?.leaseEnd || '',
-          note: sample?.note || '無'
-        }));
-      }
+      const sFloorLayout = [
+        { suf: '01', color: 'green', type: '中房間', rent: 5600 },
+        { suf: '02', color: 'blue', type: '大房間', rent: 6300 },
+        { suf: '03', color: 'yellow', type: '中房間', rent: 5600 },
+        { suf: '05', color: 'blue', type: '中房間', rent: 5600 },
+        { suf: '06', color: 'green', type: '大房間', rent: 6300 },
+        { suf: '07', color: 'blue', type: '中房間', rent: 5600 },
+        { suf: '08', color: 'yellow', type: '大房間', rent: 6300 },
+        { suf: '09', color: 'yellow', type: '中房間', rent: 5600 },
+        { suf: '10', color: 'yellow', type: '大房間', rent: 6300 },
+        { suf: '11', color: 'green', type: '中房間', rent: 5600 }
+      ];
 
-      // 1. 光屋一館
-      const gw1MidTemplate = [
-        { suffix: '01', color: 'green' }, { suffix: '03', color: 'blue' }, { suffix: '05', color: 'blue' },
-        { suffix: '07', color: 'blue' }, { suffix: '09', color: 'yellow' }, { suffix: '11', color: 'yellow' }
-      ];
-      const gw1LargeTemplate = [
-        { suffix: '02', color: 'blue' }, { suffix: '06', color: 'green' }, { suffix: '08', color: 'blue' }, { suffix: '10', color: 'yellow' }
-      ];
-      for (let fl = 1; fl <= 5; fl++) {
-        const floorSlots = [
-          ...gw1MidTemplate.map(t => ({ num: `S${fl}${t.suffix}`, type: '中房間', color: t.color, rent: 6600 })),
-          ...gw1LargeTemplate.map(t => ({ num: `S${fl}${t.suffix}`, type: '大房間', color: t.color, rent: 7300 }))
-        ].sort((a, b) => a.num.localeCompare(b.num, 'zh-Hant', { numeric: true }));
-        floorSlots.forEach(slot => pushRoom(`r-b1-${slot.num}`, '光屋一館', `${fl}樓`, slot.num, slot.type, slot.color, slot.rent));
-      }
-      const gw1Floor6 = [
-        { num: 'S605', color: 'green' }, { num: 'S606', color: 'green' }, { num: 'S607', color: 'blue' },
-        { num: 'S608', color: 'blue' }, { num: 'S609', color: 'yellow' }, { num: 'S610', color: 'blue' }, { num: 'S611', color: 'yellow' }
-      ];
-      gw1Floor6.forEach(slot => pushRoom(`r-b1-${slot.num}`, '光屋一館', '6樓', slot.num, '大房間', slot.color, 7300));
+      // 1. 光屋一館 115.7.1 - 116.6.30 真實住戶名冊（全館 57 間）
+      const guangwu1Records = {
+        'S101': { name: '張世瞳', occupation: '中鼎', occupants: 1, waterFee: 0, garbageFee: 0, rent: 5600, deposit: 11200, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0933455579', emergencyName: '', emergencyPhone: '', address: '', idCard: '' },
+        'S102': { name: '邱芸蓁', occupation: '日四技大二航空系', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0963983996', emergencyName: '', emergencyPhone: '', address: '基隆市中正區新豐街251巷6弄11號', idCard: 'C221760239' },
+        'S103': { name: '林哲豪', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0984256064', emergencyName: '', emergencyPhone: '', address: '新北市三芝區中山路一段28號', idCard: 'F131074125' },
+        'S105': { name: '潘怡純', occupation: '日四技大四(113年S206)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 7000, phone: '0976016307', emergencyName: '', emergencyPhone: '', address: '台南市七股區義合里9-1號', idCard: 'K224934671' },
+        'S106': { name: '詹采瑄/蘇鈿荔', occupation: '日四技大四', occupants: 1, waterFee: 200, garbageFee: 200, rent: 7500, deposit: 15000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 9500, phone: '詹0974000538 / 蘇0965273620', emergencyName: '', emergencyPhone: '', address: '詹:南投縣魚池鄉東光村慶隆巷50-1號 / 蘇:馬來西亞', idCard: '詹:M223038309 / 蘇:S900028573' },
+        'S107': { name: '林佩臻', occupation: '日四技大四(113年T209)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 11000, phone: '0905690390', emergencyName: '', emergencyPhone: '', address: '台中市大肚區遊園路一段53-5', idCard: 'L225514678' },
+        'S108': { name: '董健鴻', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0976361721', emergencyName: '', emergencyPhone: '', address: '屏東縣九如鄉九如路二段237巷126號', idCard: 'T126112477' },
+        'S109': { name: '張昀希', occupation: '進四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '', emergencyName: '', emergencyPhone: '', address: '', idCard: '' },
+        'S110': { name: '陳絲庭', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0976406406', emergencyName: '', emergencyPhone: '', address: '桃園市中壢區復華八街33號', idCard: 'H225810708' },
+        'S111': { name: '施品慈', occupation: '日四技大三(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0907097308', emergencyName: '父', emergencyPhone: '0928977975', address: '台中市西區大昌街222號4-7', idCard: 'B223736356' },
+        'S201': { name: '洪子倫', occupation: '日四技大三', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0901283830', emergencyName: '母', emergencyPhone: '0982248928', address: '南投縣草屯鎮中正路946號', idCard: 'B123687301' },
+        'S202': { name: '翁婕瑜', occupation: '日四技大四(113年S106)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 7000, phone: '0911651249', emergencyName: '', emergencyPhone: '', address: '台中市南屯區楓樹二街131號', idCard: 'B223770563' },
+        'S203': { name: '陳宥諼', occupation: '日四技大二/(航運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0971865753', emergencyName: '', emergencyPhone: '', address: '彰化縣彰化市彰水路53巷15-1號', idCard: 'N226559020', notes: '續租押金13000' },
+        'S205': { name: '楊才萱', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0968979366', emergencyName: '', emergencyPhone: '', address: '桃園市桃園區民生路399號', idCard: 'H225450659' },
+        'S206': { name: '陳采柔', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0907708281', emergencyName: '', emergencyPhone: '', address: '台中市大肚區王田里王福街430巷21弄6號', idCard: 'L225796527' },
+        'S207': { name: '陳采妍', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0979021161', emergencyName: '', emergencyPhone: '', address: '台中市大肚區成功里文昌路三段一巷95弄12號', idCard: 'L225796803' },
+        'S208': { name: '林暐倫', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0970215168', emergencyName: '', emergencyPhone: '', address: '新竹市香山區延平路二段371號', idCard: 'O100705666' },
+        'S209': { name: '黃星瑀', occupation: '日四技大三(航運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0966009235', emergencyName: '', emergencyPhone: '', address: '台南市安南區海佃路一段158巷150弄25號', idCard: 'D223321562', notes: 'S209續住押金13000' },
+        'S210': { name: '趙佳莉', occupation: '日四技大四(113年S210)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0966867915', emergencyName: '', emergencyPhone: '', address: '桃園市楊梅區自強街5號', idCard: 'H225972141' },
+        'S211': { name: '方怡今', occupation: '日四技大四(113年S206)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 7000, phone: '0979911521', emergencyName: '', emergencyPhone: '', address: '台南市安定區新吉里50之1號', idCard: 'R224828776' },
+        'S301': { name: '林張茜', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0906372742', emergencyName: '', emergencyPhone: '', address: '屏東縣內埔鄉水門村中山路398巷5-3號', idCard: 'T225797320' },
+        'S302': { name: '邱歆耘', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0981141766 / 0917517799', emergencyName: '母', emergencyPhone: '0917517799', address: '彰化縣永靖鄉永南村八德巷8號', idCard: 'N226700161' },
+        'S303': { name: '魏岑瑄', occupation: '進四技大一(航運系)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '', emergencyName: '', emergencyPhone: '', address: '', idCard: '', notes: '原表註記115.7.0-116.6.29' },
+        'S305': { name: '許善捷', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0926258817', emergencyName: '', emergencyPhone: '', address: '台中市北屯區太和一街39號', idCard: 'L225751831' },
+        'S306': { name: '陳宥蓁', occupation: '日四技大三(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0908720929', emergencyName: '', emergencyPhone: '', address: '桃園市桃園區國際路一段725號之1', idCard: 'H225461929' },
+        'S307': { name: '柯品汝', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0916526225', emergencyName: '', emergencyPhone: '', address: '台中市西屯區朝馬七街36號13樓之1', idCard: 'E225977787' },
+        'S308': { name: '吳承諺', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0903628891', emergencyName: '', emergencyPhone: '', address: '台南市安南區安中路一段700巷34號之一', idCard: 'A131534452' },
+        'S309': { name: '葉庭仔', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0905910060', emergencyName: '', emergencyPhone: '', address: '台中市南區柳川東路一段93號', idCard: 'B223503795' },
+        'S310': { name: '王德安', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0917279823 / 0989223458', emergencyName: '', emergencyPhone: '', address: '台北市內湖區江南街96巷7號13樓之2', idCard: 'A230630555' },
+        'S311': { name: '黃楚美', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0988337143', emergencyName: '', emergencyPhone: '', address: '金門縣金沙鎮忠孝新村37號', idCard: 'W200476196' },
+        'S401': { name: '黃惠櫻', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0973495988', emergencyName: '', emergencyPhone: '', address: '新北市樹林區三興里大慶街150號五樓', idCard: 'F231496801' },
+        'S402': { name: '王文怡', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0979885906', emergencyName: '', emergencyPhone: '', address: '台中市中區柳川西路三段24巷30號', idCard: 'B223566765' },
+        'S403': { name: '洪宜汶', occupation: '日四技大三(航運)(114年S403)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0909233181', emergencyName: '', emergencyPhone: '', address: '桃園市桃園區建國路61巷7號10樓之一', idCard: 'H226159179', notes: 'S403續住押金13000' },
+        'S405': { name: '范桓瑄', occupation: '日四技大四(113年H401)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0907712996', emergencyName: '', emergencyPhone: '', address: '台中市南屯區龍富十二街7-13號', idCard: 'N226685356' },
+        'S406': { name: '李曉憶', occupation: '日四技大四(113年S107)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0939754780', emergencyName: '', emergencyPhone: '', address: '台南市永康區大同街606巷8號', idCard: 'R225054716' },
+        'S407': { name: '王芊惠', occupation: '進四技大二(航運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0965609012', emergencyName: '', emergencyPhone: '', address: '台中市大雅區中清路三段997巷3號13樓', idCard: 'L226060231' },
+        'S408': { name: '林侑慈', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0952123582', emergencyName: '', emergencyPhone: '', address: '台中市太平區大興一街五巷58號', idCard: 'L225753620' },
+        'S409': { name: '彭柔禕', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0908153392', emergencyName: '', emergencyPhone: '', address: '桃園市桃園區永安路566號', idCard: 'H225436177' },
+        'S410': { name: '張庭瑋', occupation: '日四技大二(航空)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0928582210', emergencyName: '父', emergencyPhone: '0911376070', address: '台中市西屯區福安六街28號', idCard: 'B223760370' },
+        'S411': { name: '蔡佳穎', occupation: '日四技大四(113年S209)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0905237091', emergencyName: '', emergencyPhone: '', address: '台南市北區文成路750巷45弄8號', idCard: 'D223282702' },
+        'S501': { name: '許芸榕', occupation: '日四技大三(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0900126511', emergencyName: '父', emergencyPhone: '0933113697', address: '台中市神岡區成都路92巷12號', idCard: 'L225918032' },
+        'S502': { name: '賴姵伃', occupation: '日四技大三(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0902201086', emergencyName: '父', emergencyPhone: '0981010068', address: '臺中市西屯區漢口路二段19之1號', idCard: 'B223753231' },
+        'S503': { name: '陳靜儀', occupation: '大二航空', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0963629882', emergencyName: '', emergencyPhone: '', address: '台中市清水區南社里信義路101號', idCard: 'L226072231' },
+        'S505': { name: '侯又翧', occupation: '日四技大四(113年S401)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0903909517', emergencyName: '', emergencyPhone: '', address: '嘉義縣大保市過溝里三合路577號', idCard: 'Q224631138' },
+        'S506': { name: '莊淑紅', occupation: '老師', occupants: 1, waterFee: 0, garbageFee: 0, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2013-01-01', leaseEnd: '2014-12-31', bookingDeposit: 0, phone: '', emergencyName: '', emergencyPhone: '', address: '', idCard: '' },
+        'S507': { name: '黃詩婷', occupation: '日四技大四(113年S109)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0975297977', emergencyName: '', emergencyPhone: '', address: '台南市北區公園南路368號15F之1', idCard: 'D223129988' },
+        'S508': { name: '楊思彤', occupation: '日四技大三(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0968329908', emergencyName: '', emergencyPhone: '', address: '台中市清水區海口南路184之5', idCard: 'L225721673' },
+        'S509': { name: '朱婷鈺', occupation: '日四技大四(113年S111)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0906558006', emergencyName: '', emergencyPhone: '', address: '台中市烏日區烏光路113號', idCard: 'L225696531' },
+        'S510': { name: '王敏真', occupation: '日四技大四(113年S411)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0979900533', emergencyName: '', emergencyPhone: '', address: '台中市南區德吉街283號', idCard: 'N226540192' },
+        'S511': { name: '王均慈/黃祥慶', occupation: '日四技大四/社會人士', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0980690498 / 0975214835', emergencyName: '', emergencyPhone: '', address: '台中市西屯區福上巷210弄30號 / 嘉義市世賢路一段580巷71號', idCard: 'B223536016 / I100481393' },
+        'S606': { name: '施瑀薰', occupation: '日四技大三(航運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0903166719', emergencyName: '', emergencyPhone: '', address: '台中市南屯區河南路四段456-9號5F', idCard: 'B223803138', notes: '續租押金14000' },
+        'S607': { name: '陳臻', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0956667458', emergencyName: '媽', emergencyPhone: '0935157368', address: '台中市西屯區市政北七路159號14樓之二', idCard: 'O270002396' },
+        'S608': { name: '陳亞妮', occupation: '日四技大三(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0907703636', emergencyName: '媽', emergencyPhone: '0907707975', address: '台南市北區育德二路486巷11號', idCard: 'D223293296' },
+        'S609': { name: '馬振遠', occupation: '四技大四(華盛H602轉過來)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6800, deposit: 13600, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0988957224', emergencyName: '', emergencyPhone: '', address: '台中市北屯區太原路三段107號9樓', idCard: 'L125916018' },
+        'S610': { name: '賴衍婷', occupation: '日四技大三(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0909140859', emergencyName: '媽', emergencyPhone: '0931626906', address: '台中市大里區草湖路12號', idCard: 'L225987368' },
+        'S611': { name: '潘沛甄', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0938641515', emergencyName: '媽', emergencyPhone: '0958693886', address: '台北市汐止區八連路一段86巷', idCard: 'H225734561' }
+      };
 
-      // 2. 光屋二館 B棟
-      const gw2bTemplate = [
-        { suffix: '01', type: '小房間', color: 'green', rent: 6000 }, { suffix: '02', type: '大房間', color: 'green', rent: 7300 },
-        { suffix: '03', type: '小房間', color: 'blue', rent: 6000 }, { suffix: '05', type: '小房間', color: 'blue', rent: 6000 },
-        { suffix: '06', type: '大房間', color: 'blue', rent: 7300 }, { suffix: '07', type: '小房間', color: 'blue', rent: 6000 },
-        { suffix: '08', type: '大房間', color: 'blue', rent: 7300 }, { suffix: '09', type: '小房間', color: 'blue', rent: 6000 },
-        { suffix: '10', type: '大房間', color: 'blue', rent: 7300 }, { suffix: '11', type: '小房間', color: 'yellow', rent: 6000 },
-        { suffix: '12', type: '大房間', color: 'yellow', rent: 7300 }, { suffix: '13', type: '小房間', color: 'yellow', rent: 6000 }
-      ];
-      for (let fl = 1; fl <= 5; fl++) {
-        gw2bTemplate.forEach(slot => {
-          const roomNum = `T${fl}${slot.suffix}`;
-          pushRoom(`r-b2-${roomNum}`, '光屋二館 B棟', `${fl}樓`, roomNum, slot.type, slot.color, slot.rent);
+      for (let f = 1; f <= 5; f++) {
+        sFloorLayout.forEach((item) => {
+          const code = `S${f}${item.suf}`;
+          const rec = guangwu1Records[code];
+          addRoom('光屋一館', code, `${f}樓`, rec ? rec.rent : item.rent, item.color, item.type, { tenant: rec });
         });
       }
+      const s6Layout = [
+        { suf: '05', color: 'blue', type: '大房間', rent: 7000 },
+        { suf: '06', color: 'green', type: '大房間', rent: 7000 },
+        { suf: '07', color: 'blue', type: '大房間', rent: 7000 },
+        { suf: '08', color: 'yellow', type: '大房間', rent: 7000 },
+        { suf: '09', color: 'yellow', type: '大房間', rent: 6800 },
+        { suf: '10', color: 'yellow', type: '大房間', rent: 7000 },
+        { suf: '11', color: 'green', type: '大房間', rent: 7000 }
+      ];
+      s6Layout.forEach((item) => {
+        const code = `S6${item.suf}`;
+        const rec = guangwu1Records[code];
+        addRoom('光屋一館', code, '6樓', rec ? rec.rent : item.rent, item.color, item.type, { tenant: rec });
+      });
 
-      // 3. 光屋二館 A棟
-      const gw2aFloor1 = [
-        { num: 'T115', type: '小房間', color: 'yellow', rent: 6000 }, { num: 'T116', type: '大房間', color: 'yellow', rent: 7300 },
-        { num: 'T117', type: '小房間', color: 'yellow', rent: 6000 }, { num: 'T121', type: '小房間', color: 'blue', rent: 6000 },
-        { num: 'T123', type: '小房間', color: 'blue', rent: 6000 }, { num: 'T218 (1樓)', type: '大房間', color: 'blue', rent: 7300 }
-      ];
-      gw2aFloor1.forEach((slot, idx) => pushRoom(`r-b3-1F-${idx + 1}-${slot.num}`, '光屋二館 A棟', '1樓', slot.num, slot.type, slot.color, slot.rent));
+      // 2. 光屋二館 B棟（1~5樓 T101~T513 全部 60 間真實住戶名冊）
+      const guangwu2BRecords = {
+        'T101(洗衣機)': { name: '江衍儒', occupation: '日四技大二(113年S201)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0907733017', address: '桃園市大溪區石園路57巷41號', idCard: 'H126249569' },
+        'T102(洗衣機)': { name: '張丞軒', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7200, deposit: 14400, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0931359627', address: '桃園市八德區高城八街19巷38號12樓', idCard: 'J170004526' },
+        'T103': { name: '李翊安', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0928494002', address: '桃園市中壢區永能路8-13號', idCard: 'H126254686' },
+        'T105(洗衣機)': { name: '黃怡瑄', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0966392595', address: '台中市南屯區龍富路四段82號6樓', idCard: 'E225853166' },
+        'T106': { name: '鄭安妤', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0900100333', address: '桃園市中壢區吉林二路89巷40號', idCard: 'H225922052' },
+        'T107': { name: '黃大維', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0972248020', address: '台中市西區館前路55號6樓之5', idCard: 'B123773142' },
+        'T108': { name: '王筠婷', occupation: '日四技大四(113年T111)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0908603200', address: '高雄市左營區曾子路80巷18號2樓之1', idCard: 'E225894470' },
+        'T109': { name: '蔡沂真', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0916773752', address: '台中市沙鹿區平等12街72巷1號', idCard: 'L225845687' },
+        'T110': { name: '張凱華', occupation: '進四技大四(113年S306)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0906176033', address: '桃園市八德區廣福路20巷12之1號3樓', idCard: 'H126139460' },
+        'T111': { name: '莊玉玲', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0960989831', address: '臺南市永康區中華西街126之8', idCard: 'D223315760' },
+        'T112': { name: '龔玲誼', occupation: '上班族(115年續住)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0927226897', licensePlate: 'THJ-266', address: '屏東縣恒春德和里德和路160巷3弄29號', idCard: 'T224406245', notes: '續住押金補1400元' },
+        'T113': { name: '許愷真', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0937673920', address: '桃園市桃園區義光街29號', idCard: 'H225446511' },
+        'T201': { name: '徐偉傑', occupation: '日四技大二(行銷)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0979889036', address: '苗栗縣頭份市長泰街29巷3號', idCard: 'K123440986' },
+        'T202': { name: '劉恩惠', occupation: '日四技大四(113年S102)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7200, deposit: 14400, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0963811150', licensePlate: '無', address: '印尼', idCard: 'S900314430' },
+        'T203': { name: '林建宏', occupation: '日四技大四(旅管)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0979882907', address: '台南市安南區理想里大安街193號', idCard: 'D123294853' },
+        'T205': { name: '林威霆', occupation: '專五', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0911980286', address: '屏東市龍華西路47號', idCard: 'T125911261' },
+        'T206': { name: '董羿', occupation: '日四技大4', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0958865711', address: '台中市大里區永隆七街200巷5號', idCard: 'L126124416' },
+        'T207': { name: '陳宥慈', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0909226109', address: '桃園市桃園區中山路568巷9號', idCard: 'H225949446' },
+        'T208': { name: '葉俊蔚', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0973189077', address: '桃園市桃園區溫州街57號2樓', idCard: 'H125117362', notes: 'T203押金12000' },
+        'T209': { name: '黃品諺', occupation: '進四技大四(旅館)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0968320325' },
+        'T210': { name: '蕭國宇', occupation: '日四技大四(T210續住)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 15000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0916878232', licensePlate: 'NYN-1790', address: '桃園市八德區長興路493巷65弄4號', idCard: 'V121794891', notes: 'T210續住' },
+        'T211': { name: '謝佾達', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0979781769', emergencyPhone: '0937019663', address: '彰化縣溪湖鎮福利街60號', idCard: 'F132373387' },
+        'T212': { name: '劉恩梴', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0976770617', address: '台南市永康區永大路二段677巷7號', idCard: 'S225912152', notes: 'S501押金12000' },
+        'T213': { name: '毛晟祐', occupation: '日四技大二(旅運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0928121157', emergencyPhone: '0912151123' },
+        'T301': { name: '黃梓豪', occupation: '日四技大二(西廚)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0976175999', address: '台北市大安區青田街2-1號5樓', idCard: 'A132130387' },
+        'T302': { name: '楊恩沛/蕭文翔', occupation: '畢業生/日四技大三(休閒)', occupants: 1, waterFee: 200, garbageFee: 200, rent: 7700, deposit: 15400, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 15400, phone: '楊0913570038 / 蕭0902393696', address: '桃園市桃園區中山里宏昌一街21之2號四樓', idCard: '楊H225871578 / 蕭R125336766' },
+        'T303': { name: '張仲欣', occupation: '日四技大二(西廚)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0987383353', address: '台中市東區旱溪西路一段247號', idCard: 'B123699730' },
+        'T305': { name: '黃苡寒', occupation: '日四技大二(西廚)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0901123711', address: '台中市后里區文化路138號', idCard: 'L225956667' },
+        'T306': { name: '莊詠如', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0965332579', address: '桃園市八德區建安街105巷14弄14號', idCard: 'H225970156' },
+        'T307': { name: '劉怡君', occupation: '日四技大二(西廚)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0925163330', address: '台中市大里區青松街172之6號', idCard: 'L225996189' },
+        'T308(洗衣機)': { name: '吾家瑜', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0908232232', address: '桃園市龜山區陸光路82號13樓', idCard: 'H225446360' },
+        'T309': { name: '張芯嫣', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0968297268', address: '台中市南屯區大墩十一街323號8D', idCard: 'B223711859' },
+        'T310': { name: '黃文琳', occupation: '日四技大四(113年S606)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0963931030', address: '桃園市中壢區興仁路2段488巷9號', idCard: 'H225969199' },
+        'T311': { name: '沈昕隆', occupation: '日四技大二(行銷)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0906138345', address: '台南市歸仁區中正二街25號', idCard: 'R125360557' },
+        'T312': { name: '王晏晨', occupation: '上班族(113年續住)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0913138799', address: '台南市歸仁區大順一街58號', idCard: 'R223742008', notes: 'T312押金13000' },
+        'T313': { name: '白宇加', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0906309200', address: '台中市大雅區雅環路2段20號', idCard: 'L225764678' },
+        'T401': { name: '郭芊妤', occupation: '日四技大二(餐)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0939188326', emergencyPhone: '0921496919', address: '南投縣草屯鎮明賢街一段52巷11號3樓', idCard: 'M223245126' },
+        'T402(洗衣機)': { name: '陳思怡/蔡銘家', occupation: '日四技大二(餐)', occupants: 1, waterFee: 200, garbageFee: 200, rent: 7700, deposit: 15400, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '陳0966873315 / 蔡0970580158', emergencyPhone: '0989852211 / 0916200002', address: '陳:台南市南區中華南路二段249巷32弄20號 / 蔡:台中市梧棲區台灣大道九段110號', idCard: '陳D223340361 / 蔡L225945702' },
+        'T403': { name: '胡語溱', occupation: '進四技大四(113年T403)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 11000, phone: '0928839253', address: '桃園市中壢區榮安三街157巷17號', idCard: 'H225805378' },
+        'T405': { name: '羅韋承', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0909738558', address: '宜蘭縣宜蘭市建業里101號', idCard: 'G122570339' },
+        'T406': { name: '洪懷中', occupation: '專五', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0970399465' },
+        'T407': { name: '李昀軒', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0965272111', address: '台中市南屯區公益路二段615-1號13樓之6', idCard: 'B123744481', notes: 'T417押金12000' },
+        'T408': { name: '謝翔宇', occupation: '專四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0965437144' },
+        'T409': { name: '謝宗諭(弟)', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0900345576', address: '桃園市中壢區中豐北路2段500巷11號', idCard: 'H125981451' },
+        'T410': { name: '謝宗霖(兄)', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0900345576', address: '桃園市中壢區中豐北路2段500巷11號', idCard: 'H125981451' },
+        'T411': { name: '張宇呈', occupation: '日四技大二(行銷)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0958168476', address: '台中市南屯區向心里向心南路982巷27號三樓', idCard: 'B123913422' },
+        'T412': { name: '潘函芸', occupation: '日四技大四(113年T227)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 11000, phone: '0966505040', address: '台中市太平區立行街11巷8號', idCard: 'L225753086' },
+        'T413': { name: '游彗香', occupation: '日四技大二(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0916199362', address: '台中市神岡區神洲路5號', idCard: 'L225924423' },
+        'T501': { name: '黃秉樺', occupation: '研二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0905889588', address: '嘉義縣中埔鄉和美村7鄰忠義路91號', idCard: 'Q124552587', notes: 'T501續住一年' },
+        'T502': { name: '游賴芷婕/張智盛', occupants: 2, waterFee: 200, garbageFee: 200, rent: 8000, deposit: 16000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0955939668 / 0928078913', address: '苗栗縣三義鄉西湖村9鄰八櫃2號 / 苗栗縣三義鄉廣盛村中正路166之1號', idCard: 'K223297567 / K123328029' },
+        'T503(沒陽台)': { name: '王宥惟', occupation: '日四技大二(休閒)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0979556350', address: '台中市龍井區龍北路391巷96弄29號', idCard: 'L126282726' },
+        'T505': { name: '楊芸宜', occupation: '日四技大二(旅館)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0925012237', emergencyPhone: '0915573365', address: '彰化市自強路133巷15號', idCard: 'N226571482' },
+        'T506': { name: '胡佳晏', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0905029191' },
+        'T507': { name: '李文旭', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0911355630', emergencyPhone: '0929051495', address: '高雄市旗山區太平里4鄰復新街91號', idCard: 'S125914878' },
+        'T508': { name: '鄭品崴', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0909515752' },
+        'T509(沒陽台)': { name: '羅芷崴', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0958578626', address: '台中市太平區宜佳街31巷23號8樓', idCard: 'F231647979' },
+        'T510(洗衣機)': { name: '陳侑章/黃姝媛', occupation: '畢業生(114年T509)', occupants: 2, waterFee: 200, garbageFee: 200, rent: 7500, deposit: 15000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '陳0976102105 / 黃0962025378', address: '陳:南投縣草屯鎮中正路559巷9號4樓 / 黃:嘉義縣中埔鄉和睦村中山路5段95巷1弄28號', idCard: '陳:B123472542 / 黃:D223230628', notes: 'T509押金12000' },
+        'T511': { name: '張庭禎', occupation: '日四技大二(旅館)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0902323371', emergencyPhone: '0935226468', address: '彰化縣芬園鄉中崙村大彰路2段865號', idCard: 'N226799631' },
+        'T512': { name: '韓順興', occupation: '進四技大四(114年T201)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0983509971', address: '台南市北區西門路4段33巷7號', idCard: 'R125187629', notes: 'T201押金12000' },
+        'T513(沒陽台)': { name: '張馨勻', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0965396062', address: '台中市東區十甲路35巷8弄12號', idCard: 'B223810535' }
+      };
 
-      const gw2aTemplate2to5 = [
-        { suffix: '15', type: '小房間', color: 'yellow', rent: 6000 }, { suffix: '16', type: '大房間', color: 'yellow', rent: 7300 },
-        { suffix: '17', type: '小房間', color: 'yellow', rent: 6000 }, { suffix: '18', type: '大房間', color: 'blue', rent: 7300 },
-        { suffix: '20', type: '大房間', color: 'blue', rent: 7300 }, { suffix: '21', type: '小房間', color: 'blue', rent: 6000 },
-        { suffix: '22', type: '大房間', color: 'green', rent: 7300 }, { suffix: '23', type: '小房間', color: 'blue', rent: 6000 },
-        { suffix: '25', type: '小房間', color: 'blue', rent: 6000 }, { suffix: '26', type: '三人房', color: 'blue', rent: 9600 },
-        { suffix: '27', type: '小房間', color: 'green', rent: 6000 }, { suffix: '29', type: '大房間', color: 'blue', rent: 7300 },
-        { suffix: '31', type: '大房間', color: 'blue', rent: 7300 }
+      const gw2bFloors = [
+        { floor: '1樓', codes: ['T101(洗衣機)', 'T102(洗衣機)', 'T103', 'T105(洗衣機)', 'T106', 'T107', 'T108', 'T109', 'T110', 'T111', 'T112', 'T113'], defRent: 6500 },
+        { floor: '2樓', codes: ['T201', 'T202', 'T203', 'T205', 'T206', 'T207', 'T208', 'T209', 'T210', 'T211', 'T212', 'T213'], defRent: 6000 },
+        { floor: '3樓', codes: ['T301', 'T302', 'T303', 'T305', 'T306', 'T307', 'T308(洗衣機)', 'T309', 'T310', 'T311', 'T312', 'T313'], defRent: 6000 },
+        { floor: '4樓', codes: ['T401', 'T402(洗衣機)', 'T403', 'T405', 'T406', 'T407', 'T408', 'T409', 'T410', 'T411', 'T412', 'T413'], defRent: 6000 },
+        { floor: '5樓', codes: ['T501', 'T502', 'T503(沒陽台)', 'T505', 'T506', 'T507', 'T508', 'T509(沒陽台)', 'T510(洗衣機)', 'T511', 'T512', 'T513(沒陽台)'], defRent: 6000 }
       ];
-      for (let fl = 2; fl <= 5; fl++) {
-        gw2aTemplate2to5.forEach(slot => {
-          const roomNum = `T${fl}${slot.suffix}`;
-          pushRoom(`r-b3-${fl}F-${roomNum}`, '光屋二館 A棟', `${fl}樓`, roomNum, slot.type, slot.color, slot.rent);
-        });
-      }
-
-      // 4. 華盛街
-      const huashengTemplate2to5 = [
-        { suffix: '01', color: 'yellow', rent: 11800 }, { suffix: '02', color: 'yellow', rent: 11800 },
-        { suffix: '03', color: 'blue', rent: 12000 }, { suffix: '05', color: 'blue', rent: 12000 },
-        { suffix: '06', color: 'green', rent: 12200 }, { suffix: '07', color: 'blue', rent: 12000 }
-      ];
-      for (let fl = 2; fl <= 5; fl++) {
-        huashengTemplate2to5.forEach(slot => {
-          const roomNum = `H${fl}${slot.suffix}`;
-          pushRoom(`r-b4-${fl}F-${roomNum}`, '華盛街', `${fl}樓`, roomNum, '', slot.color, slot.rent);
-        });
-      }
-      const huashengFloor6 = [
-        { num: 'H601', color: 'blue', rent: 11500 }, { num: 'H602', color: 'green', rent: 11500 },
-        { num: 'H603', color: 'green', rent: 11500 }, { num: 'H605', color: 'yellow', rent: 11500 }
-      ];
-      huashengFloor6.forEach(slot => pushRoom(`r-b4-6F-${slot.num}`, '華盛街', '6樓', slot.num, '', slot.color, slot.rent));
-
-      // 5. 水秀路
-      const shuixiuTemplate2to5 = [
-        { suffix: '01', color: 'yellow', rent: 12000 }, { suffix: '02', color: 'yellow', rent: 12000 },
-        { suffix: '03', color: 'blue', rent: 12200 }, { suffix: '05', color: 'blue', rent: 12200 },
-        { suffix: '06', color: 'green', rent: 12500 }
-      ];
-      for (let fl = 2; fl <= 5; fl++) {
-        shuixiuTemplate2to5.forEach(slot => {
-          const roomNum = `W${fl}${slot.suffix}`;
-          pushRoom(`r-b5-${fl}F-${roomNum}`, '水秀路', `${fl}樓`, roomNum, '', slot.color, slot.rent);
-        });
-      }
-
-      // 6~10. 鳳陽、青山、漢民2樓、雅族、張鈞
-      const extraBuildingsSeed = [
-        { id: 'b6', building: '鳳陽', floor: '2樓', rooms: ['F201', 'F202', 'F203'], rent: 7500 },
-        { id: 'b7', building: '青山', floor: '1樓', rooms: ['Q101', 'Q102', 'Q103'], rent: 7200 },
-        { id: 'b8', building: '漢民2樓', floor: '2樓', rooms: ['HM201', 'HM202'], rent: 7000 },
-        { id: 'b9', building: '雅族', floor: '5樓', rooms: ['YZ501', 'YZ502'], rent: 8200 },
-        { id: 'b10', building: '張鈞', floor: '3樓', rooms: ['ZJ301', 'ZJ302'], rent: 7600 }
-      ];
-      extraBuildingsSeed.forEach(grp => {
-        grp.rooms.forEach(roomNum => {
-          pushRoom(`r-${grp.id}-${roomNum}`, grp.building, grp.floor, roomNum, '', 'blue', grp.rent);
+      gw2bFloors.forEach(fg => {
+        fg.codes.forEach(code => {
+          const rec = guangwu2BRecords[code];
+          const numOnly = code.replace(/\([^)]*\)/g, '');
+          const isLarge = ['02', '06', '08', '10', '12'].some(s => numOnly.endsWith(s));
+          addRoom('光屋二館 B棟', code, fg.floor, rec ? rec.rent : fg.defRent, '', isLarge ? '大房間' : '小房間', { tenant: rec });
         });
       });
 
-      return list;
+      // 3. 光屋二館 A棟（1~5樓全部 58 間真實住戶名冊）
+      const guangwu2ARecords = {
+        'T115': { name: '王霈媜', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0903080880', address: '嘉義市文化路694巷19弄10號', idCard: 'I200530295' },
+        'T116': { name: '王鴻愷', occupation: '日四技大二(旅)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0953301101', emergencyName: '家', emergencyPhone: '0928746962', address: '新北市板橋區南雅東路16號8樓之2', idCard: 'F132360460' },
+        'T117': { name: '陳俊霖', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0919618391', address: '臺東縣臺東市新生路641巷33弄27號', idCard: 'V121774200' },
+        'T118': { name: '廖譽淩', occupation: '日四技大四(113年S405)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12000, phone: '0972616116', address: '台中市南區忠明南路580巷9號4樓之2', idCard: 'B223503777' },
+        'T121': { name: '廖子婷', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0975826872', address: '金門縣金寧鄉下埔下6之10號2樓', idCard: 'T225729005' },
+        'T123': { name: '鄭雲筠', occupation: '日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0985888369', address: '台中市西區精誠路126號3樓之5', idCard: 'B223779968' },
+        'T215': { name: '蘇芯緣', occupation: '二技二年級', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0966016981', address: '高雄市三民區本揚里12鄰澄清路741號', idCard: 'E226161881', notes: 'T527押金12000' },
+        'T216': { name: '許芳綺', occupation: '上班族/護士', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7300, deposit: 14600, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0983565505', address: '屏東市香揚巷393弄6號', idCard: 'T224269831', notes: 'T216押金13000' },
+        'T217': { name: '徐翊宸', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0905120652', address: '台北市信義虎林街120巷128號2樓', idCard: 'A131807772' },
+        'T218': { name: '陳永得', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0963517221', address: '新北市汐止區福德一路22號7樓', idCard: 'F131086545' },
+        'T220': { name: '廖晨涵', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0930277133', address: '台中市大里區成功路88巷29號', idCard: 'L225696513' },
+        'T221': { name: '張子凌', occupation: '日四技大二(旅運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0909222763', address: '台中市南屯區永春東三路95-3', idCard: 'B223856595' },
+        'T222': { name: '詹易宸', occupants: 1, waterFee: 0, garbageFee: 0, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0966505040', address: '彰化縣社頭鄉民生路416巷1號', idCard: 'N127143506' },
+        'T223': { name: '曹譯文', occupation: '日四技大二(旅)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0922347651', address: '花蓮縣新城鄉嘉新村嘉南一街68號', idCard: 'U122212922' },
+        'T225': { name: '蕭資祐', occupation: '日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0971804755', address: '桃園市八德區建國路119之6號5樓', idCard: 'L126199208' },
+        'T226': { name: '游豐翌(實習)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 9500, deposit: 19000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 9500 },
+        'T227': { name: '劉于瑄', occupation: '日四技大二(旅管)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0907725112', address: '新竹市東區東明街173巷3弄41號', idCard: 'O200725035' },
+        'T229': { name: '趙昱翔', occupation: '大二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0908328560', address: '桃園市中壢區陸光一街12號13樓', idCard: 'H126209332' },
+        'T231': { name: '陳沛潔', occupation: '日四技大三', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0971890982', address: '桃園市八德區中興街38號7樓', idCard: 'H225977173' },
+        'T315': { name: '田摩西', occupation: '日四技大四(114年T321)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0911812839', address: '新竹縣竹東鎮中豐路三段45巷14弄21號', idCard: 'J123243575', notes: '114年押金12000' },
+        'T316': { name: '林怡岑', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0905601266', address: '宜蘭縣員山鄉七賢路333號', idCard: 'G222458563' },
+        'T317': { name: '游軒瑜', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0965573266', address: '桃園市平鎮區正義路159號', idCard: 'H225911960' },
+        'T318': { name: '謝昕穎', occupation: '日四技大四(113年T321)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 11000, phone: '0908276279', address: '台中市南區文心南十路180號', idCard: 'B223741179' },
+        'T320': { name: '黃羽妍', occupation: '日四技大四(原H406)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0906365858', address: '台中市北屯區河北一街58號', idCard: 'D224746357' },
+        'T321': { name: '楊家寧', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0958570486', address: '台中市', idCard: 'L225937297' },
+        'T322': { name: '吳豐聿', occupation: '進四技大二(餐)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0903482956', address: '高雄市楠梓區興西路139號7樓', idCard: 'M127059189' },
+        'T323': { name: '黃上菁', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0958825733', address: '桃園市龜山區民安街72號', idCard: 'F230615777' },
+        'T325': { name: '林秣萱', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0905054537', address: '高雄市小港區松和路1號', idCard: 'E225893946' },
+        'T326': { name: '廖家君/陳建翰(押金是廖的)', occupation: '上班族(餐大畢業生)(原113年T331)', occupants: 2, waterFee: 200, garbageFee: 200, rent: 10000, deposit: 20000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '廖0978435118 / 陳0910443525', address: '廖:彰化縣田中鎮北路里中山街407巷8號 / 陳:台南市歸仁區民權大街137號', idCard: '廖N226379782 / 陳R124938828', notes: 'T326押金19000' },
+        'T327': { name: '易于暄', occupation: '日四技大三(原113年S206續住)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0901267804', address: '台中市西屯區安和路133號7樓之12', idCard: 'B223746496', notes: 'S206押金7500' },
+        'T329': { name: '毛宣雅', occupation: '日四技大四(113年T118)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0905070961', address: '苗栗縣頭份市忠孝一路58號', idCard: 'M223180639' },
+        'T331': { name: '江倢安/陳塏翔', occupation: '日四技大四(陳113年T427.江113年T115)', occupants: 2, waterFee: 200, garbageFee: 200, rent: 7500, deposit: 15000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '江0968285165 / 陳0908733793', address: '江:新北市新莊區中正路340巷39號14樓 / 陳:苗栗縣頭份市中興里中興路389巷50號', idCard: '江:A230306965 / 陳:H126273716' },
+        'T415': { name: '陳顗安', occupation: '日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0937737291', address: '台中市龍井區東海里遠東街121號', idCard: 'L126195719' },
+        'T416': { name: '陳冠諺', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 12400, phone: '0900613290', address: '新北市淡水區濱海路二段20號', idCard: 'W100526091' },
+        'T417': { name: '謝瑀嫣(實習)', occupation: '大二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0927909608' },
+        'T418': { name: '謝和佑', occupation: '日四技大四(114年T418)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2025-07-01', leaseEnd: '2026-06-30', bookingDeposit: 0, phone: '0966893768', address: '台中市沙鹿區賢教街186號', idCard: 'B123768838', notes: '續租' },
+        'T420(洗衣機)': { name: '張若芹', occupation: '五專三年級', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7300, deposit: 12600, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0905254055', address: '宜蘭縣三星鄉尚武村中興路2段225號', idCard: 'G222310915' },
+        'T421': { name: '許書蓉(實習)', occupation: '大二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0978166971' },
+        'T422': { name: '許丹彥', occupation: '日四技大四(113年T415)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 11000, phone: '0907690803', address: '台中市北屯區太原路3段1369號9樓之一', idCard: 'B123741579' },
+        'T423': { name: '顏嫃熹', occupation: '日四技大三(航運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0987248061', address: '桃園市龜山區幸福里幸福三街八一樓', idCard: 'L225879307' },
+        'T425': { name: '陳宜綸', occupation: '日四技大三(航運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0901126120', address: '高雄市三民區寶華里12鄰民禮路15號7樓', idCard: 'Q224622488' },
+        'T426(洗衣機)': { name: '鍾佩宜/黃巧佑/廖書語', occupation: '日四技大二(餐飲)', occupants: 3, waterFee: 300, garbageFee: 300, rent: 10500, deposit: 21000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 7500, phone: '廖0958899383 / 黃0932305570 / 鍾0906149684', address: '廖:宜蘭縣冬山鄉410號義成路三段 / 黃:苗栗縣三義鄉勝興村20份6鄰138號 / 鍾:苗栗縣苑裡鎮田心里2鄰14號', idCard: '廖G222559396 / 黃K223297950 / 鍾K223308510' },
+        'T427': { name: '劉亭萱', occupation: '日四技大三(航運)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0902102866', address: '桃園市桃園區大有路508-1號15樓', idCard: 'H225462346' },
+        'T429': { name: '吳妮芝', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0908636159', address: '台中市豐原區北陽路235號10樓之1', idCard: 'L225888191' },
+        'T431': { name: '李湘怡', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0919670771', address: '台中市大里區東湖里公園街421巷36號6樓', idCard: 'L225994532' },
+        'T515': { name: '徐詩芸', occupation: '研二(114年T221)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0974010575', address: '桃園市桃園區民有三街22號4樓之2', idCard: 'F231086065', notes: 'T221押金12000' },
+        'T516': { name: '林麗花/和平', occupants: 2, waterFee: 200, garbageFee: 200, rent: 7500, deposit: 15000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0987152732 / 0981604897', address: '印尼', idCard: 'S98315071 / S800380325' },
+        'T517(沒陽台)': { name: '阮筠蓁', occupation: '日四技大二(烘焙)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0966050681', address: '台中市神岡區庄前里1鄰12巷30號', idCard: 'L225921628' },
+        'T518(洗衣機)': { name: '傅子渝', occupation: '五專四年級', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0900234302', address: '台北市松山區南京東路5段59巷28弄15號3樓', idCard: 'A230631230' },
+        'T520': { name: '賴士恒', occupation: '日四技大三(113年T520)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 13000, phone: '0905852848', address: '台中市北區忠太東路56號10樓之七', idCard: 'B123630053', notes: '原表到期日註記114.6.30' },
+        'T521': { name: '古秀蓮', occupation: '國際四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0979151751', address: '印尼', idCard: 'S900151751' },
+        'T522': { name: '蔡世豪', occupation: '日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0982285053', address: '台中市烏日區三榮路一段401號14樓之1', idCard: 'B123811361' },
+        'T523(沒陽台)': { name: '吳瀅花', occupation: '日四技大四(114年T523)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 0, phone: '0916864030', address: '外籍', idCard: 'S0900315900', notes: '114年押金12000' },
+        'T525(沒陽台)': { name: '廖子翔', occupation: '日四技大二(餐飲)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0963310177', address: '嘉義市新港鄉板頭村灣子內45號', idCard: 'Q124640082' },
+        'T526': { name: '曾靖雅/柯怡君/林美岑', occupation: '日四技大四', occupants: 3, waterFee: 300, garbageFee: 300, rent: 10000, deposit: 20000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0972750381 / 0963006185 / 0916723023', address: '(柯)嘉義縣鹿草鄉 / (曾)嘉義縣民雄鄉 / (林)台中市太平區', idCard: 'Q224369815 / I200524340 / L225754083' },
+        'T527': { name: '王英喜', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0916790564', address: '印尼', idCard: 'S800379322' },
+        'T529': { name: '李湞寧', occupation: '日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0975728066', address: '新竹市嘉濱路7-2號', idCard: 'O200665025' },
+        'T531': { name: '洪上淳', occupation: '進四技大四(113年H303)', occupants: 1, waterFee: 100, garbageFee: 100, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0975823071', address: '南投縣草屯鎮民權西路71號', idCard: 'M223215397' }
+      };
+
+      const gw2aFloors = [
+        { floor: '1樓', codes: ['T115', 'T116', 'T117', 'T118', 'T121', 'T123'], defRent: 6500 },
+        { floor: '2樓', codes: ['T215', 'T216', 'T217', 'T218', 'T220', 'T221', 'T222', 'T223', 'T225', 'T226', 'T227', 'T229', 'T231'], defRent: 6000 },
+        { floor: '3樓', codes: ['T315', 'T316', 'T317', 'T318', 'T320', 'T321', 'T322', 'T323', 'T325', 'T326', 'T327', 'T329', 'T331'], defRent: 6000 },
+        { floor: '4樓', codes: ['T415', 'T416', 'T417', 'T418', 'T420(洗衣機)', 'T421', 'T422', 'T423', 'T425', 'T426(洗衣機)', 'T427', 'T429', 'T431'], defRent: 6000 },
+        { floor: '5樓', codes: ['T515', 'T516', 'T517(沒陽台)', 'T518(洗衣機)', 'T520', 'T521', 'T522', 'T523(沒陽台)', 'T525(沒陽台)', 'T526', 'T527', 'T529', 'T531'], defRent: 6000 }
+      ];
+      gw2aFloors.forEach(fg => {
+        fg.codes.forEach(code => {
+          const rec = guangwu2ARecords[code];
+          const numOnly = code.replace(/\([^)]*\)/g, '');
+          const isTriple = numOnly.endsWith('26');
+          const isLarge = ['16', '18', '20', '22', '29', '31'].some(s => numOnly.endsWith(s));
+          const rType = isTriple ? '三人房' : (isLarge ? '大房間' : '小房間');
+          addRoom('光屋二館 A棟', code, fg.floor, rec ? rec.rent : fg.defRent, '', rType, { tenant: rec });
+        });
+      });
+
+      // 4. 華盛街（115.7.1 - 116.6.30 真實住戶名冊：2~6樓共 14 間）
+      const huashengRecords = {
+        'H201': { name: '蔡慈芸', occupation: '航空暨運輸服務管理/日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0906922184', deposit: 12000, rent: 6000, address: '台南市金華路二段33巷17號', idCard: 'D223314638' },
+        'H205': { name: '張芷熏', occupation: '航空暨運輸服務管理/日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0968560230', deposit: 13000, rent: 6500, address: '台南市安南區邵安路四段278巷六弄18-6F', idCard: 'D223328990' },
+        'H207': { name: '洪子涵', occupation: '餐飲管理/進四技大三', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0958390495', deposit: 12600, rent: 6300, address: '桃園市八德區大明里華安街45巷9號', idCard: 'H225978447' },
+        'H301': { name: '張伃均', occupation: '航空暨運輸服務管理/日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0909879550', deposit: 12000, rent: 6000, address: '宜蘭縣頭城鎮民鋒路26號', idCard: 'G222484170' },
+        'H302': { name: '劉彥云', occupation: '航空暨運輸服務管理/日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0909233714', deposit: 11000, rent: 5500, address: '台南市仁德區義林玉街5號', idCard: 'R225139367' },
+        'H303': { name: '侯昱豪', occupation: '旅館管理/日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0915076588', deposit: 13000, rent: 6500, address: '彰化縣福興鄉秀厝村洪堀巷26-6號', idCard: 'N126912230' },
+        'H305': { name: '中鼎', occupants: 1, waterFee: 0, garbageFee: 0, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', deposit: 0, rent: 6000 },
+        'H307': { name: '侯侑臻', occupation: '航空暨運輸服務管理/日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0988313120', deposit: 12600, rent: 6300, address: '台南市安南區長溪路三段405巷40弄173號', idCard: 'D223299770' },
+        'H405': { name: '袁晟瀚', occupation: '烘焙管理/日四技大二', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0976076322', emergencyPhone: '0926313335', deposit: 13000, rent: 6500, address: '桃園市平鎮區龍德路55巷14號', idCard: 'H126230462' },
+        'H407': { name: '歐書旻', occupation: '餐飲管理/進四技大四', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0963584686', deposit: 12600, rent: 6300, address: '台南市永康區永安一街81巷3號', idCard: 'S225298933' },
+        'H501': { name: '張芷菱', occupation: '航空暨運輸服務管理/日四技大三', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0900757509', deposit: 12000, rent: 6000, address: '台中市大里區國寶街1號5F', idCard: 'L225986638' },
+        'H505': { name: '黃郁雯(博士)', occupation: '觀光所博士/博三', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0931870104', deposit: 11600, rent: 5800, address: '高雄市左營區明華一路283號5樓之1', idCard: 'S224772823' },
+        'H507': { name: '洪洛漢', occupation: '旅館管理/日四技大四', occupants: 1, waterFee: 100, garbageFee: 100, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0975256623', deposit: 12600, rent: 6300, address: '台南市北區公園南路370巷78號13樓', idCard: 'T126026216' },
+        'H605': { name: '沈芯妤/林郁潔', occupation: '休閒暨遊憩管理/日四技大二', occupants: 2, waterFee: 200, garbageFee: 200, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '(林)0921282700  (沈)0901297147', emergencyPhone: '0982282700 / 0956029723', deposit: 15400, rent: 7700, address: '(林)台中市沙鹿區光明東街156號 / (沈)高雄市三民區克武路122之2號', idCard: '(林)A231551428 / (沈)E225868149' }
+      };
+      [
+        { code: 'H201', floor: '2樓' }, { code: 'H205', floor: '2樓' }, { code: 'H207', floor: '2樓' },
+        { code: 'H301', floor: '3樓' }, { code: 'H302', floor: '3樓' }, { code: 'H303', floor: '3樓' }, { code: 'H305', floor: '3樓' }, { code: 'H307', floor: '3樓' },
+        { code: 'H405', floor: '4樓' }, { code: 'H407', floor: '4樓' },
+        { code: 'H501', floor: '5樓' }, { code: 'H505', floor: '5樓' }, { code: 'H507', floor: '5樓' },
+        { code: 'H605', floor: '6樓' }
+      ].forEach(r => {
+        const rec = huashengRecords[r.code];
+        addRoom('華盛街', r.code, r.floor, rec ? rec.rent : 6000, '', '', { tenant: rec });
+      });
+
+      // 5. 水秀路（2~5樓 W201~W506 共 20 間）
+      [2, 3, 4, 5].forEach(fl => {
+        [{ suf: '01', rent: 6000 }, { suf: '02', rent: 6200 }, { suf: '03', rent: 6000 }, { suf: '05', rent: 6500 }, { suf: '06', rent: 6000 }].forEach(s => {
+          addRoom('水秀路', `W${fl}${s.suf}`, `${fl}樓`, s.rent);
+        });
+      });
+
+      // 6. 鳳陽（店面、1A、2A~5C 真實住戶名冊）
+      const fengyangRecords = {
+        '1A': { name: '李國全', occupation: '中鋼公司', occupants: 1, waterFee: 200, rent: 7000, deposit: 13000, electricityRate: 5, leaseStart: '2022-04-11', leaseEnd: '2027-01-10', licensePlate: 'MBB-1853' },
+        '2A': { name: '劉子寧', occupation: '大四', occupants: 2, waterFee: 400, rent: 10000, deposit: 20000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 20000, phone: '0974188854', address: '新竹市北區光華里7鄰光華南街76號3樓', idCard: 'A230846213', notes: '與2B合租2人' },
+        '2B': { name: '巴怡靜', occupation: '大四', occupants: 1, waterFee: 0, rent: 0, deposit: 0, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', phone: '0965811993', address: '高雄市大樹區九曲里45鄰九大路517巷35號', idCard: 'S225577653', notes: '與2A合租(租金水費計於2A)' },
+        '2C': { name: '黃陳秀鳳', occupation: '上班族', occupants: 2, waterFee: 300, rent: 7000, deposit: 14000, electricityRate: 5, leaseStart: '2024-07-05', leaseEnd: '2025-07-04', phone: '0922333295', address: '高雄市小港區桂林里桂忠街3號2樓', idCard: 'E220324964' },
+        '2D': { name: '薛泓岳', occupation: '林園先進', occupants: 1, waterFee: 200, rent: 5700, deposit: 11000, electricityRate: 5, leaseStart: '2022-10-01', leaseEnd: '2025-09-30', phone: '0916658362', licensePlate: 'L8R-993' },
+        '2E': { name: '翁宇萱', occupation: '大二', occupants: 1, waterFee: 200, rent: 6000, deposit: 12000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0968813626', address: '桃園市中壢區福德里15鄰光華街17號', idCard: 'H226022542' },
+        '2F': { name: '翁天佑', occupation: '大二', occupants: 1, waterFee: 200, rent: 5500, deposit: 11000, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 7000, phone: '0958639115', address: '桃園市中壢區金鋒五街53號7樓', idCard: 'H125965519' },
+        '3A': { name: '中鼎工程', occupation: '中鼎工程', occupants: 1, waterFee: 0, rent: 0, deposit: 0, electricityRate: 5.5 },
+        '3B(小間)': { name: '中鼎工程', occupation: '中鼎工程', occupants: 1, waterFee: 0, rent: 0, deposit: 0, electricityRate: 5.5 },
+        '3C': { name: '李風輝', occupation: '遠龍公司', occupants: 1, waterFee: 0, rent: 9695, deposit: 21800, electricityRate: 5, leaseStart: '2023-02-05', leaseEnd: '2026-02-04', licensePlate: 'HEQ-156' },
+        '3D': { name: '謝明諭', occupation: '中鼎工程', occupants: 1, waterFee: 100, rent: 5500, deposit: 11000, electricityRate: 5.5, leaseStart: '2024-01-05', leaseEnd: '2026-01-04', phone: '0925751610', address: '屏東縣屏東市崇陽里4鄰崇陽街119巷22號五樓之3', idCard: 'N123648500' },
+        '3E': { name: '中鼎工程', occupation: '中鼎工程', occupants: 1, waterFee: 100, rent: 5500, deposit: 11000, electricityRate: 5.5, leaseStart: '2023-06-01', leaseEnd: '2025-05-31', phone: '0982165617' },
+        '3F': { name: '伊陞廷', occupation: '中鋁公司', occupants: 1, waterFee: 0, rent: 5100, deposit: 10200, electricityRate: 5, leaseStart: '2022-12-01', leaseEnd: '2026-06-30', phone: '0921587973', licensePlate: '801-PMB', idCard: 'T123454843', notes: '會續約' },
+        '4A': { name: '柳沅茗', occupation: '大四', occupants: 1, waterFee: 0, rent: 0, deposit: 0, electricityRate: 5 },
+        '4C': { name: '中鼎工程', occupation: '中鼎工程', occupants: 1, waterFee: 100, rent: 6800, deposit: 13600, electricityRate: 5.5, leaseStart: '2024-01-05', leaseEnd: '2026-01-04' },
+        '4D': { name: '林思如', occupation: '大二', occupants: 1, waterFee: 0, rent: 0, deposit: 0, electricityRate: 5 },
+        '4E': { name: '陳瑾弘', occupation: '中鼎工程', occupants: 1, waterFee: 100, rent: 5500, deposit: 11000, electricityRate: 5, leaseStart: '2024-01-05', leaseEnd: '2025-01-04', address: '屏東市民貴一街35號', idCard: 'T124029424' },
+        '4F': { name: '林士辰', occupation: '大四', occupants: 1, waterFee: 200, rent: 5800, deposit: 11600, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30', bookingDeposit: 5000, phone: '0901002009', address: '宜蘭縣宜蘭市梅洲一路25-2號', idCard: 'G122563129' },
+        '5A': { name: '林呈育', occupation: '中鼎工程', occupants: 1, waterFee: 100, rent: 5700, deposit: 11400, electricityRate: 5, leaseStart: '2023-06-01', leaseEnd: '2024-05-31', phone: '0973881592' },
+        '5B': { name: '曹榮津', occupation: '台灣鉅邁', occupants: 1, waterFee: 200, rent: 6500, deposit: 13000, electricityRate: 5, leaseStart: '2023-05-01', leaseEnd: '2024-04-30', phone: '0929822108', licensePlate: '沒機車', idCard: 'E125288998' },
+        '5C': { name: '陳育榆', occupation: '中鼎工程', occupants: 1, waterFee: 100, rent: 7000, deposit: 14000, electricityRate: 5.5, phone: '0912006984' }
+      };
+      [
+        { code: '店面', floor: '1樓', rent: 0 }, { code: '1A', floor: '1樓', rent: 7000 },
+        { code: '2A', floor: '2樓', rent: 10000 }, { code: '2B', floor: '2樓', rent: 0 }, { code: '2C', floor: '2樓', rent: 7000 },
+        { code: '2D', floor: '2樓', rent: 5700 }, { code: '2E', floor: '2樓', rent: 6000 }, { code: '2F', floor: '2樓', rent: 5500 },
+        { code: '3A', floor: '3樓', rent: 0 }, { code: '3B(小間)', floor: '3樓', rent: 0 }, { code: '3C', floor: '3樓', rent: 9695 },
+        { code: '3D', floor: '3樓', rent: 5500 }, { code: '3E', floor: '3樓', rent: 5500 }, { code: '3F', floor: '3樓', rent: 5100 },
+        { code: '4A', floor: '4樓', rent: 0 }, { code: '4C', floor: '4樓', rent: 6800 }, { code: '4D', floor: '4樓', rent: 0 },
+        { code: '4E', floor: '4樓', rent: 5500 }, { code: '4F', floor: '4樓', rent: 5800 },
+        { code: '5A', floor: '5樓', rent: 5700 }, { code: '5B', floor: '5樓', rent: 6500 }, { code: '5C', floor: '5樓', rent: 7000 }
+      ].forEach(r => {
+        const rec = fengyangRecords[r.code];
+        addRoom('鳳陽', r.code, r.floor, rec ? rec.rent : r.rent, '', '', { tenant: rec ? { ...rec, garbageFee: 0, maintenanceFee: 0 } : null });
+      });
+
+      // 7. 青山（1~5樓真實住戶名冊：41-1~508 共 26 間）
+      const qingshanRecords = {
+        '41-1': { doorLock: '', name: '中鼎', occupation: '中鼎', occupants: 1, rent: 0, publicElec: 0, waterFee: 0 },
+        '43-1': { doorLock: '', name: '林珮婷、黃建倫', occupants: 2, rent: 9500, publicElec: 0, waterFee: 200, phone: '915150018', emergencyPhone: '938531350', licensePlate: 'BTG-0018', address: '高雄是小港區建成街76巷8號', idCard: 'T124711534' },
+        '201': { doorLock: '981920', name: '趙政賢', occupants: 1, rent: 6000, publicElec: 200, waterFee: 100, phone: '0986861590', licensePlate: '6995-MMY', address: '高雄市六龜鄉義寶村20巷4號', idCard: 'S123408779' },
+        '202': { doorLock: '921301', name: '潘志嘉', occupation: '中鼎', occupants: 1, rent: 5500, publicElec: 0, waterFee: 100, phone: '0933318876', licensePlate: 'NXA-7291' },
+        '203': { doorLock: '925204', name: '廖敏華', occupants: 2, rent: 6700, publicElec: 300, waterFee: 200, phone: '0978266113', licensePlate: 'MTJ0065 / MJH1179', address: '高雄市小港區秀峰路一巷39號', idCard: 'T222855231' },
+        '205': { doorLock: '941251', name: '高弘人', occupants: 1, rent: 6000, publicElec: 300, waterFee: 100, phone: '0913439959', address: '高雄市苓雅區建民路182巷9號3樓', idCard: 'E123465219' },
+        '207': { doorLock: '991742', name: '歐建國', occupation: '中鼎', occupants: 1, rent: 6000, publicElec: 0, waterFee: 100 },
+        '208': { doorLock: '901653', name: '李開泰', occupation: '中鼎', occupants: 1, rent: 6000, publicElec: 0, waterFee: 100, phone: '0932879569', licensePlate: 'MBS-7860' },
+        '301': { doorLock: '', name: '邱韻', occupation: '中鼎', occupants: 1, rent: 6000, publicElec: 0, waterFee: 100 },
+        '303': { doorLock: '334567', name: '薛乃通', occupants: 1, rent: 6000, publicElec: 300, waterFee: 0, phone: '0913135396', emergencyPhone: '981225633', licensePlate: '690-MRF', address: '高雄市苓雅區憲政路46巷2弄3之4號5樓', idCard: 'E123741885' },
+        '305': { doorLock: '', name: '陳正忠', occupants: 1, rent: 5500, publicElec: 300, waterFee: 0, phone: '0937169331', licensePlate: 'AU6-253', address: '花蓮縣玉里鎮大禹里11鄰60', idCard: 'U120970001' },
+        '306': { doorLock: '', name: '薛勝中', occupants: 1, rent: 3500, publicElec: 300, waterFee: 0, phone: '0955549193', licensePlate: 'MTK5280', idCard: '沒' },
+        '307': { doorLock: '', name: '林崇德', occupants: 1, rent: 5500, publicElec: 300, waterFee: 100, phone: '0988345771', licensePlate: 'YDQ-972', address: '新北市板橋區裕民街82號4樓', idCard: 'C120456896' },
+        '308': { doorLock: '550528', name: '洪素月', occupants: 1, rent: 6000, publicElec: 300, waterFee: 0, phone: '0975299596', licensePlate: '117-EDW', address: '高雄市小港區平心街75號', idCard: 'S220366669' },
+        '401': { doorLock: '521879', name: '陳紘騰', occupants: 1, rent: 6000, publicElec: 300, waterFee: 100, phone: '0978667735', address: '雲林縣斗六市文化路182號', idCard: 'P124132173' },
+        '402': { doorLock: '', name: '蘇高本', occupants: 1, rent: 5000, publicElec: 0, waterFee: 0, phone: '0963131302', emergencyPhone: '父)0915639899 / 母)0927125881', licensePlate: '152-PJK', address: '高市前鎮區二聖二巷24之3號', idCard: 'E121697473' },
+        '403': { doorLock: '', name: '葉嘉洵', occupants: 1, rent: 6000, publicElec: 300, waterFee: 0, phone: '0908072801', emergencyPhone: '父0935519321', licensePlate: 'NAN-3107', address: '新北市淡水區蕃薯里1鄰水碓50號', idCard: 'F130969401' },
+        '405': { doorLock: '950530', name: '中鼎', occupation: '中鼎', occupants: 1, rent: 0, publicElec: 0, waterFee: 0 },
+        '407': { doorLock: '917162', name: '費松駿', occupation: '中鼎', occupants: 1, rent: 5800, publicElec: 0, waterFee: 100, phone: '093833591', licensePlate: 'NVV-3556', idCard: 'A127358588' },
+        '408': { doorLock: '', name: '蔡銘山', occupants: 1, rent: 5500, publicElec: 300, waterFee: 0, phone: '0929686546', emergencyPhone: '哥0910730662', licensePlate: '089-HGJ', address: '高雄小港青山街45巷28號', idCard: 'Q120834097' },
+        '501': { doorLock: '743829', name: '畢永盛', occupants: 1, rent: 6000, publicElec: 200, waterFee: 0, phone: '0922919792', licensePlate: 'XTL467, PWY082', address: '高徐市小港區飛機路260號', idCard: 'S122205087' },
+        '503': { doorLock: '914692', name: '蔡茗丞', occupation: '中鼎', occupants: 1, rent: 6500, publicElec: 0, waterFee: 100, phone: '0989831275' },
+        '505': { doorLock: '937217', name: '鄧進明', occupation: '中鼎', occupants: 1, rent: 5800, publicElec: 0, waterFee: 100, phone: '0920207188', licensePlate: '319-HTQ' },
+        '508': { doorLock: '', name: '翁嘉嶸', occupation: '中鼎', occupants: 1, rent: 5800, publicElec: 0, waterFee: 100, phone: '0987801637', licensePlate: 'PGM-7018' }
+      };
+      [
+        { code: '41-1', floor: '1樓', rent: 6000 }, { code: '43-1', floor: '1樓', rent: 9500 }, { code: '43-2', floor: '1樓', rent: 8500 }, { code: '101', floor: '1樓', rent: 8000 },
+        { code: '201', floor: '2樓', rent: 6000 }, { code: '202', floor: '2樓', rent: 5500 }, { code: '203', floor: '2樓', rent: 6700 }, { code: '205', floor: '2樓', rent: 6000 }, { code: '207', floor: '2樓', rent: 6000 }, { code: '208', floor: '2樓', rent: 6000 },
+        { code: '301', floor: '3樓', rent: 6000 }, { code: '303', floor: '3樓', rent: 6000 }, { code: '305', floor: '3樓', rent: 5500 }, { code: '306', floor: '3樓', rent: 3500 }, { code: '307', floor: '3樓', rent: 5500 }, { code: '308', floor: '3樓', rent: 6000 },
+        { code: '401', floor: '4樓', rent: 6000 }, { code: '402', floor: '4樓', rent: 5000 }, { code: '403', floor: '4樓', rent: 6000 }, { code: '405', floor: '4樓', rent: 5800 }, { code: '407', floor: '4樓', rent: 5800 }, { code: '408', floor: '4樓', rent: 5500 },
+        { code: '501', floor: '5樓', rent: 6000 }, { code: '503', floor: '5樓', rent: 6500 }, { code: '505', floor: '5樓', rent: 5800 }, { code: '508', floor: '5樓', rent: 5800 }
+      ].forEach(r => {
+        const rec = qingshanRecords[r.code];
+        addRoom('青山', r.code, r.floor, rec ? rec.rent : r.rent, '', '', {
+          doorLock: rec ? (rec.doorLock || '') : '',
+          tenant: rec ? { ...rec, garbageFee: 0, maintenanceFee: 0 } : null
+        });
+      });
+
+      // 8. 漢民2樓（A01~A22 共 20 間真實住戶名冊）
+      const hanminRecords = {
+        'A01': { doorLock: '160505', name: '中鼎', occupation: '中鼎', occupants: 1, waterFee: 100, rent: 6300, deposit: 12600 },
+        'A02': { doorLock: '', colorTag: 'green', name: '張冰亞', occupation: '中鼎', occupants: 1, phone: '0985736953', waterFee: 100, rent: 6000, deposit: 12000, licensePlate: 'MZD-757' },
+        'A03': { doorLock: '991401', colorTag: 'green', name: '李明修', occupation: '中鼎', occupants: 1, phone: '0919105046', waterFee: 100, rent: 5500, deposit: 11000 },
+        'A05': { doorLock: '947720', colorTag: 'green', name: '張為治', occupation: '中鼎', occupants: 1, phone: '0988811735', waterFee: 100, rent: 5500, deposit: 11000, licensePlate: 'NHP-0979' },
+        'A06': { doorLock: '972281', colorTag: 'green', name: '廖威岳', occupation: '中鼎', occupants: 1, phone: '0958731173', waterFee: 0, rent: 0, deposit: 0 },
+        'A07': { doorLock: '992902', colorTag: 'green', name: '李誌麒', occupants: 1, phone: '0903-597781', idCard: 'M121587781', waterFee: 100, rent: 5900, deposit: 11800, licensePlate: '195-PSR' },
+        'A08': { doorLock: '', colorTag: 'green', name: '張益源', occupation: '中鼎', occupants: 1, phone: '0986665118', waterFee: 100, rent: 5800, deposit: 11600 },
+        'A09': { doorLock: '941825', colorTag: 'green', name: '歐書銘', occupation: '中鼎', occupants: 1, phone: '0956890147', waterFee: 0, rent: 0, deposit: 0 },
+        'A10': { doorLock: '920812', colorTag: 'green', name: '李神勇', occupants: 1, phone: '0974283090', idCard: 'F230497822', waterFee: 100, rent: 6000, deposit: 12000 },
+        'A11': { doorLock: '', colorTag: 'green', name: '林培真', occupants: 1, phone: '0905370553', idCard: 'T225849413', address: '屏東縣潮州鎮振昇路167巷1號', waterFee: 100, rent: 5800, deposit: 11600 },
+        'A12': { doorLock: '932714', colorTag: 'green', name: '莫淑惠', occupants: 1, phone: '0911369632', idCard: 'E220931601', address: '高雄市右昌街24號', emergencyPhone: '07-3645132', waterFee: 100, rent: 5000, deposit: 10000, licensePlate: 'MTH-8152' },
+        'A13': { doorLock: '992401', colorTag: 'green', name: '王裕豐', occupants: 1, phone: '0926-346016', idCard: 'R120241600', address: '台南市鹽水區竹埔里竹子腳72-3號', waterFee: 100, rent: 6500, deposit: 13000, licensePlate: 'NZH-480' },
+        'A15': { doorLock: '', colorTag: 'green', name: '楊雛鳳', occupants: 1, phone: '0912968349', idCard: 'F224307157', address: '台北市新店區中央七街67號1樓', emergencyName: '徐泰清', emergencyPhone: '0921903582', waterFee: 100, rent: 5300, deposit: 10600 },
+        'A16': { doorLock: '956468', colorTag: 'green', name: '李明堂', occupation: '中鼎', occupants: 1, waterFee: 100, rent: 6000, deposit: 12000 },
+        'A17': { doorLock: '937562', colorTag: 'green', name: '洪雪寬', occupants: 1, phone: '0976692300', idCard: 'S220360783', address: '高雄市小港區華盛街94之5號', waterFee: 100, rent: 5800, deposit: 11600, licensePlate: 'NAB-0731' },
+        'A18': { doorLock: '971493', colorTag: 'green', name: '程衛權', occupation: '中鼎', occupants: 1, phone: '0958985475', waterFee: 100, rent: 5300, deposit: 10600, licensePlate: '腳踏車' },
+        'A19': { doorLock: '916684', colorTag: 'green', name: '高又明', occupation: '中鼎', occupants: 1, phone: '0937635599', idCard: 'S122659414', waterFee: 100, rent: 6500, deposit: 13000 },
+        'A20': { doorLock: '984213', colorTag: 'green', name: '周宜妤', occupants: 1, phone: '0901393646', idCard: 'E224888281', address: '高雄市小港區康莊路7號16樓', waterFee: 100, rent: 5000, deposit: 10000 },
+        'A21': { name: '林福德', doorLock: '983162', colorTag: 'green', occupation: '中鼎', occupants: 1, phone: '0920416990', waterFee: 100, rent: 6000, deposit: 12000 },
+        'A22': { name: '敏霖', doorLock: '957128', colorTag: 'green', occupation: '中鼎', occupants: 1, waterFee: 100, rent: 6000, deposit: 12000 }
+      };
+      for (let i = 1; i <= 22; i++) {
+        if (i === 4 || i === 14) continue;
+        const code = `A${String(i).padStart(2, '0')}`;
+        const rec = hanminRecords[code];
+        addRoom('漢民2樓', code, '2樓', rec ? rec.rent : 5600, rec ? (rec.colorTag || '') : '', '', {
+          doorLock: rec ? (rec.doorLock || '') : '',
+          tenant: rec ? { ...rec, garbageFee: 0, maintenanceFee: 0 } : null
+        });
+      }
+
+      // 9. 雅族（2~6樓 2-1~6-2 共 26 間真實住戶名冊）
+      const yazuRecords = {
+        '2-1': { name: '中鼎-', occupants: 1, waterFee: 100, leaseStart: '2026-09-01', leaseEnd: '2027-08-31', deposit: 13000, rent: 6500 },
+        '2-2': { name: '黃禹評', occupants: 2, waterFee: 200, leaseStart: '2023-12-01', leaseEnd: '2027-01-31', phone: '0975722693', emergencyPhone: '0981109718', deposit: 15000, rent: 7500, licensePlate: 'NJD-5855 / NHN-1730', address: '高雄市苓雅區廣東二街74巷22號', idCard: 'E121558499' },
+        '2-3': { name: '曾雅真', occupants: 1, waterFee: 100, leaseStart: '2025-10-01', leaseEnd: '2026-09-30', phone: '0935091069', deposit: 15000, rent: 7500, address: '新北市永和區仁愛路352巷92弄12號', idCard: 'N225395755' },
+        '2-5': { name: '洪丁輝', occupants: 1, waterFee: 100, leaseStart: '2022-11-19', leaseEnd: '2026-12-18', phone: '0968810587', deposit: 11000, rent: 6000, licensePlate: '552-EUB', address: '台中市西屯區西安街142巷6之4', idCard: 'N122507804' },
+        '2-6': { name: '洪福讚', occupants: 1, waterFee: 100, leaseStart: '2024-06-15', leaseEnd: '2027-06-14', phone: '0968517225', deposit: 13000, rent: 7000, licensePlate: 'NJH-1202', address: '高雄市小港區平和二路43巷8號', idCard: 'S120368116' },
+        '2-7': { name: '中鼎-賴煜勳', occupants: 1, waterFee: 100, leaseStart: '2024-11-01', leaseEnd: '2027-10-31', deposit: 12000, rent: 6000 },
+        '3-1': { name: '中鼎-', occupants: 1, waterFee: 100, leaseStart: '2026-03-01', leaseEnd: '2027-01-31', deposit: 0, rent: 5500 },
+        '3-2': { name: '陽亞倫', occupants: 1, waterFee: 100, leaseStart: '2026-08-09', leaseEnd: '2027-02-08', phone: '0908850322', emergencyPhone: '0937082646 / 0973105932', deposit: 14000, rent: 7500, licensePlate: 'MJN-2760', address: '高雄市小港區福利路120號3樓', idCard: 'E122722420' },
+        '3-3': { name: '汪廷宇', occupants: 1, waterFee: 100, leaseStart: '2023-08-01', leaseEnd: '2027-07-31', phone: '0985072725', deposit: 15000, rent: 7500, licensePlate: 'MSS-1802', address: '高雄市鳳山區瑞興路249巷10號', idCard: 'S123284457' },
+        '3-5': { name: '張如蕙', occupants: 1, waterFee: 100, leaseStart: '2021-09-25', leaseEnd: '2027-04-25', phone: '0963811116', emergencyPhone: '0918815337', deposit: 10600, rent: 5300, licensePlate: 'MNY-8175', address: '高雄市同盟一路283號', idCard: 'E220840052' },
+        '3-6': { name: '中鼎(林小姐)', occupants: 1, waterFee: 100, leaseStart: '2025-09-01', leaseEnd: '2027-08-31', deposit: 12600, rent: 6300 },
+        '3-7': { name: '中鼎(林小姐)', occupants: 1, waterFee: 100, leaseStart: '2025-09-01', leaseEnd: '2027-08-31', deposit: 12600, rent: 6300 },
+        '4-1': { name: '林建均', occupants: 1, waterFee: 100, leaseStart: '2017-05-15', leaseEnd: '2027-03-14', phone: '0938451775', deposit: 12000, rent: 6000, licensePlate: 'J2M-171/腳踏車', address: '屏東縣屏東市勝利里太原一路117巷14號', idCard: 'T123619648' },
+        '4-2': { name: '向原永', occupants: 1, waterFee: 100, leaseStart: '2022-08-01', leaseEnd: '2027-02-28', phone: '0972706838', emergencyPhone: '0970459031', deposit: 15000, rent: 7500, licensePlate: '660-CXF', address: '屏東縣林邊鄉竹林村中興路55號', idCard: 'T122869813' },
+        '4-3': { name: '吳秀萍', occupants: 1, waterFee: 100, leaseStart: '2016-04-10', leaseEnd: '2018-04-09', phone: '0925899588', deposit: 15000, rent: 7500, licensePlate: '568-CZG', address: '高雄市鳳山區臨海街12號', idCard: 'E220353465' },
+        '4-5': { name: '李榮宗', occupants: 1, waterFee: 100, leaseStart: '2016-11-01', leaseEnd: '2027-11-30', phone: '0936598918', deposit: 11000, rent: 6000, licensePlate: 'PHW-335 / 3480-V6', address: '高雄市小港區中安路452號四樓', idCard: 'S120259827' },
+        '4-7': { name: '官傳益', occupants: 1, waterFee: 100, leaseStart: '2022-06-08', leaseEnd: '2027-03-07', phone: '0966465926', deposit: 12000, rent: 6000, licensePlate: '567-PNL', address: '屏東市棒球路160巷26之5號', idCard: 'S123298371' },
+        '5-1': { name: '陳佳佩/高必修', occupants: 2, waterFee: 200, leaseStart: '2023-12-15', leaseEnd: '2027-02-28', phone: '0906411618 / 0966825748', deposit: 13000, rent: 6500, licensePlate: 'MZQ-9558 / NJU-375', address: '屏東縣潮州鎮富春里田新路81巷218號', idCard: 'S222627941' },
+        '5-2': { name: '吳姿諭', occupants: 1, waterFee: 100, leaseStart: '2023-09-01', leaseEnd: '2027-08-31', phone: '0982221751', deposit: 14000, rent: 7000, licensePlate: 'NHU-7519', address: '高雄市大寮區內坑路75-28號', idCard: 'E223725785' },
+        '5-3': { name: '顏佐彬', occupants: 1, waterFee: 100, leaseStart: '2022-06-01', leaseEnd: '2027-05-31', phone: '0961128101', deposit: 15000, rent: 8000, licensePlate: '278-HCJ', address: '高雄市前鎮區南寧街165號', idCard: 'T120327143' },
+        '5-5': { name: '中鼎', occupants: 1, waterFee: 100, leaseStart: '2026-02-01', leaseEnd: '2027-01-31', deposit: 12000, rent: 6000 },
+        '5-6': { name: '劉致廷', occupants: 1, waterFee: 100, leaseStart: '2023-04-01', leaseEnd: '2027-02-28', phone: '0978762773', deposit: 12000, rent: 6000, licensePlate: 'MZS-9835', address: '高雄市林園區王公一路74號', idCard: 'S125283663' },
+        '5-7': { name: '林錦標', occupants: 1, waterFee: 100, leaseStart: '2022-05-05', leaseEnd: '2027-08-04', phone: '0982455988', deposit: 12000, rent: 6500, licensePlate: 'NCN-1030', address: '台南市安南區長和路四段411號', idCard: 'S120384058' },
+        '6-1': { name: '中鼎-', occupants: 1, waterFee: 100, deposit: 18000, rent: 9000 },
+        '6-2': { name: '中鼎-', occupants: 1, waterFee: 100, deposit: 18000, rent: 9000 }
+      };
+      [
+        { code: '2-1', floor: '2樓', rent: 6500 }, { code: '2-2', floor: '2樓', rent: 7500 }, { code: '2-3', floor: '2樓', rent: 7500 }, { code: '2-5', floor: '2樓', rent: 6000 }, { code: '2-6', floor: '2樓', rent: 7000 }, { code: '2-7', floor: '2樓', rent: 6000 },
+        { code: '3-1', floor: '3樓', rent: 5500 }, { code: '3-2', floor: '3樓', rent: 7500 }, { code: '3-3', floor: '3樓', rent: 7500 }, { code: '3-5', floor: '3樓', rent: 5300 }, { code: '3-6', floor: '3樓', rent: 6300 }, { code: '3-7', floor: '3樓', rent: 6300 },
+        { code: '4-1', floor: '4樓', rent: 6000 }, { code: '4-2', floor: '4樓', rent: 7500 }, { code: '4-3', floor: '4樓', rent: 7500 }, { code: '4-5', floor: '4樓', rent: 6000 }, { code: '4-6', floor: '4樓', rent: 6500 }, { code: '4-7', floor: '4樓', rent: 6000 },
+        { code: '5-1', floor: '5樓', rent: 6500 }, { code: '5-2', floor: '5樓', rent: 7000 }, { code: '5-3', floor: '5樓', rent: 8000 }, { code: '5-5', floor: '5樓', rent: 6000 }, { code: '5-6', floor: '5樓', rent: 6000 }, { code: '5-7', floor: '5樓', rent: 6500 },
+        { code: '6-1', floor: '6樓', rent: 9000 }, { code: '6-2', floor: '6樓', rent: 9000 }
+      ].forEach(r => {
+        const rec = yazuRecords[r.code];
+        addRoom('雅族', r.code, r.floor, rec ? rec.rent : r.rent, '', '', { tenant: rec ? { ...rec, garbageFee: 0, maintenanceFee: 0 } : null });
+      });
+
+      // 10. 張鈞（1~3樓 C101~C303 共 8 間）
+      [
+        { code: 'C101', floor: '1樓', rent: 6200 }, { code: 'C102', floor: '1樓', rent: 6500 },
+        { code: 'C201', floor: '2樓', rent: 6000 }, { code: 'C202', floor: '2樓', rent: 6200 }, { code: 'C203', floor: '2樓', rent: 6000 },
+        { code: 'C301', floor: '3樓', rent: 6000 }, { code: 'C302', floor: '3樓', rent: 6200 }, { code: 'C303', floor: '3樓', rent: 6000 }
+      ].forEach(r => addRoom('張鈞', r.code, r.floor, r.rent));
+
+      return rooms;
     }
 
     const DEFAULT_ROOMS = generateAllDefaultRooms();
 
-    const DEFAULT_REPAIRS = [
-      { id: 'WO-20261201', building: '光屋一館', roomNumber: 'S201', date: '2026-12-03', category: '家電設備', description: '東元單門小冰箱冷藏室完全不冷，壓縮機沒有運轉聲音', technician: '家電陳師傅', cost: 1800, status: 'assigned' },
-      { id: 'WO-20261202', building: '光屋二館 A棟', roomNumber: 'T121', date: '2026-12-06', category: '衛浴水電', description: '浴室洗手台下方排水管有滲水現象，地板會積水', technician: '', cost: 0, status: 'pending' },
-      { id: 'WO-20261128', building: '光屋一館', roomNumber: 'S101', date: '2026-11-28', category: '冷氣空調', description: '冷氣室內機出風口滴水，已請師傅疏通排水管並清洗濾網', technician: '冷氣李師傅', cost: 1200, status: 'done' },
-      { id: 'WO-20261125', building: '華盛街', roomNumber: 'H202', date: '2026-11-25', category: '門鎖門窗', description: '大門電子鎖感應不靈敏，更換電池與重新校正鎖舌', technician: '鎖匠張師傅', cost: 600, status: 'done' },
-      { id: 'WO-20261204', building: '光屋二館 B棟', roomNumber: 'T103', date: '2026-12-04', category: '網路燈具', description: '書桌上方 LED 吸頂燈閃爍嚴重，需要更換燈板', technician: '水電王師傅', cost: 850, status: 'assigned' }
-    ];
+    // 維修系統起始抓單基準日：民國 115 年 12 月 15 日（西元 2026-12-15）
+    // 115.12.15 以前的舊報修皆已完工結案，系統僅抓取 2026-12-15（含）之後的新報修
+    const REPAIR_SYNC_START_DATE = '2026-12-15';
+
+    function normalizeRepairDateString(rawDateStr) {
+      if (!rawDateStr) return '';
+      const str = String(rawDateStr).trim();
+      // 支援西元年（2026/12/15 或 2026-12-15）與民國年（115/12/15 或 115.12.15）
+      const adMatch = str.match(/(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
+      if (adMatch) {
+        return `${adMatch[1]}-${adMatch[2].padStart(2, '0')}-${adMatch[3].padStart(2, '0')}`;
+      }
+      const rocMatch = str.match(/(\d{3})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
+      if (rocMatch) {
+        const adYear = Number(rocMatch[1]) + 1911;
+        return `${adYear}-${rocMatch[2].padStart(2, '0')}-${rocMatch[3].padStart(2, '0')}`;
+      }
+      return '';
+    }
+
+    function isRepairDateOnOrAfterCutoff(rawDateStr) {
+      const normalized = normalizeRepairDateString(rawDateStr);
+      if (!normalized) return false;
+      return normalized >= REPAIR_SYNC_START_DATE;
+    }
+
+    const DEFAULT_REPAIRS = [];
 
     function getDefaultFurnitureData() {
       return {
@@ -2293,11 +2674,10 @@
       refreshCurrentView();
 
       try {
-        if (typeof __firebase_config === 'undefined') {
-          updateCloudSyncStatus('error', '離線展示模式');
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
+        const cfgRaw = (typeof __firebase_config !== 'undefined' && __firebase_config)
+          ? __firebase_config
+          : JSON.stringify(DEFAULT_FIREBASE_CONFIG);
+        const firebaseConfig = typeof cfgRaw === 'string' ? JSON.parse(cfgRaw) : cfgRaw;
         const app = initializeApp(firebaseConfig);
         db = getFirestore(app);
         auth = getAuth(app);
@@ -2525,12 +2905,16 @@
           const idxCat = headers.findIndex(h => h.includes('類別') || h.includes('項目') || h.includes('類型'));
 
           let importedCount = 0;
+          let skippedOldCount = 0;
           for (let i = 1; i < lines.length; i++) {
             const cols = parseCSVLine(lines[i]);
             if (cols.length === 0) continue;
             const rawDate = idxTime >= 0 ? cols[idxTime] : '';
-            const dateMatch = rawDate.match(/\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/);
-            const cleanDate = dateMatch ? dateMatch[0].replace(/\//g, '-') : '2026-12-08';
+            const cleanDate = normalizeRepairDateString(rawDate) || new Date().toISOString().slice(0, 10);
+            if (!isRepairDateOnOrAfterCutoff(cleanDate)) {
+              skippedOldCount++;
+              continue;
+            }
             const rawBldg = idxBldg >= 0 ? cols[idxBldg] : '';
             const matchedBldg = BUILDINGS.find(b => rawBldg.includes(b) || b.includes(rawBldg)) || '光屋一館';
             const roomNum = (idxRoom >= 0 && cols[idxRoom]) ? cols[idxRoom] : '未填房號';
@@ -2544,7 +2928,8 @@
           }
           saveData();
           renderRepairView();
-          showToast(`成功從 Google 表單 CSV 匯入 ${importedCount} 筆報修工單並同步雲端！`);
+          const skipMsg = skippedOldCount > 0 ? `（已自動略過 ${skippedOldCount} 筆 115.12.15 前已完工舊紀錄）` : '';
+          showToast(`成功匯入 ${importedCount} 筆 115.12.15 後報修工單並同步雲端！${skipMsg}`);
         } catch (err) {
           showToast('匯入 CSV 失敗，請確認檔案格式是否正確', 'error');
         } finally {
@@ -4944,13 +5329,10 @@
       });
     }
 
-    // =========================================================================
-    // 7-2. 分頁五：【💰 對帳與電費】（連動後台租金/水費/清運/維護費 + 度數結算）
-    // =========================================================================
     async function syncBillingToCloud() {
       if (!cloudUser || !db) return;
       try {
-        updateCloudSyncStatus('syncing', '同步對帳與電費中...');
+        updateCloudSyncStatus('syncing', '同步對帳資料中...');
         const ref = doc(db, 'artifacts', appId, 'public', 'data', 'meta', 'billing');
         await setDoc(ref, { records: billingRecords });
         updateCloudSyncStatus('synced', '雲端已即時同步');
