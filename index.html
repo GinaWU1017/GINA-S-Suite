@@ -1028,6 +1028,7 @@
     const BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街', '水秀路', '鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
     const NON_ACADEMIC_YEAR_BUILDINGS = ['水秀路', '青山', '漢民2樓', '雅族', '張鈞'];
     const MAINTENANCE_FEE_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
+    const GUANGWU_RENT_RULE_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'];
     const ODD_BIMONTHLY_BUILDINGS = ['鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
     const PRESET_LANDLORDS = ['吳春生', '吳孟澤', '吳啟富', '吳啟銘', '吳啓霖', '郭靖芳', '吳紫寧', '吳春美', '吳春其', '溫文雄', '孫陳惠勤', '張鈞'];
     const BUILDING_LANDLORD_OPTIONS = {
@@ -1084,6 +1085,15 @@
         waterFee: 100,
         garbageFee: 0
       };
+    }
+
+    function getDefaultRentByBuildingAndType(building, roomType, yr = state.currentAcademicYear, fallbackRent = 6500) {
+      if (GUANGWU_RENT_RULE_BUILDINGS.includes(building) && Number(yr) >= 116) {
+        if (roomType === '小房間') return 5000;
+        if (roomType === '中房間') return 5600;
+        if (roomType === '大房間') return 6300;
+      }
+      return Number(fallbackRent || 6500);
     }
 
     function getRoomFurniturePreset(roomType) {
@@ -1349,9 +1359,11 @@
       if (!state.roomsByYear[yr] || state.roomsByYear[yr].length === 0) {
         const academicOnly = base.filter(r => !isNonAcademicYearBuilding(r.building)).map(r => {
           const fees = getDefaultRecurringFees(r.building, yr);
+          const adjustedRent = getDefaultRentByBuildingAndType(r.building, r.roomType, yr, r.rent);
           return {
             ...JSON.parse(JSON.stringify(r)),
             id: `y${yr}-${r.id}`,
+            rent: adjustedRent,
             status: 'vacant',
             tenant: null,
             partHistory: [],
@@ -1364,6 +1376,14 @@
       } else {
         const academicExisting = state.roomsByYear[yr].filter(r => !isNonAcademicYearBuilding(r.building)).map(r => {
           const fees = getDefaultRecurringFees(r.building, yr);
+          const adjustedRent = getDefaultRentByBuildingAndType(r.building, r.roomType, yr, r.rent);
+          if (GUANGWU_RENT_RULE_BUILDINGS.includes(r.building) && Number(yr) >= 116 && r.roomType) {
+            r.rent = adjustedRent;
+            if (r.tenant && r.tenant.name && [6000, 6500, 7000].includes(Number(r.tenant.rent))) {
+              r.tenant.rent = adjustedRent;
+              r.tenant.deposit = adjustedRent * 2;
+            }
+          }
           if (r.tenant && r.tenant.name && MAINTENANCE_FEE_BUILDINGS.includes(r.building) && Number(yr) >= 116) {
             if (r.tenant.maintenanceFee === undefined || r.tenant.maintenanceFee === 0) r.tenant.maintenanceFee = fees.maintenanceFee;
             if (r.tenant.waterFee === undefined) r.tenant.waterFee = fees.waterFee;
@@ -1453,12 +1473,14 @@
       `).join('');
     }
 
-    function applyLegacyTenant(yr, sourceRoomId) {
+    async function applyLegacyTenant(yr, sourceRoomId) {
       const srcRoom = ensureAcademicYearRooms(yr).find(r => r.id === sourceRoomId);
       if (!srcRoom || !srcRoom.tenant) return;
       const t = srcRoom.tenant;
       const startAd = 1911 + state.currentAcademicYear;
+      const curRoom = currentYearRooms().find(r => r.id === state.selectedRoomId);
       const fees = getDefaultRecurringFees(state.selectedBuilding, state.currentAcademicYear);
+      const targetRent = getDefaultRentByBuildingAndType(state.selectedBuilding, curRoom?.roomType || srcRoom.roomType, state.currentAcademicYear, curRoom?.rent ?? t.rent ?? 6500);
 
       document.getElementById('edit-t-name').value = t.name || '';
       document.getElementById('edit-t-occupation').value = t.occupation || '';
@@ -1469,6 +1491,8 @@
       document.getElementById('edit-t-addr').value = t.address || '';
       document.getElementById('edit-t-plate').value = t.licensePlate || '';
       document.getElementById('edit-t-acc').value = t.accountLast5 || '';
+      document.getElementById('edit-t-rent').value = targetRent;
+      document.getElementById('edit-t-deposit').value = targetRent * 2;
       document.getElementById('edit-t-maintenance').value = fees.maintenanceFee;
       document.getElementById('edit-t-water').value = fees.waterFee;
       document.getElementById('edit-t-garbage').value = fees.garbageFee;
@@ -1476,7 +1500,6 @@
       document.getElementById('edit-t-end').value = `${startAd + 1}-06-30`;
       document.getElementById('edit-t-notes').value = `沿用 ${yr} 學年度（${srcRoom.building} ${srcRoom.roomNumber}）資料`;
 
-      const curRoom = currentYearRooms().find(r => r.id === state.selectedRoomId);
       if (curRoom) {
         curRoom.tenant = {
           ...(curRoom.tenant || {}),
@@ -1484,7 +1507,9 @@
           idBackImage: t.idBackImage || '',
           studentCardImage: t.studentCardImage || ''
         };
-        renderAdminDetail();
+        refreshDocSlotPreview(curRoom.id, 'idFrontImage');
+        refreshDocSlotPreview(curRoom.id, 'idBackImage');
+        refreshDocSlotPreview(curRoom.id, 'studentCardImage');
       }
 
       showToast(`已帶入「${t.name}」的完整個資、證件照與 ${state.currentAcademicYear} 學年度費用設定！`, 'success');
@@ -1874,9 +1899,8 @@
       document.getElementById('stat-total-rooms').textContent = `${bRooms.length} 間`;
       document.getElementById('stat-vacant-rooms').textContent = `${bRooms.filter(r => getRoomStatus(r) === 'vacant').length} 間`;
       document.getElementById('stat-expiring-rooms').textContent = `${bRooms.filter(r => getRoomStatus(r) === 'expiring').length} 間`;
-      const rentSum = bRooms.filter(r => getRoomStatus(r) !== 'vacant').reduce((s, r) => s + Number(r.tenant?.rent || r.rent || 0), 0);
-      document.getElementById('stat-monthly-rent').textContent = `$${rentSum.toLocaleString()}`;
-      document.getElementById('admin-list-heading').textContent = `步驟 2：選擇 ${bldg} 房號`;
+      const occupiedRent = bRooms.filter(r => getRoomStatus(r) !== 'vacant').reduce((sum, r) => sum + Number(r.tenant?.rent ?? r.rent ?? 0), 0);
+      document.getElementById('stat-monthly-rent').textContent = `$${occupiedRent.toLocaleString()}`;
 
       ['all', 'yellow', 'blue', 'green'].forEach(c => {
         const btn = document.getElementById(`acolor-${c}`);
@@ -1890,68 +1914,71 @@
           .concat(floors.map(fl => `<button type="button" onclick="state.adminFloor='${fl}'; renderAdminList();" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.adminFloor === fl ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-600 border-slate-200'}">${fl}</button>`)).join('');
       }
 
+      if (!state.selectedRoomId || !bRooms.some(r => r.id === state.selectedRoomId)) {
+        state.selectedRoomId = bRooms[0]?.id || null;
+      }
       renderAdminList();
       renderAdminDetail();
     }
 
     function renderAdminList() {
-      const listEl = document.getElementById('admin-room-list');
-      if (!listEl) return;
+      const yRooms = currentYearRooms();
+      const bRooms = yRooms.filter(r => r.building === state.selectedBuilding);
       const q = (document.getElementById('admin-search')?.value || '').trim().toLowerCase();
       const stFilter = document.getElementById('admin-status-filter')?.value || 'all';
-      const rooms = currentYearRooms().filter(r => {
-        if (r.building !== state.selectedBuilding) return false;
+
+      const filtered = bRooms.filter(r => {
+        const st = getRoomStatus(r);
+        if (stFilter !== 'all' && st !== stFilter) return false;
         if (state.adminFloor !== 'all' && r.floor !== state.adminFloor) return false;
         if (state.adminColor !== 'all' && r.colorTag !== state.adminColor) return false;
-        if (stFilter !== 'all' && getRoomStatus(r) !== stFilter) return false;
         if (q) {
-          const hay = [r.roomNumber, r.tenant?.name, r.tenant?.phone, r.tenant?.licensePlate, r.tenant?.idCard].filter(Boolean).join(' ').toLowerCase();
+          const hay = [r.roomNumber, r.tenant?.name, r.tenant?.phone, r.tenant?.licensePlate].filter(Boolean).join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
-      document.getElementById('admin-list-count').textContent = `共 ${rooms.length} 筆`;
-      if (!rooms.some(r => r.id === state.selectedRoomId)) state.selectedRoomId = rooms[0]?.id || null;
 
-      listEl.innerHTML = rooms.length === 0
-        ? `<div class="p-8 text-center text-sm text-slate-400">沒有符合條件的房間</div>`
-        : rooms.map(r => {
-          const active = r.id === state.selectedRoomId;
+      const countEl = document.getElementById('admin-list-count');
+      if (countEl) countEl.textContent = `共 ${filtered.length} 筆`;
+
+      const listEl = document.getElementById('admin-room-list');
+      if (!listEl) return;
+      listEl.innerHTML = filtered.length === 0
+        ? `<div class="p-8 text-center text-sm text-slate-400">查無符合條件的套房</div>`
+        : filtered.map(r => {
           const st = getRoomStatus(r);
-          const colorBadge = r.colorTag === 'yellow'
-            ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">🟡 黃</span>'
-            : r.colorTag === 'blue'
-              ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800">🔵 藍</span>'
-              : r.colorTag === 'green'
-                ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">🟢 綠</span>'
-                : '';
+          const active = r.id === state.selectedRoomId;
+          const colorDot = r.colorTag === 'yellow' ? '🟡' : r.colorTag === 'blue' ? '🔵' : r.colorTag === 'green' ? '🟢' : '';
           return `
-            <button type="button" onclick="state.selectedRoomId='${r.id}'; renderAdminList(); renderAdminDetail();" class="w-full p-3.5 text-left flex items-center justify-between gap-2 transition ${active ? 'bg-sky-50 border-l-4 border-sky-600' : 'hover:bg-slate-50'}">
-              <div class="min-w-0">
+            <button type="button" onclick="state.selectedRoomId='${r.id}'; renderAdminList(); renderAdminDetail();"
+              class="w-full p-3.5 text-left transition flex items-center justify-between gap-2 ${active ? 'bg-sky-50 border-l-4 border-l-sky-600' : 'hover:bg-slate-50'}">
+              <div>
                 <div class="flex items-center gap-1.5">
-                  <span class="w-2 h-2 rounded-full ${st === 'vacant' ? 'bg-emerald-500' : 'bg-sky-500'}"></span>
-                  <span class="font-bold text-sm text-slate-900">${r.roomNumber}</span>
+                  <span class="font-extrabold text-sm text-slate-900">${r.roomNumber}</span>
                   <span class="text-xs text-slate-400">${r.floor || ''}</span>
-                  ${colorBadge}
+                  ${colorDot ? `<span class="text-xs">${colorDot}</span>` : ''}
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${st === 'vacant' ? 'bg-emerald-100 text-emerald-800' : st === 'expiring' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800'}">
+                    ${st === 'vacant' ? '空房' : st === 'expiring' ? '即將到期' : '已出租'}
+                  </span>
                 </div>
-                <div class="text-xs text-slate-600 mt-0.5 truncate">${r.tenant?.name || '空房可出租'}</div>
+                <div class="text-xs text-slate-600 mt-1">${r.tenant?.name ? `${r.tenant.name} ${r.tenant.phone ? `(${r.tenant.phone})` : ''}` : '尚無住戶'}</div>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-xs font-bold text-slate-800">$${Number(r.tenant?.rent || r.rent || 0).toLocaleString()}</div>
-                <div class="text-[11px] text-slate-400">${st === 'vacant' ? '空房' : (r.tenant?.leaseEnd || '')}</div>
+                <div class="text-xs font-extrabold text-slate-800">$${Number(r.tenant?.rent ?? r.rent ?? 0).toLocaleString()}</div>
               </div>
             </button>
           `;
         }).join('');
     }
 
-    // 證件照片自動壓縮與儲存（支援從 LINE 拖拉、Ctrl+V 貼上與檔案選擇）
-    function compressImageBlobToDataUrl(fileOrBlob) {
+    // 證件照片自動壓縮與儲存（支援從 LINE 拖拉、Ctrl+V 貼上與檔案選擇，且不重畫表單避免清空未存文字）
+    function compressImageSourceToDataUrl(srcUrl) {
       return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const img = new Image();
-          img.onload = () => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          try {
             const maxDim = 960;
             let w = img.width;
             let h = img.height;
@@ -1965,40 +1992,112 @@
             const ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0, w, h);
             resolve(canvas.toDataURL('image/jpeg', 0.72));
-          };
-          img.onerror = reject;
-          img.src = ev.target.result;
+          } catch (err) {
+            reject(err);
+          }
+        };
+        img.onerror = reject;
+        img.src = srcUrl;
+      });
+    }
+
+    function compressImageBlobToDataUrl(fileOrBlob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          compressImageSourceToDataUrl(ev.target.result).then(resolve).catch(reject);
         };
         reader.onerror = reject;
         reader.readAsDataURL(fileOrBlob);
       });
     }
 
-    async function applyDocImageFile(roomId, fieldKey, fileOrBlob) {
-      if (!fileOrBlob || !fileOrBlob.type.startsWith('image/')) {
-        showToast('請拖拉或貼上圖片檔案', 'warning');
-        return;
-      }
+    function refreshDocSlotPreview(roomId, fieldKey) {
+      const room = currentYearRooms().find(r => r.id === roomId);
+      const bodyEl = document.getElementById(`doc-slot-body-${fieldKey}`);
+      const clearBtn = document.getElementById(`doc-slot-clear-${fieldKey}`);
+      if (!room || !bodyEl) return;
+      const imgData = room.tenant?.[fieldKey] || '';
+      const title = fieldKey === 'idFrontImage' ? '身分證正面' : fieldKey === 'idBackImage' ? '身分證反面' : '學生證正面';
+      if (clearBtn) clearBtn.classList.toggle('hidden', !imgData);
+      bodyEl.innerHTML = imgData ? `
+        <div onclick="openDocImageLightbox('${room.roomNumber} - ${title}', '${imgData}')" class="cursor-pointer group relative rounded-lg overflow-hidden border border-slate-200 bg-slate-100 h-28 flex items-center justify-center">
+          <img src="${imgData}" alt="${title}" class="w-full h-full object-cover">
+          <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[11px] font-bold">點擊放大</div>
+        </div>
+      ` : `
+        <div class="h-28 rounded-lg bg-slate-50 flex flex-col items-center justify-center text-center px-2 text-[11px] text-slate-400 leading-snug">
+          <span>📥 從 LINE 拖拉至此</span>
+          <span>或點框框 Ctrl+V 貼上</span>
+        </div>
+      `;
+    }
+
+    async function saveDocDataUrlToRoom(roomId, fieldKey, dataUrl) {
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room) return;
+      if (!room.tenant) room.tenant = {};
+      room.tenant[fieldKey] = dataUrl;
+      refreshDocSlotPreview(roomId, fieldKey);
+      syncAllToCloud(false);
+      const label = fieldKey === 'idFrontImage' ? '身分證正面' : fieldKey === 'idBackImage' ? '身分證反面' : '學生證正面';
+      showToast(`✅ 已存入「${label}」照片（上方填寫資料已完整保留）`, 'success');
+    }
+
+    async function applyDocImageFile(roomId, fieldKey, fileOrBlob) {
+      if (!fileOrBlob) return;
       try {
         const dataUrl = await compressImageBlobToDataUrl(fileOrBlob);
-        if (!room.tenant) room.tenant = {};
-        room.tenant[fieldKey] = dataUrl;
-        renderAdminDetail();
-        syncAllToCloud(false);
-        const label = fieldKey === 'idFrontImage' ? '身分證正面' : fieldKey === 'idBackImage' ? '身分證反面' : '學生證正面';
-        showToast(`✅ 已存入「${label}」照片`, 'success');
+        await saveDocDataUrlToRoom(roomId, fieldKey, dataUrl);
       } catch (err) {
-        showToast('圖片處理失敗，請再試一次', 'warning');
+        showToast('圖片處理失敗，請改用 Ctrl+V 貼上或點「選檔」', 'warning');
       }
     }
 
-    function handleDocDrop(e, roomId, fieldKey) {
+    async function handleDocDrop(e, roomId, fieldKey) {
       e.preventDefault();
+      e.stopPropagation();
       e.currentTarget.classList.remove('ring-2', 'ring-sky-500', 'bg-sky-50');
-      const file = e.dataTransfer?.files?.[0];
-      if (file) applyDocImageFile(roomId, fieldKey, file);
+
+      const dt = e.dataTransfer;
+      if (!dt) return;
+
+      // 1. 優先讀取本機或 LINE 匯出的圖片檔案
+      if (dt.files && dt.files.length > 0) {
+        const file = dt.files[0];
+        await applyDocImageFile(roomId, fieldKey, file);
+        return;
+      }
+
+      // 2. 讀取 DataTransferItem（部分桌面版 LINE 拖拉會放在 items 裡）
+      if (dt.items && dt.items.length > 0) {
+        for (const item of dt.items) {
+          if (item.kind === 'file') {
+            const blob = item.getAsFile();
+            if (blob) {
+              await applyDocImageFile(roomId, fieldKey, blob);
+              return;
+            }
+          }
+        }
+      }
+
+      // 3. 嘗試讀取拖拉過來的圖片網址或 HTML <img> 標籤
+      const htmlStr = dt.getData('text/html') || '';
+      const imgMatch = htmlStr.match(/<img[^>]+src=["']([^"']+)["']/i);
+      const uriStr = (imgMatch && imgMatch[1]) || dt.getData('text/uri-list') || dt.getData('text/plain') || '';
+      if (uriStr && (uriStr.startsWith('http') || uriStr.startsWith('data:image') || uriStr.startsWith('blob:'))) {
+        try {
+          const dataUrl = await compressImageSourceToDataUrl(uriStr.trim());
+          await saveDocDataUrlToRoom(roomId, fieldKey, dataUrl);
+          return;
+        } catch (err) {
+          showToast('LINE 視窗受系統權限保護無法直接拖拉，請在 LINE 對圖片按右鍵「複製」後點框框 Ctrl+V 貼上！', 'warning');
+          return;
+        }
+      }
+
+      showToast('請在 LINE 對圖片按右鍵「複製」，再點框框按 Ctrl+V 貼上', 'warning');
     }
 
     function handleDocPaste(e, roomId, fieldKey) {
@@ -2023,7 +2122,7 @@
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room || !room.tenant) return;
       room.tenant[fieldKey] = '';
-      renderAdminDetail();
+      refreshDocSlotPreview(roomId, fieldKey);
       syncAllToCloud(false);
       showToast('已清除該張證件照片', 'info');
     }
@@ -2077,10 +2176,16 @@
       const selType = document.getElementById('edit-r-roomtype')?.value ?? room.roomType;
       room.roomType = selType;
       room.furniture = getRoomFurniturePreset(selType);
+      const newRent = getDefaultRentByBuildingAndType(room.building, selType, state.currentAcademicYear, room.rent);
+      room.rent = newRent;
+      if (room.tenant) {
+        room.tenant.rent = newRent;
+        room.tenant.deposit = newRent * 2;
+      }
       renderAdminDetail();
       renderFurnRoomViewer();
       syncAllToCloud(false);
-      showToast(`已套用「${selType || '標準套房'}」標配清單（共 ${room.furniture.length} 項）`, 'success');
+      showToast(`已套用「${selType || '標準套房'}」標配清單（共 ${room.furniture.length} 項｜月租 $${newRent.toLocaleString()}）`, 'success');
     }
 
     function renderAdminDetail() {
@@ -2104,7 +2209,8 @@
 
       const renderDocSlot = (fieldKey, title, imgData) => `
         <div tabindex="0"
-          ondragover="event.preventDefault(); this.classList.add('ring-2','ring-sky-500','bg-sky-50');"
+          ondragenter="event.preventDefault(); this.classList.add('ring-2','ring-sky-500','bg-sky-50');"
+          ondragover="event.preventDefault(); if(event.dataTransfer) event.dataTransfer.dropEffect='copy'; this.classList.add('ring-2','ring-sky-500','bg-sky-50');"
           ondragleave="this.classList.remove('ring-2','ring-sky-500','bg-sky-50');"
           ondrop="handleDocDrop(event, '${room.id}', '${fieldKey}')"
           onpaste="handleDocPaste(event, '${room.id}', '${fieldKey}')"
@@ -2116,9 +2222,10 @@
                 選檔
                 <input type="file" accept="image/*" onchange="handleDocFileInput(event, '${room.id}', '${fieldKey}')" class="hidden">
               </label>
-              ${imgData ? `<button type="button" onclick="clearDocImage('${room.id}', '${fieldKey}')" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-[11px] font-bold text-rose-600">清除</button>` : ''}
+              <button id="doc-slot-clear-${fieldKey}" type="button" onclick="clearDocImage('${room.id}', '${fieldKey}')" class="${imgData ? '' : 'hidden'} px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-[11px] font-bold text-rose-600">清除</button>
             </div>
           </div>
+          <div id="doc-slot-body-${fieldKey}">
           ${imgData ? `
             <div onclick="openDocImageLightbox('${room.roomNumber} - ${title}', '${imgData}')" class="cursor-pointer group relative rounded-lg overflow-hidden border border-slate-200 bg-slate-100 h-28 flex items-center justify-center">
               <img src="${imgData}" alt="${title}" class="w-full h-full object-cover">
@@ -2130,202 +2237,187 @@
               <span>或點框框 Ctrl+V 貼上</span>
             </div>
           `}
+          </div>
         </div>
       `;
 
       panel.innerHTML = `
         <form onsubmit="saveRoomDetail(event, '${room.id}')" class="space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div>
-              <h3 class="text-lg font-bold text-slate-900">${room.building}・${room.roomNumber}</h3>
-              <p class="text-xs text-slate-500">樓層：${room.floor || ''}｜房型：${room.roomType || '標準套房'}</p>
-            </div>
-            <button type="button" onclick="vacateRoom('${room.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200">
-              設為空房 / 退租
-            </button>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
-            <div class="space-y-1.5">
-              <div class="text-xs font-extrabold text-slate-800">📋 一鍵貼上學生資料自動填入</div>
-              <textarea id="student-paste-textarea" rows="3" placeholder="貼上：姓名、科系、身份證號、電話、緊急聯絡人、聯絡人電話、通訊地址、車牌號碼..." class="w-full bg-white border border-slate-300 rounded-xl p-2 text-xs"></textarea>
-              <button type="button" onclick="autoFillStudentPasteData()" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">⚡ 自動辨識填入</button>
-            </div>
-            <div class="space-y-1.5">
-              <div class="text-xs font-extrabold text-amber-900">🔍 帶入歷年舊房客資料（續約 / 實習回歸）</div>
-              <input type="text" oninput="searchLegacyTenants(this.value)" placeholder="輸入學生姓名或曾住房號（如 S101）..." class="w-full bg-white border border-amber-300 rounded-xl px-3 py-2 text-xs font-bold">
-              <div id="legacy-tenant-results" class="flex flex-wrap gap-1.5 pt-1"></div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">房客姓名</label>
-              <input type="text" id="edit-t-name" value="${t.name || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">年級科系或職業</label>
-              <input type="text" id="edit-t-occupation" value="${t.occupation || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">人數 / 門鎖密碼</label>
-              <div class="grid grid-cols-2 gap-1.5">
-                <input type="number" min="1" id="edit-t-occupants" value="${t.occupants ?? 1}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
-                <input type="text" id="edit-r-doorlock" value="${room.doorLock || ''}" placeholder="門鎖密碼" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-extrabold">${room.building}</span>
+                <h3 class="text-lg font-extrabold text-slate-900">${room.roomNumber} 房客與資產檔案</h3>
               </div>
+              <p class="text-xs text-slate-500 mt-0.5">先填寫基本資料再貼上/拖拉證件照，輸入內容不會被清空</p>
+            </div>
+            <div class="flex items-center gap-2">
+              ${room.tenant?.name ? `<button type="button" onclick="vacateRoom('${room.id}')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">辦理退租清空</button>` : ''}
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">💾 儲存房間與房客資料</button>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">聯絡電話</label>
-              <input type="text" id="edit-t-phone" value="${t.phone || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-3 space-y-2">
+              <div class="text-xs font-extrabold text-sky-950">⚡ 一鍵貼上學生資料自動填入</div>
+              <textarea id="student-paste-textarea" rows="2" placeholder="貼上 LINE 傳來的學生資料（姓名、科系、身分證號、電話、緊急聯絡人...）" class="w-full bg-white border border-sky-200 rounded-lg px-2.5 py-1.5 text-xs"></textarea>
+              <button type="button" onclick="autoFillStudentPasteData()" class="px-3 py-1 rounded-lg bg-sky-600 text-white text-xs font-bold">自動辨識填入</button>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">身分證字號</label>
-              <input type="text" id="edit-t-id" value="${t.idCard || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">緊急聯絡人 / 電話</label>
-              <div class="grid grid-cols-2 gap-1.5">
-                <input type="text" id="edit-t-emg-name" value="${t.emergencyName || ''}" placeholder="姓名" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
-                <input type="text" id="edit-t-emg-phone" value="${t.emergencyPhone || ''}" placeholder="電話" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
-              </div>
+            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-2">
+              <div class="text-xs font-extrabold text-amber-950">🔄 帶入歷年舊生續約／換房資料</div>
+              <input type="text" oninput="searchLegacyTenants(this.value)" placeholder="輸入舊生姓名、原房號或手機搜尋..." class="w-full bg-white border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs">
+              <div id="legacy-tenant-results" class="flex flex-wrap gap-1.5"></div>
             </div>
           </div>
 
-          ${isGuangwuRoom ? `
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">租賃標的門牌地址（光屋一、二館每間房可獨立微調幾號幾樓）</label>
-              <input type="text" id="edit-r-address" value="${currentRoomAddr}" placeholder="松福街56巷    號    樓" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+              <label class="block font-bold text-slate-700 mb-1">房號</label>
+              <input type="text" id="edit-r-number" value="${room.roomNumber}" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-extrabold uppercase">
             </div>
-          ` : ''}
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">房間牆壁顏色</label>
-              <select id="edit-r-color" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold">
-                <option value="" ${!room.colorTag ? 'selected' : ''}>未設定顏色</option>
+              <label class="block font-bold text-slate-700 mb-1">樓層</label>
+              <input type="text" id="edit-r-floor" value="${room.floor || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">房間顏色標記</label>
+              <select id="edit-r-color" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white">
+                <option value="" ${!room.colorTag ? 'selected' : ''}>無標記</option>
                 <option value="yellow" ${room.colorTag === 'yellow' ? 'selected' : ''}>🟡 黃色</option>
                 <option value="blue" ${room.colorTag === 'blue' ? 'selected' : ''}>🔵 藍色</option>
                 <option value="green" ${room.colorTag === 'green' ? 'selected' : ''}>🟢 綠色</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">房型標配</label>
-              <select id="edit-r-roomtype" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold">
-                <option value="小房間" ${room.roomType === '小房間' ? 'selected' : ''}>小房間</option>
-                <option value="中房間" ${room.roomType === '中房間' ? 'selected' : ''}>中房間</option>
-                <option value="大房間" ${room.roomType === '大房間' ? 'selected' : ''}>大房間</option>
-                <option value="" ${!room.roomType ? 'selected' : ''}>標準套房</option>
-              </select>
+              <label class="block font-bold text-slate-700 mb-1">門鎖密碼 / 備註</label>
+              <input type="text" id="edit-r-lock" value="${room.doorLock || ''}" placeholder="如 #1234" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div class="col-span-2 sm:col-span-4">
+              <label class="block font-bold text-slate-700 mb-1">套房完整門牌地址</label>
+              <input type="text" id="edit-r-addr" value="${currentRoomAddr}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">月租金</label>
-              <input type="number" id="edit-t-rent" value="${t.rent ?? room.rent ?? 0}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block font-bold text-slate-700 mb-1">房客姓名</label>
+              <input type="text" id="edit-t-name" value="${t.name || ''}" placeholder="空房請留白" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-bold">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">押金</label>
-              <input type="number" id="edit-t-deposit" value="${t.deposit ?? 0}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block font-bold text-slate-700 mb-1">年級科系 / 職業</label>
+              <input type="text" id="edit-t-occupation" value="${t.occupation || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">車牌號碼</label>
-              <input type="text" id="edit-t-plate" value="${t.licensePlate || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block font-bold text-slate-700 mb-1">身分證字號</label>
+              <input type="text" id="edit-t-id" value="${t.idCard || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 uppercase">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">聯絡手機</label>
+              <input type="text" id="edit-t-phone" value="${t.phone || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">緊急聯絡人</label>
+              <input type="text" id="edit-t-emg-name" value="${t.emergencyName || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">緊急聯絡人電話</label>
+              <input type="text" id="edit-t-emg-phone" value="${t.emergencyPhone || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">車牌號碼</label>
+              <input type="text" id="edit-t-plate" value="${t.licensePlate || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 uppercase">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">匯款帳號後五碼</label>
+              <input type="text" id="edit-t-acc" value="${t.accountLast5 || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono">
+            </div>
+            <div class="col-span-2 sm:col-span-4">
+              <label class="block font-bold text-slate-700 mb-1">戶籍 / 通訊地址</label>
+              <input type="text" id="edit-t-addr" value="${t.address || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div class="pt-2 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">設備維護費</label>
-              <input type="number" id="edit-t-maintenance" value="${t.maintenanceFee ?? defaultFees.maintenanceFee}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block font-bold text-slate-700 mb-1">月租金</label>
+              <input type="number" id="edit-t-rent" value="${t.rent ?? room.rent ?? 6500}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-extrabold">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">水費</label>
-              <input type="number" id="edit-t-water" value="${t.waterFee ?? defaultFees.waterFee}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block font-bold text-slate-700 mb-1">押金</label>
+              <input type="number" id="edit-t-deposit" value="${t.deposit ?? (room.rent || 6500) * 2}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">垃圾清運費</label>
-              <input type="number" id="edit-t-garbage" value="${t.garbageFee ?? defaultFees.garbageFee}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block font-bold text-slate-700 mb-1">設備維護費</label>
+              <input type="number" id="edit-t-maintenance" value="${t.maintenanceFee ?? defaultFees.maintenanceFee}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">帳號後五碼 / 無摺代號</label>
-              <input type="text" id="edit-t-acc" value="${t.accountLast5 || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
+              <label class="block font-bold text-slate-700 mb-1">水費</label>
+              <input type="number" id="edit-t-water" value="${t.waterFee ?? defaultFees.waterFee}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">垃圾清運費</label>
+              <input type="number" id="edit-t-garbage" value="${t.garbageFee ?? defaultFees.garbageFee}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2">
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">每度電費</label>
+              <input type="number" id="edit-t-elec" value="${t.electricityRate ?? 5}" class="w-full border border-slate-300 rounded-xl px-2.5 py-2">
+            </div>
+            <div class="col-span-1 sm:col-span-3">
+              <label class="block font-bold text-slate-700 mb-1">起租日</label>
+              <input type="date" id="edit-t-start" value="${t.leaseStart || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div class="col-span-1 sm:col-span-3">
+              <label class="block font-bold text-slate-700 mb-1">到期日</label>
+              <input type="date" id="edit-t-end" value="${t.leaseEnd || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
+            </div>
+            <div class="col-span-2 sm:col-span-6">
+              <label class="block font-bold text-slate-700 mb-1">房客備註</label>
+              <input type="text" id="edit-t-notes" value="${t.notes || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2">
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">租期起日</label>
-              <input type="date" id="edit-t-start" value="${t.leaseStart || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">租期訖日</label>
-              <input type="date" id="edit-t-end" value="${t.leaseEnd || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">戶籍 / 通訊地址</label>
-            <input type="text" id="edit-t-addr" value="${t.address || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-          </div>
-
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">備註</label>
-            <input type="text" id="edit-t-notes" value="${t.notes || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-          </div>
-
-          <!-- 證件照片存檔（整齊三格並排：身分證正面、身分證反面、學生證正面） -->
-          <div class="bg-sky-50/60 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-1">
-              <span class="text-xs font-extrabold text-sky-950">🪪 證件照片存檔（可直接從 LINE 拖拉圖片進框框，或點選框框按 Ctrl+V 貼上）</span>
-              <span class="text-[11px] text-sky-700">自動壓縮・雲端同步</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="pt-2 border-t border-slate-100 space-y-2">
+            <div class="text-xs font-extrabold text-slate-800">🪪 證件照片存檔（支援拖拉、點框框 Ctrl+V 貼上或選檔）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               ${renderDocSlot('idFrontImage', '身分證正面', idFrontImg)}
               ${renderDocSlot('idBackImage', '身分證反面', idBackImg)}
               ${renderDocSlot('studentCardImage', '學生證正面', studentCardImg)}
             </div>
           </div>
 
-          <!-- 房內現有家具設備（維持乾淨整組標配，支援直接調整與套用標配） -->
-          <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="pt-3 border-t border-slate-100 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-emerald-950">📦 房內現有家具設備（共 ${furnList.reduce((s, i) => s + i.qty, 0)} 件・與庫存即時同步）</span>
-              <div class="flex items-center gap-2">
-                <button type="button" onclick="applyRoomPresetInAdmin('${room.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold">🔄 套用房型標配</button>
-                <button type="button" onclick="state.furniture.viewerBuilding='${room.building}'; state.furniture.viewerRoom='${room.roomNumber}'; switchTab('furniture');" class="text-xs font-bold text-emerald-700 underline">前往庫存調撥 ➔</button>
+              <span class="text-xs font-extrabold text-slate-800">🛋️ 套房內家具設備清單（共 ${furnList.reduce((s, i) => s + i.qty, 0)} 件）</span>
+              <div class="flex items-center gap-1.5">
+                <select id="edit-r-roomtype" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-white">
+                  <option value="小房間" ${room.roomType === '小房間' ? 'selected' : ''}>小房間標配</option>
+                  <option value="中房間" ${room.roomType === '中房間' ? 'selected' : ''}>中房間標配</option>
+                  <option value="大房間" ${room.roomType === '大房間' ? 'selected' : ''}>大房間標配</option>
+                </select>
+                <button type="button" onclick="applyRoomPresetInAdmin('${room.id}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-white text-xs font-bold">套用標配</button>
               </div>
             </div>
-
-            <div class="flex flex-wrap items-center gap-1.5 bg-white/80 p-2 rounded-xl border border-emerald-200/80">
-              <select id="admin-add-furn-cat" onchange="syncAdminAddFurnItemDropdown()" class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
+            <div class="flex items-center gap-1.5">
+              <select id="admin-add-furn-cat" onchange="syncAdminAddFurnItemDropdown()" class="border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-slate-50">
                 ${cats.map(c => `<option value="${c}">${c}</option>`).join('')}
               </select>
-              <select id="admin-add-furn-item" class="flex-1 min-w-[140px] bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-extrabold">
+              <select id="admin-add-furn-item" class="flex-1 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold bg-slate-50">
                 ${firstCatItems.map(it => `<option value="${it}">${it}</option>`).join('')}
               </select>
-              <button type="button" onclick="addAdminRoomFurnitureItem('${room.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0">＋ 加入此房</button>
+              <button type="button" onclick="addAdminRoomFurnitureItem('${room.id}')" class="px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold">＋ 加入設備</button>
             </div>
-
-            <div class="flex flex-wrap gap-1.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-44 overflow-y-auto text-xs">
               ${furnList.map((it, idx) => `
-                <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-slate-800">
-                  <span>${it.item}</span>
-                  <button type="button" onclick="updateAdminRoomFurnitureQty('${room.id}', ${idx}, -1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-extrabold leading-none">−</button>
-                  <span class="text-emerald-700 font-extrabold min-w-[1.1rem] text-center">${it.qty}</span>
-                  <button type="button" onclick="updateAdminRoomFurnitureQty('${room.id}', ${idx}, 1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 font-extrabold leading-none">＋</button>
+                <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                  <span class="font-bold text-slate-800 truncate pr-2">${it.item}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" onclick="updateAdminRoomFurnitureQty('${room.id}', ${idx}, -1)" class="w-5 h-5 rounded bg-white border font-extrabold">−</button>
+                    <span class="font-extrabold px-1">${it.qty}</span>
+                    <button type="button" onclick="updateAdminRoomFurnitureQty('${room.id}', ${idx}, 1)" class="w-5 h-5 rounded bg-white border font-extrabold">＋</button>
+                  </div>
                 </div>
-              `).join('') || '<span class="text-xs text-slate-400">尚未設定家具，可點上方「🔄 套用房型標配」或下拉新增</span>'}
+              `).join('')}
             </div>
-          </div>
-
-          <div class="pt-2 flex justify-end">
-            <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-sm">
-              儲存房間與房客資料
-            </button>
           </div>
         </form>
       `;
@@ -2335,60 +2427,68 @@
       e.preventDefault();
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room) return;
-      const nameVal = document.getElementById('edit-t-name').value.trim();
-      const rentVal = Number(document.getElementById('edit-t-rent').value || 0);
-      room.rent = rentVal;
-      const addrEl = document.getElementById('edit-r-address');
-      if (addrEl) room.roomAddress = addrEl.value.trim();
-      room.doorLock = (document.getElementById('edit-r-doorlock')?.value || '').trim();
+      room.roomNumber = (document.getElementById('edit-r-number')?.value || room.roomNumber).trim().toUpperCase();
+      room.floor = (document.getElementById('edit-r-floor')?.value || '').trim();
       room.colorTag = document.getElementById('edit-r-color')?.value || '';
-      room.roomType = document.getElementById('edit-r-roomtype')?.value || '';
-      if (!nameVal) {
-        room.tenant = null;
+      room.doorLock = (document.getElementById('edit-r-lock')?.value || '').trim();
+      room.roomAddress = (document.getElementById('edit-r-addr')?.value || '').trim();
+
+      const tName = (document.getElementById('edit-t-name')?.value || '').trim();
+      const rentVal = Number(document.getElementById('edit-t-rent')?.value || room.rent || 0);
+      room.rent = rentVal;
+
+      if (!tName) {
         room.status = 'vacant';
+        room.tenant = null;
       } else {
         room.status = 'occupied';
         room.tenant = {
           ...(room.tenant || {}),
-          name: nameVal,
+          name: tName,
           occupation: (document.getElementById('edit-t-occupation')?.value || '').trim(),
-          occupants: Number(document.getElementById('edit-t-occupants')?.value || 1),
+          idCard: (document.getElementById('edit-t-id')?.value || '').trim().toUpperCase(),
           phone: (document.getElementById('edit-t-phone')?.value || '').trim(),
-          idCard: (document.getElementById('edit-t-id')?.value || '').trim(),
           emergencyName: (document.getElementById('edit-t-emg-name')?.value || '').trim(),
           emergencyPhone: (document.getElementById('edit-t-emg-phone')?.value || '').trim(),
+          licensePlate: (document.getElementById('edit-t-plate')?.value || '').trim().toUpperCase(),
+          accountLast5: (document.getElementById('edit-t-acc')?.value || '').trim(),
+          address: (document.getElementById('edit-t-addr')?.value || '').trim(),
           rent: rentVal,
-          deposit: Number(document.getElementById('edit-t-deposit').value || 0),
-          licensePlate: document.getElementById('edit-t-plate').value.trim(),
+          deposit: Number(document.getElementById('edit-t-deposit')?.value || 0),
           maintenanceFee: Number(document.getElementById('edit-t-maintenance')?.value || 0),
-          waterFee: Number(document.getElementById('edit-t-water').value || 0),
-          garbageFee: Number(document.getElementById('edit-t-garbage').value || 0),
-          accountLast5: document.getElementById('edit-t-acc').value.trim(),
-          leaseStart: document.getElementById('edit-t-start').value,
-          leaseEnd: document.getElementById('edit-t-end').value,
-          address: document.getElementById('edit-t-addr').value.trim(),
-          notes: document.getElementById('edit-t-notes').value.trim()
+          waterFee: Number(document.getElementById('edit-t-water')?.value || 0),
+          garbageFee: Number(document.getElementById('edit-t-garbage')?.value || 0),
+          electricityRate: Number(document.getElementById('edit-t-elec')?.value || 5),
+          leaseStart: document.getElementById('edit-t-start')?.value || '',
+          leaseEnd: document.getElementById('edit-t-end')?.value || '',
+          notes: (document.getElementById('edit-t-notes')?.value || '').trim()
         };
       }
       renderAll();
       syncAllToCloud();
-      showToast(`已儲存 ${room.building} ${room.roomNumber}`, 'success');
+      showToast(`✅ 已儲存「${room.building} ${room.roomNumber}」資料！`, 'success');
     }
 
     function vacateRoom(roomId) {
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room) return;
-      room.tenant = null;
-      room.status = 'vacant';
-      renderAll();
-      syncAllToCloud();
-      showToast(`${room.roomNumber} 已設為空房`, 'info');
+      document.getElementById('confirm-title').textContent = `確認辦理「${room.building} ${room.roomNumber}」退租？`;
+      document.getElementById('confirm-message').textContent = '退租後將清空房客個資與證件照片，並將房間狀態改為空房可出租。';
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.onclick = () => {
+        room.status = 'vacant';
+        room.tenant = null;
+        closeModal('modal-confirm');
+        renderAll();
+        syncAllToCloud();
+        showToast(`已清空「${room.roomNumber}」為空房`, 'info');
+      };
+      openModal('modal-confirm');
     }
 
     function openAddRoomModal() {
-      const sel = document.getElementById('new-room-building');
-      if (sel) sel.innerHTML = BUILDINGS.map(b => `<option value="${b}" ${b === state.selectedBuilding ? 'selected' : ''}>${b}</option>`).join('');
-      document.getElementById('new-room-number').value = '';
+      const bSel = document.getElementById('new-room-building');
+      if (bSel) bSel.innerHTML = BUILDINGS.map(b => `<option value="${b}" ${b === state.selectedBuilding ? 'selected' : ''}>${b}</option>`).join('');
       openModal('modal-add-room');
     }
 
@@ -2397,61 +2497,61 @@
       const building = document.getElementById('new-room-building').value;
       const roomNumber = document.getElementById('new-room-number').value.trim().toUpperCase();
       const floor = document.getElementById('new-room-floor').value.trim() || '1樓';
-      const rent = Number(document.getElementById('new-room-rent').value || 6500);
       const roomType = document.getElementById('new-room-type').value;
-      const colorTag = document.getElementById('new-room-color')?.value || '';
+      const inputRent = Number(document.getElementById('new-room-rent').value || 6500);
+      const rent = getDefaultRentByBuildingAndType(building, roomType, state.currentAcademicYear, inputRent);
+      const colorTag = document.getElementById('new-room-color').value;
       if (!roomNumber) return;
-      const id = `${building}-${roomNumber}`;
-      const defaultRoomAddr = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'].includes(building) ? '松福街56巷    號    樓' : '';
-      const newObj = {
-        id, building, roomNumber, floor, roomAddress: defaultRoomAddr, rent, doorLock: '', colorTag, roomType,
-        status: 'vacant', tenant: null, furniture: getRoomFurniturePreset(roomType), partHistory: []
-      };
-      currentYearRooms().push(newObj);
+
+      const list = currentYearRooms();
+      const newId = `${building}-${roomNumber}-${Date.now().toString().slice(-4)}`;
+      list.push({
+        id: newId,
+        building,
+        roomNumber,
+        floor,
+        rent,
+        colorTag,
+        roomType,
+        status: 'vacant',
+        tenant: null,
+        furniture: getRoomFurniturePreset(roomType),
+        partHistory: []
+      });
       state.selectedBuilding = building;
-      state.selectedRoomId = id;
+      state.selectedRoomId = newId;
       closeModal('modal-add-room');
       renderAll();
       syncAllToCloud();
-      showToast(`已新增 ${building} ${roomNumber}`, 'success');
+      showToast(`已新增套房「${building} ${roomNumber}」`, 'success');
     }
 
     function exportSelectedBuildingCSV() {
-      const targetBldg = document.getElementById('export-building-select')?.value || state.selectedBuilding;
-      const headers = ['學年度', '棟別', '房號', '樓層', '租賃門牌地址', '狀態', '住戶姓名', '科系/職業', '電話', '身分證字號', '車牌', '帳號後五碼', '月租金', '押金', '水費', '垃圾清運費', '租期起日', '租期訖日', '地址', '房東姓名', '房東地址'];
-      const ll = state.landlords[targetBldg] || {};
-      const yrLabel = isNonAcademicYearBuilding(targetBldg) ? '長期名冊' : `${state.currentAcademicYear}學年度`;
-      const rows = currentYearRooms().filter(r => r.building === targetBldg).map(r => {
+      const bldg = document.getElementById('export-building-select')?.value || state.selectedBuilding;
+      const list = currentYearRooms().filter(r => r.building === bldg);
+      const headers = ['館別', '房號', '樓層', '狀態', '房客姓名', '科系職業', '身分證號', '手機', '緊急聯絡人', '緊急電話', '戶籍地址', '車牌', '帳號後五碼', '月租金', '押金', '設備維護費', '水費', '垃圾清運費', '起租日', '到期日'];
+      const rows = list.map(r => {
         const t = r.tenant || {};
-        const rAddr = r.roomAddress !== undefined ? r.roomAddress : (['光屋一館', '光屋二館 B棟', '光屋二館 A棟'].includes(r.building) ? '松福街56巷    號    樓' : '');
-        return [
-          yrLabel, r.building, r.roomNumber, r.floor || '', rAddr, getRoomStatus(r) === 'vacant' ? '空房' : '已出租',
-          t.name || '', t.occupation || '', t.phone || '', t.idCard || '', t.licensePlate || '', t.accountLast5 || '',
-          t.rent ?? r.rent ?? 0, t.deposit ?? 0, t.waterFee ?? 0, t.garbageFee ?? 0,
-          t.leaseStart || '', t.leaseEnd || '', t.address || '', ll.name || '', ll.address || ''
-        ];
+        return [r.building, r.roomNumber, r.floor, t.name ? '已出租' : '空房', t.name || '', t.occupation || '', t.idCard || '', t.phone || '', t.emergencyName || '', t.emergencyPhone || '', t.address || '', t.licensePlate || '', t.accountLast5 || '', t.rent ?? r.rent ?? 0, t.deposit ?? 0, t.maintenanceFee ?? 0, t.waterFee ?? 0, t.garbageFee ?? 0, t.leaseStart || '', t.leaseEnd || ''];
       });
-      downloadCsvFile(`${targetBldg}_${yrLabel}_名冊.csv`, headers, rows);
-      showToast(`已匯出「${targetBldg}」Excel (CSV) 報表`, 'success');
+      downloadCsvFile(`${bldg}_${state.currentAcademicYear}學年度_房客名冊.csv`, headers, rows);
+      showToast(`已匯出「${bldg}」房客名冊 CSV`, 'success');
     }
 
     function confirmResetData() {
-      document.getElementById('confirm-title').textContent = '重置為預設名冊資料';
-      document.getElementById('confirm-message').textContent = '確定要還原為內建 10 棟名冊與初始設定嗎？';
+      document.getElementById('confirm-title').textContent = '確認重置所有範例資料？';
+      document.getElementById('confirm-message').textContent = '此動作將還原為系統預設之 10 棟範例套房資料。';
       document.getElementById('confirm-ok-btn').onclick = () => {
         state.roomsByYear = { 115: buildDefaultRooms() };
-        state.academicYears = [115, 116, 117];
         state.currentAcademicYear = 115;
-        state.landlords = getDefaultLandlords();
         closeModal('modal-confirm');
         renderAll();
         syncAllToCloud();
-        showToast('已還原為預設名冊資料', 'success');
+        showToast('已重置為預設範例資料', 'info');
       };
       openModal('modal-confirm');
     }
 
-    // 家具庫存與跨倉庫搜尋
     function quickSearchWarehouseItem(keyword) {
       const inp = document.getElementById('warehouseItemSearchInput');
       if (inp) inp.value = keyword;
@@ -2464,15 +2564,11 @@
       renderWarehouseItemSearchResults();
     }
 
-    function applyWarehouseSearchHit(wh, item, category) {
-      const isSinglePart = SINGLE_REPLACE_PARTS.some(p => p.item === item) || category === '單品配件備品';
+    function applyWarehouseSearchHit(wh, item) {
       state.furniture.form.sourceWarehouse = wh;
-      state.furniture.form.category = category;
       state.furniture.form.item = item;
-      state.furniture.form.qty = 1;
-      switchFurnActionTab(isSinglePart ? 'single_replace' : 'transfer_in');
-      document.getElementById('furnActionFormArea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      showToast(`已帶入「${wh}」的 ${item}，請選擇目標房號`, 'success');
+      renderFurnActionForm();
+      showToast(`已帶入「${wh}」的「${item}」至操作台`, 'success');
     }
 
     function renderWarehouseItemSearchResults() {
@@ -2480,50 +2576,20 @@
       if (!box) return;
       const q = (document.getElementById('warehouseItemSearchInput')?.value || '').trim().toLowerCase();
       if (!q) {
-        box.innerHTML = `<div class="text-xs text-indigo-700/80">💡 輸入或點擊上方按鈕（如「遙控器」），系統會立刻顯示哪幾個倉庫有貨與件數。</div>`;
+        box.innerHTML = '';
         return;
       }
-
-      const hits = state.furniture.stock.filter(s =>
-        (s.backupQty > 0 || s.repairQty > 0) &&
-        (s.item.toLowerCase().includes(q) || (s.category || '').toLowerCase().includes(q))
-      );
-
+      const hits = state.furniture.stock.filter(s => s.item.toLowerCase().includes(q) && (s.backupQty > 0 || s.repairQty > 0));
       if (hits.length === 0) {
-        box.innerHTML = `<div class="bg-white border border-amber-300 rounded-xl p-3 text-xs font-bold text-amber-800">⚠️ 目前所有倉庫都找不到符合「${q}」的備品庫存（可用下方「＋ 新購入庫」或倉庫「＋ 盤點／輸入新備品」登錄）。</div>`;
+        box.innerHTML = `<div class="text-xs text-rose-700 font-bold bg-white/80 px-3 py-2 rounded-xl border border-rose-200">目前各倉庫均無「${q}」庫存</div>`;
         return;
       }
-
-      const totalBackup = hits.reduce((s, h) => s + h.backupQty, 0);
-      const totalRepair = hits.reduce((s, h) => s + h.repairQty, 0);
-
-      box.innerHTML = `
-        <div class="space-y-2">
-          <div class="text-xs font-extrabold text-indigo-950">
-            找到 ${hits.length} 筆庫存紀錄（全館合計：🔵 庫房備用 <span class="text-emerald-700">${totalBackup}</span> 件、🟠 待修 <span class="text-amber-700">${totalRepair}</span> 件）：
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            ${hits.map(h => `
-              <div class="bg-white border border-indigo-200 rounded-xl p-3 flex items-center justify-between gap-2 shadow-2xs">
-                <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-slate-900">📦 ${h.warehouse}</div>
-                  <div class="text-xs font-bold text-indigo-800 truncate mt-0.5">${h.item}</div>
-                  <div class="flex items-center gap-1.5 mt-1 text-[11px] font-extrabold">
-                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800">🔵 備用 ${h.backupQty}</span>
-                    ${h.repairQty > 0 ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">🟠 待修 ${h.repairQty}</span>` : ''}
-                  </div>
-                </div>
-                ${h.backupQty > 0 ? `
-                  <button type="button" onclick="applyWarehouseSearchHit('${h.warehouse}', '${h.item}', '${h.category}')"
-                    class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shrink-0">
-                    立即調用 ➔
-                  </button>
-                ` : ''}
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
+      box.innerHTML = `<div class="flex flex-wrap gap-2">${hits.map(h => `
+        <button type="button" onclick="applyWarehouseSearchHit('${h.warehouse}', '${h.item}')"
+          class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-600 hover:text-white border border-indigo-200 text-xs font-extrabold text-indigo-950 transition shadow-2xs">
+          📦 ${h.warehouse}｜${h.item}（🔵 備用 ${h.backupQty} / 🟠 待修 ${h.repairQty}）
+        </button>
+      `).join('')}</div>`;
     }
 
     function adjustWarehouseStockDirect(wh, item, field, delta) {
@@ -4045,6 +4111,10 @@
     });
 
     window.addEventListener('DOMContentLoaded', () => {
+      // 防止拖拉圖片到瀏覽器視窗時意外跳轉開啟圖片分頁
+      window.addEventListener('dragover', e => e.preventDefault());
+      window.addEventListener('drop', e => e.preventDefault());
+
       loadLocalState();
       initDiffEditorFromRoom('光屋一館', 'S102');
       switchTab('admin');
