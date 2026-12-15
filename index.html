@@ -9,10 +9,8 @@
   <meta name="apple-mobile-web-app-title" content="智居套房">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0f172a">
-  <link id="pwa-manifest-link" rel="manifest" href="">
-  <link id="pwa-apple-icon" rel="apple-touch-icon" href="">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet">
@@ -290,50 +288,54 @@
       <div class="bg-slate-900 text-slate-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs shadow-sm">
         <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
           <span class="font-extrabold text-white">家具四大狀態：</span>
-          <span>🟢 <strong>使用中</strong>（上方房間維持整組標配）</span>
-          <span>🔵 <strong>庫房備用</strong>（支援整組與獨立單品備用）</span>
+          <span>🟢 <strong>使用中</strong>（套房維持整組標配）</span>
+          <span>🔵 <strong>庫房備用</strong>（含所有單品備品）</span>
           <span>🟠 <strong>待修／待清潔</strong>（修好轉備用）</span>
           <span>⚫ <strong>已報廢</strong>（記錄流水帳）</span>
         </div>
         <span id="furn-sync-year-badge" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-bold">目前連動：115 學年度</span>
       </div>
 
-      <!-- 動態倉庫即時庫存看板 -->
-      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <!-- 跨倉庫快速找家具／備品搜尋面板 -->
+      <div class="bg-indigo-50/90 border border-indigo-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h2 class="text-lg font-extrabold text-slate-900">動態倉庫即時庫存看板（整組 ＋ 獨立單品統一管理）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">倉庫可存放整組設備或獨立單品（如冷氣遙控器、保潔墊、感應扣），點「＋ 盤點／補登物品」即可建檔</p>
+            <h2 class="text-base font-extrabold text-indigo-950">🔍 快速找哪個倉庫有貨（支援打字或點選常用備品）</h2>
+            <p class="text-xs text-indigo-800 mt-0.5">輸入如「遙控器」、「保潔墊」、「感應扣」、「床墊」，立刻列出各倉庫可用備品數量</p>
+          </div>
+          <button type="button" onclick="clearWarehouseItemSearch()" class="self-start sm:self-auto px-3 py-1 rounded-lg bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold">
+            清除搜尋
+          </button>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="warehouseItemSearchInput" oninput="renderWarehouseItemSearchResults()"
+            placeholder="打字搜尋家具或配件名稱，例如：遙控器、保潔墊、床墊、感應扣..."
+            class="flex-1 bg-white border border-indigo-300 focus:border-indigo-600 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none">
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-bold text-indigo-800">常用快查：</span>
+          <button type="button" onclick="quickSearchWarehouseItem('遙控器')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-indigo-900 border border-indigo-200 text-xs font-bold transition">遙控器</button>
+          <button type="button" onclick="quickSearchWarehouseItem('保潔墊')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-indigo-900 border border-indigo-200 text-xs font-bold transition">保潔墊</button>
+          <button type="button" onclick="quickSearchWarehouseItem('彈簧床墊')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-indigo-900 border border-indigo-200 text-xs font-bold transition">彈簧床墊</button>
+          <button type="button" onclick="quickSearchWarehouseItem('感應扣')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-indigo-900 border border-indigo-200 text-xs font-bold transition">感應扣</button>
+          <button type="button" onclick="quickSearchWarehouseItem('鑰匙')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-indigo-900 border border-indigo-200 text-xs font-bold transition">鑰匙</button>
+          <button type="button" onclick="quickSearchWarehouseItem('MOD')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-indigo-900 border border-indigo-200 text-xs font-bold transition">MOD(機上盒)</button>
+          <button type="button" onclick="quickSearchWarehouseItem('冰箱')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-indigo-600 hover:text-white text-indigo-900 border border-indigo-200 text-xs font-bold transition">冰箱</button>
+        </div>
+        <div id="warehouseItemSearchResults" class="pt-1"></div>
+      </div>
+
+      <!-- 動態倉庫即時庫存看板 -->
+      <div class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">動態倉庫即時庫存看板（獨立單品備品庫存）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">倉庫可存放任何獨立單品（遙控器、保潔墊、床墊、感應扣或整組），支援隨時輸入新備品名稱與增減數量</p>
           </div>
           <button type="button" onclick="openNewWarehouseModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold shadow-sm transition">
             ＋ 新增倉庫與初始盤點
           </button>
         </div>
-
-        <!-- 跨倉庫快速搜尋家具／備品列 -->
-        <div class="bg-sky-50/80 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
-          <div class="flex flex-col sm:flex-row sm:items-center gap-2">
-            <div class="flex items-center gap-1.5 text-xs font-extrabold text-sky-950 shrink-0">
-              <span>🔍 快速找哪個倉庫有貨：</span>
-            </div>
-            <div class="relative flex-1 flex items-center gap-1.5">
-              <input type="text" id="furnStockSearchInput" oninput="renderFurnStockSearchResult()" placeholder="輸入品項關鍵字（例如：遙控器、保潔墊、感應扣、冰箱、床墊...）" class="w-full bg-white border border-sky-300 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500">
-              <button type="button" onclick="document.getElementById('furnStockSearchInput').value=''; renderFurnStockSearchResult();" class="px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-600 shrink-0">清除</button>
-            </div>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span class="font-bold text-slate-500">常用快查：</span>
-            <button type="button" onclick="quickSearchFurnStock('遙控器')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">遙控器</button>
-            <button type="button" onclick="quickSearchFurnStock('保潔墊')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">保潔墊</button>
-            <button type="button" onclick="quickSearchFurnStock('彈簧床墊')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">彈簧床墊</button>
-            <button type="button" onclick="quickSearchFurnStock('感應扣')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">感應扣</button>
-            <button type="button" onclick="quickSearchFurnStock('鑰匙')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">鑰匙</button>
-            <button type="button" onclick="quickSearchFurnStock('MOD')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">MOD</button>
-            <button type="button" onclick="quickSearchFurnStock('冰箱')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-sky-100 text-sky-900 border border-sky-200 font-bold">冰箱</button>
-          </div>
-          <div id="furnStockSearchResult" class="hidden pt-2 border-t border-sky-200/80"></div>
-        </div>
-
         <div id="warehouseCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
       </div>
 
@@ -343,16 +345,16 @@
           <div>
             <div class="flex items-center justify-between mb-4">
               <div>
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">零打字日常庫存操作台</h2>
-                <p class="text-xs text-slate-500">上方房間維持乾淨整組・下方倉庫與「🔧 單品更換」支援獨立零件扣庫</p>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">日常庫存操作台（支援單品更換與自由輸入新備品）</h2>
+                <p class="text-xs text-slate-500">上方房間維持整組標配，遇到遙控器／保潔墊／感應扣損壞可用「🔧 單品更換」</p>
               </div>
-              <button type="button" onclick="openCustomItemModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+              <button type="button" onclick="openCustomItemModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold shrink-0">
                 ＋ 自訂品項
               </button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 mb-4 bg-slate-100 p-1.5 rounded-xl">
-              <button type="button" onclick="switchFurnActionTab('transfer_in')" id="ftab-transfer_in" class="py-2 px-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white">↗ 調撥進房</button>
-              <button type="button" onclick="switchFurnActionTab('part_replace')" id="ftab-part_replace" class="py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600">🔧 單品更換</button>
+              <button type="button" onclick="switchFurnActionTab('single_replace')" id="ftab-single_replace" class="py-2 px-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950">🔧 單品更換</button>
+              <button type="button" onclick="switchFurnActionTab('transfer_in')" id="ftab-transfer_in" class="py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600">↗ 調撥進房</button>
               <button type="button" onclick="switchFurnActionTab('reclaim')" id="ftab-reclaim" class="py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600">↙ 從房收回</button>
               <button type="button" onclick="switchFurnActionTab('purchase')" id="ftab-purchase" class="py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600">＋ 新購入庫</button>
               <button type="button" onclick="switchFurnActionTab('status_change')" id="ftab-status_change" class="py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600">🔄 狀態轉換</button>
@@ -368,8 +370,8 @@
 
         <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col">
           <div class="mb-3">
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">套房家具配置即時連動</h2>
-            <p class="text-xs text-slate-500">上方維持乾淨整組標配（12～13 項）・下方獨立顯示單品更換紀錄</p>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">套房家具配置即時連動（整組標配＋單品換件紀錄）</h2>
+            <p class="text-xs text-slate-500">上方維持乾淨整組標配（12～13 項），下方自動顯示單品更換歷史</p>
           </div>
           <div id="furnViewerBuildingChips" class="flex flex-wrap gap-1.5 mb-3"></div>
           <div class="flex items-center gap-2 mb-3">
@@ -388,8 +390,8 @@
               <div id="furnViewerItemsList" class="space-y-1.5 max-h-52 overflow-y-auto pr-1 text-xs"></div>
             </div>
             <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 space-y-1">
-              <div class="text-[11px] font-extrabold text-amber-950">📝 此房近期單品更換紀錄（不拆散整組標配）</div>
-              <div id="furnViewerPartLogs" class="space-y-1 max-h-24 overflow-y-auto text-[11px] text-amber-900"></div>
+              <div class="text-[11px] font-extrabold text-amber-950">📝 此房近期「單品更換紀錄」（不動整組標配）</div>
+              <div id="furnViewerPartHistoryList" class="space-y-1 max-h-24 overflow-y-auto text-[11px] text-amber-900"></div>
             </div>
           </div>
         </div>
@@ -512,7 +514,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 class="text-xl font-bold text-slate-900">套房修繕與工單追蹤系統</h2>
-          <p class="text-sm text-slate-500 mt-0.5">已設定僅納入民國 115.12.15（2026-12-15）起之新報修資料，12/15 以前歷史紀錄自動略過</p>
+          <p class="text-sm text-slate-500 mt-0.5">已自動連線原 Google 報修試算表，僅納入民國 115.12.15（2026-12-15）起之新報修資料（支援手機單手卡片與後台直接改房號）</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <a href="https://docs.google.com/forms/d/e/1FAIpQLSfink3NqyuV782yeYMqwyc3d3xusjMNr40sMFu7u7si_hHc4g/viewform?usp=header" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold px-3.5 py-2.5 rounded-xl">
@@ -534,8 +536,8 @@
       <div class="bg-purple-50/90 border border-purple-200 rounded-2xl p-4 space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div class="text-sm font-bold text-purple-950">原 Google 表單報修自動連線（僅抓取 115.12.15 後資料）</div>
-            <div class="text-xs text-purple-800 mt-0.5">房客填寫原 Google 表單送出後，系統自動抓取最新回覆並顯示於下方看板</div>
+            <div class="text-sm font-bold text-purple-950">原 Google 表單報修自動連線（已內建專屬試算表 CSV・僅抓取 115.12.15 起資料）</div>
+            <div class="text-xs text-purple-800 mt-0.5">支援自動解析報修館別、房號、維修問題（房間/浴室/公共區域）、說明、照片/影片連結、是否同意自行進入與可維修時間</div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button type="button" onclick="syncFromGoogleFormSheet(true)" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl">
@@ -574,6 +576,7 @@
         </div>
       </div>
 
+      <!-- 棟別與狀態篩選列 -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="px-4 pt-3.5 pb-2.5 border-b border-slate-100 bg-slate-50/90 flex flex-wrap items-center gap-1.5">
           <span class="text-xs font-bold text-slate-500 mr-1">棟別篩選：</span>
@@ -586,18 +589,29 @@
             <button type="button" onclick="setRepairFilter('assigned')" id="rfilter-assigned" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border">🟡 已派工</button>
             <button type="button" onclick="setRepairFilter('done')" id="rfilter-done" class="px-3.5 py-1.5 rounded-xl text-xs font-bold border">🟢 已完工</button>
           </div>
-          <input type="text" id="repair-search" oninput="renderRepairView()" placeholder="搜尋房號、項目或描述..." class="w-full sm:w-64 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex bg-white p-0.5 rounded-xl border border-slate-200">
+              <button type="button" id="repair-layout-auto" onclick="setRepairLayoutMode('auto')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-900 text-white">自動版面</button>
+              <button type="button" id="repair-layout-mobile" onclick="setRepairLayoutMode('mobile')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600">📱 手機卡片</button>
+              <button type="button" id="repair-layout-desktop" onclick="setRepairLayoutMode('desktop')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600">💻 電腦表格</button>
+            </div>
+            <input type="text" id="repair-search" oninput="renderRepairView()" placeholder="搜尋房號、項目或描述..." class="w-full sm:w-56 px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-sm">
+          </div>
         </div>
-        <div class="overflow-x-auto">
+
+        <!-- 手機版單手卡片流（手機螢幕自動顯示，或點「📱 手機卡片」強制顯示） -->
+        <div id="repair-mobile-cards" class="md:hidden p-3.5 space-y-3 bg-slate-50/60"></div>
+
+        <!-- 電腦版總覽表格（電腦螢幕自動顯示，或點「💻 電腦表格」強制顯示） -->
+        <div id="repair-desktop-table-wrap" class="hidden md:block overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
               <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500">
                 <th class="py-3 px-3">工單編號 / 日期</th>
-                <th class="py-3 px-3">棟別 / 房號 / 房客</th>
-                <th class="py-3 px-3">報修項目與問題描述</th>
+                <th class="py-3 px-3">棟別 / 房號 / 房客（可直接修改）</th>
+                <th class="py-3 px-3">維修問題與說明</th>
                 <th class="py-3 px-3">上傳照片或影片</th>
-                <th class="py-3 px-3">是否同意維修人員自行進入</th>
-                <th class="py-3 px-3">可以維修的時間</th>
+                <th class="py-3 px-3">是否同意進入 &amp; 可維修時間</th>
                 <th class="py-3 px-3">維修金額</th>
                 <th class="py-3 px-3">處理狀態</th>
               </tr>
@@ -615,7 +629,7 @@
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h2 class="text-xl font-bold text-slate-900">網銀對帳與季節電費抄表系統</h2>
-          <p class="text-sm text-slate-500 mt-0.5">匯入網銀 Excel/CSV 明細或貼上交易紀錄，自動過濾銀行總餘額並比對帳號後五碼、無摺代號與姓名</p>
+          <p class="text-sm text-slate-500 mt-0.5">匯入網銀 Excel/CSV 明細或貼上交易紀錄，支援每月日常對帳與四棟學生套房 6 月開租首期大帳</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <label class="inline-flex items-center gap-1.5 bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm cursor-pointer">
@@ -623,14 +637,30 @@
             匯入網銀交易明細 (Excel/CSV/TXT)
             <input type="file" accept=".csv,.txt,.xlsx,.xls" onchange="importBankStatementFile(event)" class="hidden">
           </label>
-          <button type="button" onclick="exportBillingReconciliationCSV()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm">
+          <button type="button" onclick="exportActiveBillingCSV()" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm">
             <i data-lucide="download" class="w-4 h-4"></i>
-            匯出對帳結果報表
+            <span id="export-billing-btn-label">匯出對帳結果報表</span>
           </button>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+      <!-- 雙模式一鍵切換列 -->
+      <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200 gap-1">
+          <button type="button" id="bmode-monthly" onclick="switchBillingMode('monthly')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-2xs transition">
+            📅 每月固定對帳（全館10棟）
+          </button>
+          <button type="button" id="bmode-opening" onclick="switchBillingMode('opening')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+            🎓 6月開租首期大帳（四棟學生套房專用）
+          </button>
+        </div>
+        <div id="billing-mode-hint" class="text-xs font-bold text-slate-500">
+          目前檢視：每月固定租金、水費、垃圾費與季節電費抄表對帳
+        </div>
+      </div>
+
+      <!-- 模式 A：每月固定對帳控制列 -->
+      <div id="billing-monthly-controls" class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold text-slate-700">1. 對帳月份：</span>
@@ -644,9 +674,53 @@
         <div id="billing-building-tabs" class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100"></div>
       </div>
 
+      <!-- 模式 B：6月開租首期大帳控制列（限光屋一館、光屋二館 B棟、光屋二館 A棟、華盛街） -->
+      <div id="billing-opening-controls" class="hidden bg-white rounded-2xl p-4 sm:p-5 border-2 border-indigo-200 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-xs font-extrabold border border-amber-300">🎓 5月底通知・6月10日前匯款・做在6月帳</span>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">新學年度開租首期大帳（押金＋7-8月首期款／年繳優惠－訂金）</h3>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+              適用館別嚴格限定：<strong class="text-slate-800">光屋一館、光屋二館 B棟、光屋二館 A棟、華盛街</strong>（其餘 6 棟維持一般每月正常對帳）｜帳務歸屬：<span id="opening-collect-hint" class="font-bold text-indigo-700">116年6月帳</span>
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 bg-indigo-50 p-2 rounded-xl border border-indigo-200">
+            <span class="text-xs font-extrabold text-indigo-950 px-1">目標學年度：</span>
+            <div id="opening-year-tabs" class="flex flex-wrap gap-1"></div>
+            <button type="button" onclick="addNextAcademicYearFromOpening()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-2xs transition">
+              ＋ 新增下一學年度
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div class="bg-sky-50 border border-sky-200 rounded-xl p-3">
+            <div class="font-extrabold text-sky-950">📘 月繳方案（預設收 2 個月）</div>
+            <div class="text-sky-800 mt-1 leading-relaxed">新房客：押金(2個月) ＋ 7-8月租金(2個月) ＋ 維護/水/垃圾(2個月) − 訂金(預設$5,000)；續約免重收押金/訂金</div>
+          </div>
+          <div class="bg-purple-50 border border-purple-200 rounded-xl p-3">
+            <div class="font-extrabold text-purple-950">🌟 年繳方案（折半個月租金＋維護費）</div>
+            <div class="text-purple-800 mt-1 leading-relaxed">12個月租金＋維護/水/垃圾 − <strong>(半個月租金 ＋ 半個月設備維護費)</strong> ＋ 押金(新房客2個月/續約$0) − 訂金</div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+            <div class="font-extrabold text-amber-950">🏦 樓層自動對應匯款帳號</div>
+            <div class="text-amber-800 mt-1 leading-relaxed">依棟別與樓層自動帶入吳春生 / 吳春榮 / 吳啓霖 / 吳春其 / 吳啟銘 / 吳啟富 / 郭靖芳帳號，複製 LINE 明細自動附上</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div id="opening-building-tabs" class="flex flex-wrap items-center gap-1.5"></div>
+          <span id="opening-bldg-account-summary" class="text-xs font-bold text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-xl border border-indigo-200"></span>
+        </div>
+      </div>
+
+      <!-- 統計卡片 -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
-          <div class="text-xs font-medium text-slate-500">本期應收總金額</div>
+          <div id="billing-stat-expected-label" class="text-xs font-medium text-slate-500">本期應收總金額</div>
           <div id="billing-stat-expected" class="text-2xl font-bold text-slate-900 mt-1">$0</div>
         </div>
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
@@ -663,6 +737,7 @@
         </div>
       </div>
 
+      <!-- 網銀明細比對區 -->
       <div class="bg-sky-50/80 border border-sky-200/80 rounded-2xl p-4 space-y-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold text-sky-950">網銀交易明細比對區（自動過濾銀行總餘額，支援帳號後五碼、無摺代號 OF-004178 或姓名）</div>
@@ -682,7 +757,8 @@
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+      <!-- 模式 A 表格：每月固定對帳明細表 -->
+      <div id="billing-monthly-table-wrap" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -701,22 +777,31 @@
           </table>
         </div>
       </div>
+
+      <!-- 模式 B 表格：6月開租首期大帳明細表 -->
+      <div id="billing-opening-table-wrap" class="hidden bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse tabular-nums">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600">
+                <th class="py-3 px-3">房號 / 房客 / 後五碼</th>
+                <th class="py-3 px-3">通知方案 &amp; 身分 / 後台通融</th>
+                <th class="py-3 px-3">月租 / 維護 / 水 / 垃圾</th>
+                <th class="py-3 px-3">押金 / 訂金扣除</th>
+                <th class="py-3 px-3">年繳優惠折抵</th>
+                <th class="py-3 px-3">6月首期應收合計</th>
+                <th class="py-3 px-3">指定匯款銀行／帳號／戶名</th>
+                <th class="py-3 px-3">複製 LINE 明細</th>
+                <th class="py-3 px-3">網銀實收 / 對帳狀態</th>
+              </tr>
+            </thead>
+            <tbody id="opening-billing-table-body" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
   </main>
-
-  <!-- 彈窗：證件照片放大檢視 -->
-  <div id="modal-doc-lightbox" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="closeModal('modal-doc-lightbox')">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-3" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
-        <h3 id="doc-lightbox-title" class="font-bold text-sm text-slate-900">證件照片檢視</h3>
-        <button type="button" onclick="closeModal('modal-doc-lightbox')" class="text-slate-500 hover:text-slate-900 font-bold px-2">✕</button>
-      </div>
-      <div class="flex items-center justify-center bg-slate-100 rounded-xl p-2 max-h-[75vh] overflow-auto">
-        <img id="doc-lightbox-img" src="" alt="證件照片" class="max-w-full max-h-[70vh] object-contain rounded-lg">
-      </div>
-    </div>
-  </div>
 
   <!-- 彈窗：租客線上報修入口 -->
   <div id="modal-tenant-report" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
@@ -764,9 +849,8 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">是否可讓維修人員自行進入</label>
             <select id="report-allow-entry" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-              <option value="同意自行進入">同意自行進入</option>
-              <option value="不同意（需房客在場）">不同意（需房客在場）</option>
-              <option value="需先電話聯繫">需先電話聯繫</option>
+              <option value="是，同意讓維修人員可以自行進入">是，同意讓維修人員可以自行進入</option>
+              <option value="否，需先約定時間">否，需先約定時間</option>
             </select>
           </div>
           <div>
@@ -840,7 +924,7 @@
     </div>
   </div>
 
-  <!-- 彈窗：新增倉庫與盤點 -->
+  <!-- 彈窗：新增倉庫與盤點（支援下拉選單 + 直接打字輸入任何新備品） -->
   <div id="warehouseInventoryModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl max-w-xl w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-200 pb-3">
@@ -859,7 +943,8 @@
           <option value="repair">🟠 待修/清潔</option>
         </select>
         <div class="col-span-12">
-          <input type="text" id="whBatchCustomItemInput" placeholder="或直接輸入新備品名稱（有填寫則優先使用此名稱，如：門鎖電池、蓮蓬頭...）" class="w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <input type="text" id="whBatchCustomItemInput" placeholder="或直接打字輸入任何新備品名稱（如：門鎖電池、蓮蓬頭、變頻濾網...）"
+            class="w-full bg-white border border-emerald-300 focus:border-emerald-600 rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-900">
         </div>
         <div class="col-span-12 flex items-center justify-between pt-1">
           <div class="flex items-center gap-2">
@@ -887,6 +972,19 @@
       <div class="flex justify-end gap-2 pt-2">
         <button type="button" onclick="closeModal('customItemModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">取消</button>
         <button type="button" onclick="saveCustomItemName()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">加入選單</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 彈窗：證件照片放大檢視燈箱 -->
+  <div id="modal-doc-lightbox" class="fixed inset-0 bg-slate-950/85 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4" onclick="closeModal('modal-doc-lightbox')">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 shadow-2xl space-y-3" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <h3 id="doc-lightbox-title" class="font-bold text-sm text-slate-900">證件照片預覽</h3>
+        <button type="button" onclick="closeModal('modal-doc-lightbox')" class="text-slate-500 hover:text-slate-900 font-bold px-2">✕</button>
+      </div>
+      <div class="bg-slate-100 rounded-xl p-2 flex items-center justify-center max-h-[75vh] overflow-auto">
+        <img id="doc-lightbox-img" src="" alt="證件放大預覽" class="max-w-full max-h-[70vh] rounded-lg object-contain">
       </div>
     </div>
   </div>
@@ -925,13 +1023,12 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-    import { getFirestore, doc, collection, onSnapshot, writeBatch } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+    import { getFirestore, doc, collection, onSnapshot, writeBatch, deleteDoc } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
     const BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街', '水秀路', '鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
     const NON_ACADEMIC_YEAR_BUILDINGS = ['水秀路', '青山', '漢民2樓', '雅族', '張鈞'];
     const MAINTENANCE_FEE_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
     const ODD_BIMONTHLY_BUILDINGS = ['鳳陽', '青山', '漢民2樓', '雅族', '張鈞'];
-    const GUANGWU_LANDLORD_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'];
     const PRESET_LANDLORDS = ['吳春生', '吳孟澤', '吳啟富', '吳啟銘', '吳啓霖', '郭靖芳', '吳紫寧', '吳春美', '吳春其', '溫文雄', '孫陳惠勤', '張鈞'];
     const BUILDING_LANDLORD_OPTIONS = {
       '光屋一館': ['吳春生', '吳孟澤'],
@@ -946,53 +1043,28 @@
       '張鈞': ['張鈞']
     };
 
+    const DEFAULT_GFORM_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTOOdKccBYJcopN8PQq3JsGkV3tQnOEzqkWvnvIxCs8QDXhGj6wUW8fTm0RuaOHgjxXZKq1WSpJwDlF/pub?output=csv';
+
     const FURNITURE_CATEGORIES = {
-      '臥室床組': [
-        '單人床組(單人床、單人床架、單人保潔墊)',
-        '雙人床組(雙人床、雙人床架、雙人保潔墊)',
-        '單人床架',
-        '單人彈簧床墊',
-        '單人保潔墊',
-        '雙人床架',
-        '雙人彈簧床墊',
-        '雙人保潔墊',
-        '衣櫃'
-      ],
-      '桌椅收納': ['桌子', '椅子', '鞋架', '鐵層架', '雙人沙發', '沙發', '小方桌'],
-      '大型家電': [
-        '電視組(電視、MOD、遙控器)',
-        '電視',
-        'MOD(機上盒)',
-        '電視/MOD遙控器',
-        '冷氣機(含遙控器)',
-        '冷氣機',
-        '冷氣遙控器',
-        '電熱水爐',
-        '冰箱',
-        '洗衣機'
-      ],
-      '安全與門禁備品': [
-        '偵煙器',
-        '鑰匙組(鑰匙感應扣)',
-        '房門鑰匙',
-        '大門感應扣'
-      ]
+      '臥室床組': ['單人床組(單人床、單人床架、單人保潔墊)', '雙人床組(雙人床、雙人床架、雙人保潔墊)', '單人床架', '雙人床架', '單人床墊', '雙人床墊', '衣櫃'],
+      '桌椅收納': ['桌子', '椅子', '鞋架', '鐵層架', '沙發', '小方桌'],
+      '大型家電': ['電視組(電視、MOD、遙控器)', '冷氣機(含遙控器)', '電熱水爐', '冰箱', '洗衣機'],
+      '安全與門禁備品': ['偵煙器', '鑰匙組(鑰匙感應扣)'],
+      '單品配件備品': ['單人保潔墊', '雙人保潔墊', '單人彈簧床墊', '雙人彈簧床墊', '冷氣遙控器', '電視/MOD遙控器', 'MOD(機上盒)', '電視', '冷氣機', '房門鑰匙', '大門感應扣']
     };
 
     const SINGLE_REPLACE_PARTS = [
-      { category: '臥室床組', item: '雙人保潔墊' },
-      { category: '臥室床組', item: '單人保潔墊' },
-      { category: '臥室床組', item: '雙人彈簧床墊' },
-      { category: '臥室床組', item: '單人彈簧床墊' },
-      { category: '臥室床組', item: '雙人床架' },
-      { category: '臥室床組', item: '單人床架' },
-      { category: '大型家電', item: '冷氣遙控器' },
-      { category: '大型家電', item: '電視/MOD遙控器' },
-      { category: '大型家電', item: 'MOD(機上盒)' },
-      { category: '大型家電', item: '電視' },
-      { category: '大型家電', item: '冷氣機' },
-      { category: '安全與門禁備品', item: '大門感應扣' },
-      { category: '安全與門禁備品', item: '房門鑰匙' }
+      { item: '雙人保潔墊', category: '單品配件備品' },
+      { item: '單人保潔墊', category: '單品配件備品' },
+      { item: '冷氣遙控器', category: '單品配件備品' },
+      { item: '電視/MOD遙控器', category: '單品配件備品' },
+      { item: '大門感應扣', category: '單品配件備品' },
+      { item: '房門鑰匙', category: '單品配件備品' },
+      { item: '雙人彈簧床墊', category: '單品配件備品' },
+      { item: '單人彈簧床墊', category: '單品配件備品' },
+      { item: 'MOD(機上盒)', category: '單品配件備品' },
+      { item: '電視', category: '單品配件備品' },
+      { item: '冷氣機', category: '單品配件備品' }
     ];
 
     function isNonAcademicYearBuilding(b) {
@@ -1058,12 +1130,13 @@
       const rooms = [];
       const add = (building, roomNumber, floor, rent, colorTag = '', roomType = '', tenant = null, doorLock = '') => {
         const clean = roomNumber.replace(/\s+/g, '');
+        const defaultRoomAddr = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'].includes(building) ? '松福街56巷    號    樓' : '';
         rooms.push({
           id: `${building}-${clean}`,
           building,
           roomNumber,
-          roomAddress: GUANGWU_LANDLORD_BUILDINGS.includes(building) ? '松福街56巷    號    樓' : '',
           floor,
+          roomAddress: defaultRoomAddr,
           rent,
           doorLock,
           colorTag,
@@ -1099,17 +1172,16 @@
         sLayout.forEach(it => {
           const code = `S${f}${it.suf}`;
           const tName = gw1Names[code] || '';
-          add('光屋一館', code, `${f}樓`, it.rent, it.color, it.type, tName ? { name: tName, rent: it.rent, deposit: it.rent * 2, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' } : null);
+          add('光屋一館', code, `${f}樓`, it.rent, it.color, it.type, tName ? { name: tName, rent: it.rent, deposit: it.rent * 2, maintenanceFee: 0, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' } : null);
         });
       }
       ['05', '06', '07', '08', '09', '10', '11'].forEach((suf, i) => {
         const code = `S6${suf}`;
         const tName = gw1Names[code] || '';
         const rType = i % 2 === 1 ? '大房間' : '中房間';
-        add('光屋一館', code, '6樓', 7000, 'blue', rType, tName ? { name: tName, rent: 7000, deposit: 14000, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' } : null);
+        add('光屋一館', code, '6樓', 7000, 'blue', rType, tName ? { name: tName, rent: 7000, deposit: 14000, maintenanceFee: 0, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' } : null);
       });
 
-      // 光屋二館 B棟 (1~5樓)
       const gw2BColors = {
         'T101': 'green', 'T102': 'blue', 'T103': 'yellow', 'T105': 'blue', 'T106': 'green', 'T107': 'blue', 'T108': 'yellow', 'T109': 'yellow', 'T110': 'yellow', 'T111': 'green', 'T112': 'blue', 'T113': 'yellow',
         'T201': 'green', 'T202': 'blue', 'T203': 'yellow', 'T205': 'blue', 'T206': 'green', 'T207': 'blue', 'T208': 'yellow', 'T209': 'yellow', 'T210': 'yellow', 'T211': 'green', 'T212': 'blue', 'T213': 'yellow',
@@ -1122,11 +1194,10 @@
           const code = `T${f}${suf}`;
           const rType = idx % 2 === 0 ? '小房間' : '大房間';
           const rent = rType === '小房間' ? 6000 : 7000;
-          add('光屋二館 B棟', code, `${f}樓`, rent, gw2BColors[code] || '', rType, { name: `B棟住戶_${code}`, rent, deposit: rent * 2, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
+          add('光屋二館 B棟', code, `${f}樓`, rent, gw2BColors[code] || '', rType, { name: `B棟住戶_${code}`, rent, deposit: rent * 2, maintenanceFee: 0, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
         });
       }
 
-      // 光屋二館 A棟 (1~5樓)
       const gw2AColors = {
         'T115': 'green', 'T116': 'blue', 'T117': 'yellow', 'T118': 'blue', 'T120': 'green', 'T121': 'blue', 'T122': 'yellow', 'T123': 'yellow', 'T125': 'yellow', 'T126': 'green', 'T127': 'blue', 'T129': 'yellow', 'T131': 'green',
         'T215': 'green', 'T216': 'blue', 'T217': 'yellow', 'T218': 'blue', 'T220': 'green', 'T221': 'blue', 'T222': 'yellow', 'T223': 'yellow', 'T225': 'yellow', 'T226': 'green', 'T227': 'blue', 'T229': 'yellow', 'T231': 'green',
@@ -1139,11 +1210,10 @@
           const code = `T${f}${suf}`;
           const rType = idx % 2 === 0 ? '小房間' : '大房間';
           const rent = rType === '小房間' ? 6000 : 7000;
-          add('光屋二館 A棟', code, `${f}樓`, rent, gw2AColors[code] || '', rType, { name: `A棟住戶_${code}`, rent, deposit: rent * 2, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
+          add('光屋二館 A棟', code, `${f}樓`, rent, gw2AColors[code] || '', rType, { name: `A棟住戶_${code}`, rent, deposit: rent * 2, maintenanceFee: 0, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
         });
       }
 
-      // 華盛街
       const huashengColors = {
         'H201': 'yellow', 'H205': 'blue', 'H207': 'green',
         'H301': 'yellow', 'H302': 'blue', 'H303': 'green', 'H305': 'blue', 'H307': 'yellow',
@@ -1152,10 +1222,9 @@
         'H605': 'blue'
       };
       ['H201', 'H205', 'H207', 'H301', 'H302', 'H303', 'H305', 'H307', 'H405', 'H407', 'H501', 'H505', 'H507', 'H605'].forEach(code => {
-        add('華盛街', code, `${code[1]}樓`, 6000, huashengColors[code] || '', '中房間', { name: `華盛住戶_${code}`, rent: 6000, deposit: 12000, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
+        add('華盛街', code, `${code[1]}樓`, 6000, huashengColors[code] || '', '中房間', { name: `華盛住戶_${code}`, rent: 6000, deposit: 12000, maintenanceFee: 0, waterFee: 100, garbageFee: 100, electricityRate: 5, leaseStart: '2026-07-01', leaseEnd: '2027-06-30' });
       });
 
-      // 水秀路（社會人士館別）
       const shuixiuColors = {
         'W201': 'green', 'W202': 'blue', 'W203': 'yellow', 'W205': 'blue', 'W206': 'green',
         'W301': 'green', 'W302': 'blue', 'W303': 'yellow', 'W305': 'blue', 'W306': 'green',
@@ -1166,29 +1235,24 @@
         add('水秀路', code, `${code[1]}樓`, 6200, shuixiuColors[code] || '', '中房間', null);
       });
 
-      // 鳳陽
       ['店面', '1A', '2A', '2B', '2C', '2D', '2E', '2F', '3A', '3B(小間)', '3C', '3D', '3E', '3F', '4A', '4C', '4D', '4E', '4F', '5A', '5B', '5C'].forEach(code => {
         add('鳳陽', code, /^\d/.test(code) ? `${code[0]}樓` : '1樓', 6000, '', '中房間', null);
       });
 
-      // 青山（社會人士館別）
       ['41-1', '43-1', '43-2', '101', '201', '202', '203', '205', '207', '208', '301', '303', '305', '306', '307', '308', '401', '402', '403', '405', '407', '408', '501', '503', '505', '508'].forEach(code => {
-        add('青山', code, code.length === 3 ? `${code[0]}樓` : '1樓', 6000, '', '中房間', { name: `青山住戶_${code}`, rent: 6000, deposit: 12000, waterFee: 100, electricityRate: 5 });
+        add('青山', code, code.length === 3 ? `${code[0]}樓` : '1樓', 6000, '', '中房間', { name: `青山住戶_${code}`, rent: 6000, deposit: 12000, maintenanceFee: 0, waterFee: 100, garbageFee: 0, electricityRate: 5 });
       });
 
-      // 漢民2樓（社會人士館別）
       for (let i = 1; i <= 22; i++) {
         if (i === 4 || i === 14) continue;
         const code = `A${String(i).padStart(2, '0')}`;
-        add('漢民2樓', code, '2樓', 5800, 'green', '中房間', { name: `漢民住戶_${code}`, rent: 5800, deposit: 11600, waterFee: 100, electricityRate: 5 });
+        add('漢民2樓', code, '2樓', 5800, 'green', '中房間', { name: `漢民住戶_${code}`, rent: 5800, deposit: 11600, maintenanceFee: 0, waterFee: 100, garbageFee: 0, electricityRate: 5 });
       }
 
-      // 雅族（社會人士館別）
       ['2-1', '2-2', '2-3', '2-5', '2-6', '2-7', '3-1', '3-2', '3-3', '3-5', '3-6', '3-7', '4-1', '4-2', '4-3', '4-5', '4-6', '4-7', '5-1', '5-2', '5-3', '5-5', '5-6', '5-7', '6-1', '6-2'].forEach(code => {
-        add('雅族', code, `${code[0]}樓`, 6500, '', '中房間', { name: `雅族住戶_${code}`, rent: 6500, deposit: 13000, waterFee: 100, electricityRate: 5 });
+        add('雅族', code, `${code[0]}樓`, 6500, '', '中房間', { name: `雅族住戶_${code}`, rent: 6500, deposit: 13000, maintenanceFee: 0, waterFee: 100, garbageFee: 0, electricityRate: 5 });
       });
 
-      // 張鈞（社會人士館別）
       ['C101', 'C102', 'C201', 'C202', 'C203', 'C301', 'C302', 'C303'].forEach(code => {
         add('張鈞', code, `${code[1]}樓`, 6000, '', '中房間', null);
       });
@@ -1197,7 +1261,7 @@
     }
 
     function isRepairOnOrAfterCutoff(dateStr) {
-      if (!dateStr) return true;
+      if (!dateStr) return false;
       const clean = String(dateStr).trim();
       const rocMatch = clean.match(/^(\d{2,3})[./-](\d{1,2})[./-](\d{1,2})/);
       if (rocMatch && Number(rocMatch[1]) < 1900) {
@@ -1213,7 +1277,7 @@
         const d = String(adMatch[3]).padStart(2, '0');
         return `${y}-${m}-${d}` >= '2026-12-15';
       }
-      return true;
+      return false;
     }
 
     let state = {
@@ -1232,9 +1296,14 @@
       adminColor: 'all',
       repairFilter: 'all',
       repairBuilding: 'all',
+      repairLayoutMode: 'auto',
+      billingMode: 'monthly',
       billingMonth: new Date().toISOString().slice(0, 7),
       billingBuilding: '光屋一館',
       billingFilter: 'all',
+      openingAcademicYear: 116,
+      openingBuilding: '光屋一館',
+      openingBillingRecords: {},
       bankTransactions: [],
       repairs: [],
       landlords: getDefaultLandlords(),
@@ -1245,7 +1314,7 @@
         stock: [],
         schedules: [],
         logs: [],
-        actionTab: 'transfer_in',
+        actionTab: 'single_replace',
         viewerBuilding: '光屋一館',
         viewerRoom: 'S101',
         diffBuilding: '光屋一館',
@@ -1256,14 +1325,15 @@
         form: {
           sourceWarehouse: '光屋一館六樓倉庫',
           targetWarehouse: '光屋一館二樓倉庫',
-          category: '臥室床組',
-          item: '單人床組(單人床、單人床架、單人保潔墊)',
+          category: '單品配件備品',
+          item: '雙人保潔墊',
           qty: 1,
           building: '光屋一館',
           room: 'S101',
           reclaimDest: 'backup',
+          oldPartDest: 'scrap',
           statusTransition: 'repair_to_backup',
-          note: '新房客入住補齊'
+          note: '單品配件更換'
         }
       }
     };
@@ -1284,6 +1354,7 @@
             id: `y${yr}-${r.id}`,
             status: 'vacant',
             tenant: null,
+            partHistory: [],
             defaultMaintenanceFee: fees.maintenanceFee,
             defaultWaterFee: fees.waterFee,
             defaultGarbageFee: fees.garbageFee
@@ -1309,7 +1380,6 @@
       return ensureAcademicYearRooms(state.currentAcademicYear);
     }
 
-    // 學生資料一鍵自動解析填入
     function autoFillStudentPasteData() {
       const raw = (document.getElementById('student-paste-textarea')?.value || '').trim();
       if (!raw) {
@@ -1345,7 +1415,6 @@
       showToast('⚡ 已自動辨識並填入學生資料，請確認後按儲存！', 'success');
     }
 
-    // 歷年舊房客搜尋快捷帶入
     function searchLegacyTenants(query) {
       const box = document.getElementById('legacy-tenant-results');
       if (!box) return;
@@ -1411,14 +1480,14 @@
       if (curRoom) {
         curRoom.tenant = {
           ...(curRoom.tenant || {}),
-          idFrontImg: t.idFrontImg || '',
-          idBackImg: t.idBackImg || '',
-          studentCardImg: t.studentCardImg || ''
+          idFrontImage: t.idFrontImage || '',
+          idBackImage: t.idBackImage || '',
+          studentCardImage: t.studentCardImage || ''
         };
         renderAdminDetail();
       }
 
-      showToast(`已帶入「${t.name}」的完整個資、證件照片與 ${state.currentAcademicYear} 學年度費用設定！`, 'success');
+      showToast(`已帶入「${t.name}」的完整個資、證件照與 ${state.currentAcademicYear} 學年度費用設定！`, 'success');
     }
 
     function addNextAcademicYear() {
@@ -1460,6 +1529,7 @@
           repairs: state.repairs,
           landlords: state.landlords,
           billingRecords: state.billingRecords,
+          openingBillingRecords: state.openingBillingRecords,
           furniture: state.furniture
         }));
       } catch (e) {}
@@ -1475,9 +1545,13 @@
           if (parsed.repairs) state.repairs = parsed.repairs.filter(r => isRepairOnOrAfterCutoff(r.createdAt));
           if (parsed.landlords) state.landlords = { ...getDefaultLandlords(), ...parsed.landlords };
           if (parsed.billingRecords) state.billingRecords = parsed.billingRecords;
+          if (parsed.openingBillingRecords) state.openingBillingRecords = parsed.openingBillingRecords;
           if (parsed.furniture) state.furniture = { ...state.furniture, ...parsed.furniture };
         }
       } catch (e) {}
+      if (!localStorage.getItem('smart_suite_gform_csv_url')) {
+        localStorage.setItem('smart_suite_gform_csv_url', DEFAULT_GFORM_CSV_URL);
+      }
       ensureAcademicYearRooms(115);
     }
 
@@ -1502,6 +1576,7 @@
         batch.set(doc(db, 'artifacts', APP_ID, 'public', 'data', 'meta', 'config'), {
           landlords: state.landlords,
           billingRecords: state.billingRecords,
+          openingBillingRecords: state.openingBillingRecords,
           academicYears: state.academicYears,
           futureYears,
           furniture: state.furniture
@@ -1552,7 +1627,13 @@
 
         onSnapshot(collection(db, 'artifacts', APP_ID, 'public', 'data', 'repairs'), snap => {
           if (isSavingCloud || snap.empty) return;
-          state.repairs = snap.docs.map(d => d.data()).filter(r => isRepairOnOrAfterCutoff(r.createdAt));
+          const allDocs = snap.docs.map(d => d.data());
+          const validDocs = allDocs.filter(r => isRepairOnOrAfterCutoff(r.createdAt));
+          const invalidDocs = allDocs.filter(r => !isRepairOnOrAfterCutoff(r.createdAt));
+          invalidDocs.forEach(bad => {
+            if (bad.id) deleteDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'repairs', bad.id)).catch(() => {});
+          });
+          state.repairs = validDocs;
           saveLocalState();
           renderRepairView();
           updateBadges();
@@ -1563,6 +1644,7 @@
           const data = snap.data();
           if (data.landlords) state.landlords = { ...getDefaultLandlords(), ...data.landlords };
           if (data.billingRecords) state.billingRecords = data.billingRecords;
+          if (data.openingBillingRecords) state.openingBillingRecords = data.openingBillingRecords;
           if (data.academicYears) state.academicYears = data.academicYears;
           if (data.futureYears) {
             Object.entries(data.futureYears).forEach(([yr, list]) => {
@@ -1605,6 +1687,7 @@
         }
       });
       if (tab === 'furniture') initDiffEditorFromRoom(state.furniture.diffBuilding, state.furniture.diffRoom);
+      if (tab === 'repair') syncFromGoogleFormSheet(false);
       renderAll();
     }
 
@@ -1862,8 +1945,8 @@
         }).join('');
     }
 
-    // 證件照片壓縮與拖拉／Ctrl+V 貼上處理
-    function compressImageDataUrl(fileOrBlob) {
+    // 證件照片自動壓縮與儲存（支援從 LINE 拖拉、Ctrl+V 貼上與檔案選擇）
+    function compressImageBlobToDataUrl(fileOrBlob) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = ev => {
@@ -1891,128 +1974,113 @@
       });
     }
 
-    async function setRoomDocumentPhoto(roomId, fieldKey, fileOrBlob) {
-      if (!fileOrBlob || !String(fileOrBlob.type || '').startsWith('image/')) {
-        showToast('請放入圖片檔案（JPG / PNG / 截圖）', 'warning');
+    async function applyDocImageFile(roomId, fieldKey, fileOrBlob) {
+      if (!fileOrBlob || !fileOrBlob.type.startsWith('image/')) {
+        showToast('請拖拉或貼上圖片檔案', 'warning');
         return;
       }
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room) return;
       try {
-        const dataUrl = await compressImageDataUrl(fileOrBlob);
-        room.tenant = room.tenant || {};
+        const dataUrl = await compressImageBlobToDataUrl(fileOrBlob);
+        if (!room.tenant) room.tenant = {};
         room.tenant[fieldKey] = dataUrl;
         renderAdminDetail();
-        syncAllToCloud();
-        const label = fieldKey === 'idFrontImg' ? '身分證正面' : fieldKey === 'idBackImg' ? '身分證反面' : '學生證正面';
-        showToast(`✅ 已存入「${label}」照片並同步雲端！`, 'success');
+        syncAllToCloud(false);
+        const label = fieldKey === 'idFrontImage' ? '身分證正面' : fieldKey === 'idBackImage' ? '身分證反面' : '學生證正面';
+        showToast(`✅ 已存入「${label}」照片`, 'success');
       } catch (err) {
         showToast('圖片處理失敗，請再試一次', 'warning');
       }
     }
 
-    function handleDocPhotoDrop(e, roomId, fieldKey) {
+    function handleDocDrop(e, roomId, fieldKey) {
       e.preventDefault();
       e.currentTarget.classList.remove('ring-2', 'ring-sky-500', 'bg-sky-50');
       const file = e.dataTransfer?.files?.[0];
-      if (file) {
-        setRoomDocumentPhoto(roomId, fieldKey, file);
-        return;
-      }
-      const html = e.dataTransfer?.getData('text/html') || '';
-      const srcMatch = html.match(/src=["']([^"']+)["']/i);
-      if (srcMatch && srcMatch[1] && srcMatch[1].startsWith('data:image/')) {
-        const room = currentYearRooms().find(r => r.id === roomId);
-        if (room) {
-          room.tenant = room.tenant || {};
-          room.tenant[fieldKey] = srcMatch[1];
-          renderAdminDetail();
-          syncAllToCloud();
-          showToast('✅ 已存入拖拉的證件照片！', 'success');
-        }
-      }
+      if (file) applyDocImageFile(roomId, fieldKey, file);
     }
 
-    function handleDocPhotoPaste(e, roomId, fieldKey) {
+    function handleDocPaste(e, roomId, fieldKey) {
       const items = e.clipboardData?.items || [];
-      for (let i = 0; i < items.length; i++) {
-        if (items[i].type.indexOf('image') !== -1) {
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
           e.preventDefault();
-          const blob = items[i].getAsFile();
-          if (blob) setRoomDocumentPhoto(roomId, fieldKey, blob);
+          const blob = item.getAsFile();
+          if (blob) applyDocImageFile(roomId, fieldKey, blob);
           return;
         }
       }
+      showToast('剪貼簿中目前沒有圖片（請在 LINE 對圖片按右鍵「複製」後再貼上）', 'warning');
     }
 
-    function handleDocPhotoFileInput(e, roomId, fieldKey) {
+    function handleDocFileInput(e, roomId, fieldKey) {
       const file = e.target.files?.[0];
-      if (file) setRoomDocumentPhoto(roomId, fieldKey, file);
-      e.target.value = '';
+      if (file) applyDocImageFile(roomId, fieldKey, file);
     }
 
-    function clearRoomDocumentPhoto(roomId, fieldKey) {
+    function clearDocImage(roomId, fieldKey) {
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room || !room.tenant) return;
       room.tenant[fieldKey] = '';
       renderAdminDetail();
-      syncAllToCloud();
-      showToast('已清除該證件照片', 'info');
+      syncAllToCloud(false);
+      showToast('已清除該張證件照片', 'info');
     }
 
-    function openDocImageLightbox(roomId, fieldKey, title) {
-      const room = currentYearRooms().find(r => r.id === roomId);
-      const src = room?.tenant?.[fieldKey];
+    function openDocImageLightbox(title, src) {
       if (!src) return;
       document.getElementById('doc-lightbox-title').textContent = title;
       document.getElementById('doc-lightbox-img').src = src;
       openModal('modal-doc-lightbox');
     }
 
-    // 後台單房家具調整（維持整組標配）
-    function syncAdminAddFurnItems() {
+    function updateAdminRoomFurnitureQty(roomId, idx, delta) {
+      const room = currentYearRooms().find(r => r.id === roomId);
+      if (!room || !room.furniture || !room.furniture[idx]) return;
+      room.furniture[idx].qty += delta;
+      if (room.furniture[idx].qty <= 0) {
+        room.furniture.splice(idx, 1);
+      }
+      renderAdminDetail();
+      renderFurnRoomViewer();
+      syncAllToCloud(false);
+    }
+
+    function syncAdminAddFurnItemDropdown() {
       const cat = document.getElementById('admin-add-furn-cat')?.value;
       const itemSel = document.getElementById('admin-add-furn-item');
       if (!cat || !itemSel) return;
-      const list = state.furniture.categories[cat] || [];
-      itemSel.innerHTML = list.map(it => `<option value="${it}">${it}</option>`).join('');
+      const items = state.furniture.categories[cat] || [];
+      itemSel.innerHTML = items.map(it => `<option value="${it}">${it}</option>`).join('');
     }
 
-    function addFurnitureToAdminRoom(roomId) {
+    function addAdminRoomFurnitureItem(roomId) {
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room) return;
-      const cat = document.getElementById('admin-add-furn-cat')?.value || '臥室床組';
+      const category = document.getElementById('admin-add-furn-cat')?.value || '臥室床組';
       const item = document.getElementById('admin-add-furn-item')?.value;
       if (!item) return;
       room.furniture = room.furniture || [];
       const ex = room.furniture.find(i => i.item === item);
       if (ex) ex.qty += 1;
-      else room.furniture.push({ item, category: cat, qty: 1 });
+      else room.furniture.push({ item, category, qty: 1 });
       renderAdminDetail();
-      syncAllToCloud();
+      renderFurnRoomViewer();
+      syncAllToCloud(false);
       showToast(`已將「${item}」加入 ${room.roomNumber}`, 'success');
     }
 
-    function adjustAdminRoomFurnitureQty(roomId, itemName, delta) {
-      const room = currentYearRooms().find(r => r.id === roomId);
-      if (!room || !room.furniture) return;
-      const idx = room.furniture.findIndex(i => i.item === itemName);
-      if (idx === -1) return;
-      room.furniture[idx].qty += delta;
-      if (room.furniture[idx].qty <= 0) room.furniture.splice(idx, 1);
-      renderAdminDetail();
-      syncAllToCloud();
-    }
-
-    function applyRoomPresetFurniture(roomId) {
+    function applyRoomPresetInAdmin(roomId) {
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room) return;
-      const rType = document.getElementById('edit-r-roomtype')?.value || room.roomType || '中房間';
-      room.roomType = rType;
-      room.furniture = getRoomFurniturePreset(rType);
+      const selType = document.getElementById('edit-r-roomtype')?.value ?? room.roomType;
+      room.roomType = selType;
+      room.furniture = getRoomFurniturePreset(selType);
       renderAdminDetail();
-      syncAllToCloud();
-      showToast(`已為 ${room.roomNumber} 套用「${rType}」標準設備清單`, 'success');
+      renderFurnRoomViewer();
+      syncAllToCloud(false);
+      showToast(`已套用「${selType || '標準套房'}」標配清單（共 ${room.furniture.length} 項）`, 'success');
     }
 
     function renderAdminDetail() {
@@ -2026,14 +2094,44 @@
       const t = room.tenant || {};
       const defaultFees = getDefaultRecurringFees(room.building, state.currentAcademicYear);
       const furnList = room.furniture || [];
-      const furnCats = Object.keys(state.furniture.categories);
-      const isGuangwu = GUANGWU_LANDLORD_BUILDINGS.includes(room.building);
-      const currentRoomAddress = room.roomAddress !== undefined ? room.roomAddress : (isGuangwu ? '松福街56巷    號    樓' : '');
-      const docSlots = [
-        { key: 'idFrontImg', label: '身分證正面', img: t.idFrontImg || '' },
-        { key: 'idBackImg', label: '身分證反面', img: t.idBackImg || '' },
-        { key: 'studentCardImg', label: '學生證正面', img: t.studentCardImg || '' }
-      ];
+      const isGuangwuRoom = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'].includes(room.building);
+      const currentRoomAddr = room.roomAddress !== undefined ? room.roomAddress : (isGuangwuRoom ? '松福街56巷    號    樓' : '');
+      const idFrontImg = t.idFrontImage || '';
+      const idBackImg = t.idBackImage || '';
+      const studentCardImg = t.studentCardImage || '';
+      const cats = Object.keys(state.furniture.categories);
+      const firstCatItems = state.furniture.categories[cats[0]] || [];
+
+      const renderDocSlot = (fieldKey, title, imgData) => `
+        <div tabindex="0"
+          ondragover="event.preventDefault(); this.classList.add('ring-2','ring-sky-500','bg-sky-50');"
+          ondragleave="this.classList.remove('ring-2','ring-sky-500','bg-sky-50');"
+          ondrop="handleDocDrop(event, '${room.id}', '${fieldKey}')"
+          onpaste="handleDocPaste(event, '${room.id}', '${fieldKey}')"
+          class="border-2 border-dashed border-slate-300 focus:border-sky-500 focus:outline-none rounded-xl p-2.5 bg-white transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-extrabold text-slate-800">${title}</span>
+            <div class="flex items-center gap-1">
+              <label class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">
+                選檔
+                <input type="file" accept="image/*" onchange="handleDocFileInput(event, '${room.id}', '${fieldKey}')" class="hidden">
+              </label>
+              ${imgData ? `<button type="button" onclick="clearDocImage('${room.id}', '${fieldKey}')" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-[11px] font-bold text-rose-600">清除</button>` : ''}
+            </div>
+          </div>
+          ${imgData ? `
+            <div onclick="openDocImageLightbox('${room.roomNumber} - ${title}', '${imgData}')" class="cursor-pointer group relative rounded-lg overflow-hidden border border-slate-200 bg-slate-100 h-28 flex items-center justify-center">
+              <img src="${imgData}" alt="${title}" class="w-full h-full object-cover">
+              <div class="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[11px] font-bold">點擊放大</div>
+            </div>
+          ` : `
+            <div class="h-28 rounded-lg bg-slate-50 flex flex-col items-center justify-center text-center px-2 text-[11px] text-slate-400 leading-snug">
+              <span>📥 從 LINE 拖拉至此</span>
+              <span>或點框框 Ctrl+V 貼上</span>
+            </div>
+          `}
+        </div>
+      `;
 
       panel.innerHTML = `
         <form onsubmit="saveRoomDetail(event, '${room.id}')" class="space-y-4">
@@ -2047,7 +2145,6 @@
             </button>
           </div>
 
-          <!-- 一鍵貼上學生資料 + 歷年舊房客快捷搜尋 -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
             <div class="space-y-1.5">
               <div class="text-xs font-extrabold text-slate-800">📋 一鍵貼上學生資料自動填入</div>
@@ -2085,20 +2182,26 @@
               <input type="text" id="edit-t-phone" value="${t.phone || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">緊急聯絡人</label>
-              <input type="text" id="edit-t-emg-name" value="${t.emergencyName || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">聯絡人電話</label>
-              <input type="text" id="edit-t-emg-phone" value="${t.emergencyPhone || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">身分證字號</label>
               <input type="text" id="edit-t-id" value="${t.idCard || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm uppercase">
             </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">緊急聯絡人 / 電話</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input type="text" id="edit-t-emg-name" value="${t.emergencyName || ''}" placeholder="姓名" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
+                <input type="text" id="edit-t-emg-phone" value="${t.emergencyPhone || ''}" placeholder="電話" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-sm">
+              </div>
+            </div>
+          </div>
+
+          ${isGuangwuRoom ? `
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">租賃標的門牌地址（光屋一、二館每間房可獨立微調幾號幾樓）</label>
+              <input type="text" id="edit-r-address" value="${currentRoomAddr}" placeholder="松福街56巷    號    樓" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+            </div>
+          ` : ''}
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">房間牆壁顏色</label>
               <select id="edit-r-color" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white font-semibold">
@@ -2164,15 +2267,9 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">租賃標的門牌地址（光屋一、二館可獨立微調幾號幾樓）</label>
-              <input type="text" id="edit-r-address" value="${currentRoomAddress}" placeholder="例如：松福街56巷    號    樓" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">房客戶籍 / 通訊地址</label>
-              <input type="text" id="edit-t-addr" value="${t.address || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
-            </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">戶籍 / 通訊地址</label>
+            <input type="text" id="edit-t-addr" value="${t.address || ''}" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm">
           </div>
 
           <div>
@@ -2181,90 +2278,48 @@
           </div>
 
           <!-- 證件照片存檔（整齊三格並排：身分證正面、身分證反面、學生證正面） -->
-          <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="bg-sky-50/60 border border-sky-200 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-1">
               <span class="text-xs font-extrabold text-sky-950">🪪 證件照片存檔（可直接從 LINE 拖拉圖片進框框，或點選框框按 Ctrl+V 貼上）</span>
-              <span class="text-[11px] font-semibold text-sky-700">自動壓縮優化・雲端同步保存</span>
+              <span class="text-[11px] text-sky-700">自動壓縮・雲端同步</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              ${docSlots.map(slot => `
-                <div tabindex="0"
-                  ondragover="event.preventDefault(); this.classList.add('ring-2','ring-sky-500','bg-sky-50');"
-                  ondragleave="this.classList.remove('ring-2','ring-sky-500','bg-sky-50');"
-                  ondrop="handleDocPhotoDrop(event, '${room.id}', '${slot.key}')"
-                  onpaste="handleDocPhotoPaste(event, '${room.id}', '${slot.key}')"
-                  class="bg-white border-2 border-dashed border-sky-300 focus:border-sky-600 focus:outline-none rounded-xl p-2.5 flex flex-col justify-between gap-2 transition">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-extrabold text-slate-800">${slot.label}</span>
-                    <div class="flex items-center gap-1">
-                      <label class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">
-                        選擇檔案
-                        <input type="file" accept="image/*" onchange="handleDocPhotoFileInput(event, '${room.id}', '${slot.key}')" class="hidden">
-                      </label>
-                      ${slot.img ? `<button type="button" onclick="clearRoomDocumentPhoto('${room.id}', '${slot.key}')" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">清除</button>` : ''}
-                    </div>
-                  </div>
-                  ${slot.img ? `
-                    <div onclick="openDocImageLightbox('${room.id}', '${slot.key}', '${room.building} ${room.roomNumber} - ${slot.label}')" class="relative group cursor-zoom-in rounded-lg overflow-hidden border border-slate-200 bg-slate-100 h-28 flex items-center justify-center">
-                      <img src="${slot.img}" alt="${slot.label}" class="w-full h-full object-cover">
-                      <span class="absolute bottom-1 right-1 px-2 py-0.5 rounded bg-slate-900/80 text-white text-[10px] font-bold">點擊放大</span>
-                    </div>
-                  ` : `
-                    <div class="h-28 rounded-lg bg-slate-50 flex flex-col items-center justify-center text-center px-2 text-[11px] text-slate-500 leading-relaxed select-none">
-                      <span class="text-base mb-0.5">📥</span>
-                      <span>將 LINE 圖片拖拉至此</span>
-                      <span>或點此框框按 <strong>Ctrl+V</strong> 貼上</span>
-                    </div>
-                  `}
-                </div>
-              `).join('')}
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              ${renderDocSlot('idFrontImage', '身分證正面', idFrontImg)}
+              ${renderDocSlot('idBackImage', '身分證反面', idBackImg)}
+              ${renderDocSlot('studentCardImage', '學生證正面', studentCardImg)}
             </div>
           </div>
 
-          <!-- 房內現有家具設備雙向同步區（上方維持乾淨整組標配） -->
+          <!-- 房內現有家具設備（維持乾淨整組標配，支援直接調整與套用標配） -->
           <div class="bg-emerald-50/60 border border-emerald-200 rounded-2xl p-3.5 space-y-2.5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-xs font-extrabold text-emerald-950">📦 房內現有家具設備（共 ${furnList.reduce((s, i) => s + i.qty, 0)} 件・與庫存即時同步）</span>
               <div class="flex items-center gap-2">
-                <button type="button" onclick="applyRoomPresetFurniture('${room.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold">🔄 套用目前房型標配</button>
-                <button type="button" onclick="state.furniture.viewerBuilding='${room.building}'; state.furniture.viewerRoom='${room.roomNumber}'; switchTab('furniture');" class="text-xs font-bold text-emerald-700 underline">前往庫存 / 單品更換 ➔</button>
+                <button type="button" onclick="applyRoomPresetInAdmin('${room.id}')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[11px] font-bold">🔄 套用房型標配</button>
+                <button type="button" onclick="state.furniture.viewerBuilding='${room.building}'; state.furniture.viewerRoom='${room.roomNumber}'; switchTab('furniture');" class="text-xs font-bold text-emerald-700 underline">前往庫存調撥 ➔</button>
               </div>
             </div>
 
-            <!-- 後台直接新增單項家具列 -->
-            <div class="flex flex-wrap items-center gap-1.5 bg-white/90 p-2 rounded-xl border border-emerald-200">
-              <select id="admin-add-furn-cat" onchange="syncAdminAddFurnItems()" class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-bold">
-                ${furnCats.map(c => `<option value="${c}">${c}</option>`).join('')}
+            <div class="flex flex-wrap items-center gap-1.5 bg-white/80 p-2 rounded-xl border border-emerald-200/80">
+              <select id="admin-add-furn-cat" onchange="syncAdminAddFurnItemDropdown()" class="bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold">
+                ${cats.map(c => `<option value="${c}">${c}</option>`).join('')}
               </select>
-              <select id="admin-add-furn-item" class="flex-1 min-w-[140px] bg-slate-50 border border-slate-300 rounded-lg px-2 py-1.5 text-xs font-extrabold">
-                ${(state.furniture.categories[furnCats[0]] || []).map(it => `<option value="${it}">${it}</option>`).join('')}
+              <select id="admin-add-furn-item" class="flex-1 min-w-[140px] bg-slate-50 border border-slate-300 rounded-lg px-2 py-1 text-xs font-extrabold">
+                ${firstCatItems.map(it => `<option value="${it}">${it}</option>`).join('')}
               </select>
-              <button type="button" onclick="addFurnitureToAdminRoom('${room.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">＋ 加入此房</button>
+              <button type="button" onclick="addAdminRoomFurnitureItem('${room.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0">＋ 加入此房</button>
             </div>
 
-            <!-- 房內家具清單（維持精簡整組標配，可用 − / ＋ 調整件數） -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-              ${furnList.map(it => `
-                <div class="px-2.5 py-1.5 rounded-xl bg-white border border-emerald-200 flex items-center justify-between gap-2">
-                  <span class="text-xs font-bold text-slate-800 truncate">${it.item}</span>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button type="button" onclick="adjustAdminRoomFurnitureQty('${room.id}', '${it.item}', -1)" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-extrabold text-xs flex items-center justify-center">−</button>
-                    <span class="min-w-[1.5rem] text-center text-xs font-extrabold text-emerald-700">×${it.qty}</span>
-                    <button type="button" onclick="adjustAdminRoomFurnitureQty('${room.id}', '${it.item}', 1)" class="w-6 h-6 rounded-md bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 font-extrabold text-xs flex items-center justify-center">＋</button>
-                  </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${furnList.map((it, idx) => `
+                <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-white border border-emerald-200 text-[11px] font-bold text-slate-800">
+                  <span>${it.item}</span>
+                  <button type="button" onclick="updateAdminRoomFurnitureQty('${room.id}', ${idx}, -1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-extrabold leading-none">−</button>
+                  <span class="text-emerald-700 font-extrabold min-w-[1.1rem] text-center">${it.qty}</span>
+                  <button type="button" onclick="updateAdminRoomFurnitureQty('${room.id}', ${idx}, 1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 font-extrabold leading-none">＋</button>
                 </div>
-              `).join('') || '<div class="col-span-2 text-xs text-slate-400 py-2">尚未設定家具（可點上方「套用目前房型標配」或下拉新增）</div>'}
+              `).join('') || '<span class="text-xs text-slate-400">尚未設定家具，可點上方「🔄 套用房型標配」或下拉新增</span>'}
             </div>
-
-            <!-- 該房單品更換歷程（下方獨立顯示，不影響上方整組清單） -->
-            ${Array.isArray(room.partHistory) && room.partHistory.length > 0 ? `
-              <div class="bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 space-y-1">
-                <div class="text-[11px] font-extrabold text-amber-950">🔧 此房單品更換紀錄（只扣單品倉庫、維持上方整組標配）</div>
-                <div class="space-y-1 max-h-24 overflow-y-auto text-[11px] text-amber-900">
-                  ${room.partHistory.map(p => `<div class="bg-white/80 px-2 py-0.5 rounded border border-amber-200/70">• ${p.time}：更換 <strong>${p.item} ×${p.qty}</strong>（${p.oldAction}）</div>`).join('')}
-                </div>
-              </div>
-            ` : ''}
           </div>
 
           <div class="pt-2 flex justify-end">
@@ -2283,7 +2338,8 @@
       const nameVal = document.getElementById('edit-t-name').value.trim();
       const rentVal = Number(document.getElementById('edit-t-rent').value || 0);
       room.rent = rentVal;
-      room.roomAddress = (document.getElementById('edit-r-address')?.value || '').trim();
+      const addrEl = document.getElementById('edit-r-address');
+      if (addrEl) room.roomAddress = addrEl.value.trim();
       room.doorLock = (document.getElementById('edit-r-doorlock')?.value || '').trim();
       room.colorTag = document.getElementById('edit-r-color')?.value || '';
       room.roomType = document.getElementById('edit-r-roomtype')?.value || '';
@@ -2297,8 +2353,8 @@
           name: nameVal,
           occupation: (document.getElementById('edit-t-occupation')?.value || '').trim(),
           occupants: Number(document.getElementById('edit-t-occupants')?.value || 1),
-          phone: document.getElementById('edit-t-phone').value.trim(),
-          idCard: document.getElementById('edit-t-id').value.trim(),
+          phone: (document.getElementById('edit-t-phone')?.value || '').trim(),
+          idCard: (document.getElementById('edit-t-id')?.value || '').trim(),
           emergencyName: (document.getElementById('edit-t-emg-name')?.value || '').trim(),
           emergencyPhone: (document.getElementById('edit-t-emg-phone')?.value || '').trim(),
           rent: rentVal,
@@ -2306,7 +2362,7 @@
           licensePlate: document.getElementById('edit-t-plate').value.trim(),
           maintenanceFee: Number(document.getElementById('edit-t-maintenance')?.value || 0),
           waterFee: Number(document.getElementById('edit-t-water').value || 0),
-          garbageFee: Number(document.getElementById('edit-t-garbage')?.value || 0),
+          garbageFee: Number(document.getElementById('edit-t-garbage').value || 0),
           accountLast5: document.getElementById('edit-t-acc').value.trim(),
           leaseStart: document.getElementById('edit-t-start').value,
           leaseEnd: document.getElementById('edit-t-end').value,
@@ -2346,10 +2402,9 @@
       const colorTag = document.getElementById('new-room-color')?.value || '';
       if (!roomNumber) return;
       const id = `${building}-${roomNumber}`;
+      const defaultRoomAddr = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟'].includes(building) ? '松福街56巷    號    樓' : '';
       const newObj = {
-        id, building, roomNumber,
-        roomAddress: GUANGWU_LANDLORD_BUILDINGS.includes(building) ? '松福街56巷    號    樓' : '',
-        floor, rent, doorLock: '', colorTag, roomType,
+        id, building, roomNumber, floor, roomAddress: defaultRoomAddr, rent, doorLock: '', colorTag, roomType,
         status: 'vacant', tenant: null, furniture: getRoomFurniturePreset(roomType), partHistory: []
       };
       currentYearRooms().push(newObj);
@@ -2363,16 +2418,16 @@
 
     function exportSelectedBuildingCSV() {
       const targetBldg = document.getElementById('export-building-select')?.value || state.selectedBuilding;
-      const headers = ['學年度', '棟別', '房號', '樓層', '租賃門牌地址', '狀態', '住戶姓名', '科系/職業', '電話', '身分證字號', '車牌', '帳號後五碼', '月租金', '押金', '設備維護費', '水費', '垃圾清運費', '租期起日', '租期訖日', '地址', '房東姓名', '房東地址'];
+      const headers = ['學年度', '棟別', '房號', '樓層', '租賃門牌地址', '狀態', '住戶姓名', '科系/職業', '電話', '身分證字號', '車牌', '帳號後五碼', '月租金', '押金', '水費', '垃圾清運費', '租期起日', '租期訖日', '地址', '房東姓名', '房東地址'];
       const ll = state.landlords[targetBldg] || {};
       const yrLabel = isNonAcademicYearBuilding(targetBldg) ? '長期名冊' : `${state.currentAcademicYear}學年度`;
       const rows = currentYearRooms().filter(r => r.building === targetBldg).map(r => {
         const t = r.tenant || {};
-        const rAddr = r.roomAddress !== undefined ? r.roomAddress : (GUANGWU_LANDLORD_BUILDINGS.includes(r.building) ? '松福街56巷    號    樓' : '');
+        const rAddr = r.roomAddress !== undefined ? r.roomAddress : (['光屋一館', '光屋二館 B棟', '光屋二館 A棟'].includes(r.building) ? '松福街56巷    號    樓' : '');
         return [
           yrLabel, r.building, r.roomNumber, r.floor || '', rAddr, getRoomStatus(r) === 'vacant' ? '空房' : '已出租',
           t.name || '', t.occupation || '', t.phone || '', t.idCard || '', t.licensePlate || '', t.accountLast5 || '',
-          t.rent ?? r.rent ?? 0, t.deposit ?? 0, t.maintenanceFee ?? 0, t.waterFee ?? 0, t.garbageFee ?? 0,
+          t.rent ?? r.rent ?? 0, t.deposit ?? 0, t.waterFee ?? 0, t.garbageFee ?? 0,
           t.leaseStart || '', t.leaseEnd || '', t.address || '', ll.name || '', ll.address || ''
         ];
       });
@@ -2396,69 +2451,71 @@
       openModal('modal-confirm');
     }
 
-    // 家具庫存與年度換約比對邏輯
-    function switchFurnActionTab(tab) {
-      state.furniture.actionTab = tab;
-      ['transfer_in', 'part_replace', 'reclaim', 'purchase', 'status_change'].forEach(t => {
-        const btn = document.getElementById(`ftab-${t}`);
-        if (btn) btn.className = t === tab ? 'py-2 px-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white' : 'py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600';
-      });
-      renderFurnActionForm();
-    }
-
-    function quickSearchFurnStock(keyword) {
-      const inp = document.getElementById('furnStockSearchInput');
+    // 家具庫存與跨倉庫搜尋
+    function quickSearchWarehouseItem(keyword) {
+      const inp = document.getElementById('warehouseItemSearchInput');
       if (inp) inp.value = keyword;
-      renderFurnStockSearchResult();
+      renderWarehouseItemSearchResults();
     }
 
-    function applySearchHitToAction(wh, itemName, cat) {
+    function clearWarehouseItemSearch() {
+      const inp = document.getElementById('warehouseItemSearchInput');
+      if (inp) inp.value = '';
+      renderWarehouseItemSearchResults();
+    }
+
+    function applyWarehouseSearchHit(wh, item, category) {
+      const isSinglePart = SINGLE_REPLACE_PARTS.some(p => p.item === item) || category === '單品配件備品';
       state.furniture.form.sourceWarehouse = wh;
-      state.furniture.form.item = itemName;
-      state.furniture.form.category = cat || '臥室床組';
-      const isSinglePart = SINGLE_REPLACE_PARTS.some(p => p.item === itemName);
-      switchFurnActionTab(isSinglePart ? 'part_replace' : 'transfer_in');
-      showToast(`已帶入「${wh}」的 ${itemName}，請選擇房號執行！`, 'success');
+      state.furniture.form.category = category;
+      state.furniture.form.item = item;
+      state.furniture.form.qty = 1;
+      switchFurnActionTab(isSinglePart ? 'single_replace' : 'transfer_in');
+      document.getElementById('furnActionFormArea')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(`已帶入「${wh}」的 ${item}，請選擇目標房號`, 'success');
     }
 
-    function renderFurnStockSearchResult() {
-      const box = document.getElementById('furnStockSearchResult');
-      const q = (document.getElementById('furnStockSearchInput')?.value || '').trim().toLowerCase();
+    function renderWarehouseItemSearchResults() {
+      const box = document.getElementById('warehouseItemSearchResults');
       if (!box) return;
+      const q = (document.getElementById('warehouseItemSearchInput')?.value || '').trim().toLowerCase();
       if (!q) {
-        box.classList.add('hidden');
-        box.innerHTML = '';
+        box.innerHTML = `<div class="text-xs text-indigo-700/80">💡 輸入或點擊上方按鈕（如「遙控器」），系統會立刻顯示哪幾個倉庫有貨與件數。</div>`;
         return;
       }
-      box.classList.remove('hidden');
+
       const hits = state.furniture.stock.filter(s =>
         (s.backupQty > 0 || s.repairQty > 0) &&
-        String(s.item || '').toLowerCase().includes(q)
+        (s.item.toLowerCase().includes(q) || (s.category || '').toLowerCase().includes(q))
       );
+
       if (hits.length === 0) {
-        box.innerHTML = `<div class="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">❌ 目前所有倉庫中都找不到包含「${q}」的庫存（備用 0 件、待修 0 件）</div>`;
+        box.innerHTML = `<div class="bg-white border border-amber-300 rounded-xl p-3 text-xs font-bold text-amber-800">⚠️ 目前所有倉庫都找不到符合「${q}」的備品庫存（可用下方「＋ 新購入庫」或倉庫「＋ 盤點／輸入新備品」登錄）。</div>`;
         return;
       }
-      const totalBackup = hits.reduce((sum, h) => sum + Number(h.backupQty || 0), 0);
-      const totalRepair = hits.reduce((sum, h) => sum + Number(h.repairQty || 0), 0);
+
+      const totalBackup = hits.reduce((s, h) => s + h.backupQty, 0);
+      const totalRepair = hits.reduce((s, h) => s + h.repairQty, 0);
+
       box.innerHTML = `
         <div class="space-y-2">
-          <div class="text-xs font-extrabold text-sky-950">
-            ✅ 搜尋「${q}」共在 <strong>${hits.length}</strong> 筆庫存找到（全館合計：🔵 庫房備用 <strong>${totalBackup}</strong> 件、🟠 待修／清潔 <strong>${totalRepair}</strong> 件）：
+          <div class="text-xs font-extrabold text-indigo-950">
+            找到 ${hits.length} 筆庫存紀錄（全館合計：🔵 庫房備用 <span class="text-emerald-700">${totalBackup}</span> 件、🟠 待修 <span class="text-amber-700">${totalRepair}</span> 件）：
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             ${hits.map(h => `
-              <div class="bg-white border border-sky-200 rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-2xs">
+              <div class="bg-white border border-indigo-200 rounded-xl p-3 flex items-center justify-between gap-2 shadow-2xs">
                 <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-slate-900 truncate">📍 ${h.warehouse}</div>
-                  <div class="text-xs font-bold text-sky-800 truncate mt-0.5">${h.item}</div>
-                  <div class="text-[11px] font-bold mt-0.5">
-                    <span class="text-emerald-700">🔵 備用 ${h.backupQty} 件</span>
-                    ${h.repairQty > 0 ? `<span class="text-amber-700 ml-1.5">🟠 待修 ${h.repairQty} 件</span>` : ''}
+                  <div class="text-xs font-extrabold text-slate-900">📦 ${h.warehouse}</div>
+                  <div class="text-xs font-bold text-indigo-800 truncate mt-0.5">${h.item}</div>
+                  <div class="flex items-center gap-1.5 mt-1 text-[11px] font-extrabold">
+                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800">🔵 備用 ${h.backupQty}</span>
+                    ${h.repairQty > 0 ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800">🟠 待修 ${h.repairQty}</span>` : ''}
                   </div>
                 </div>
                 ${h.backupQty > 0 ? `
-                  <button type="button" onclick="applySearchHitToAction('${h.warehouse}', '${h.item}', '${h.category || ''}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shrink-0">
+                  <button type="button" onclick="applyWarehouseSearchHit('${h.warehouse}', '${h.item}', '${h.category}')"
+                    class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold shrink-0">
                     立即調用 ➔
                   </button>
                 ` : ''}
@@ -2469,8 +2526,36 @@
       `;
     }
 
+    function adjustWarehouseStockDirect(wh, item, field, delta) {
+      const idx = state.furniture.stock.findIndex(s => s.warehouse === wh && s.item === item);
+      if (idx === -1) return;
+      const row = state.furniture.stock[idx];
+      row[field] = Math.max(0, (row[field] || 0) + delta);
+      if (row.backupQty === 0 && row.repairQty === 0) {
+        state.furniture.stock.splice(idx, 1);
+      }
+      appendFurnLog(delta > 0 ? '＋ 庫存盤點加數量' : '− 庫存盤點減數量', item, Math.abs(delta), wh, field === 'backupQty' ? '🔵 庫房備用' : '🟠 待修', '倉庫看板直接微調');
+      renderAll();
+      syncAllToCloud(false);
+    }
+
+    function switchFurnActionTab(tab) {
+      state.furniture.actionTab = tab;
+      ['single_replace', 'transfer_in', 'reclaim', 'purchase', 'status_change'].forEach(t => {
+        const btn = document.getElementById(`ftab-${t}`);
+        if (!btn) return;
+        if (t === tab) {
+          btn.className = t === 'single_replace'
+            ? 'py-2 px-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950'
+            : 'py-2 px-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 text-white';
+        } else {
+          btn.className = 'py-2 px-1.5 rounded-lg text-xs font-bold text-slate-600';
+        }
+      });
+      renderFurnActionForm();
+    }
+
     function renderWarehouseDashboard() {
-      renderFurnStockSearchResult();
       const grid = document.getElementById('warehouseCardsGrid');
       if (!grid) return;
       const f = state.furniture;
@@ -2487,12 +2572,22 @@
               </div>
               <div class="space-y-1.5 max-h-56 overflow-y-auto text-xs">
                 ${items.length === 0 ? `<div class="py-6 text-center text-slate-400">目前為空（0 件）</div>` : items.map(it => `
-                  <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-1.5">
-                    <span class="font-bold text-slate-800 truncate">${it.item}</span>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <button type="button" onclick="adjustWarehouseStockDirect('${wh}', '${it.item}', -1)" title="減少 1 件備用" class="w-5 h-5 rounded bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-700 font-extrabold flex items-center justify-center">−</button>
-                      <span class="font-extrabold text-sky-700 px-0.5">備${it.backupQty}${it.repairQty > 0 ? ` 修${it.repairQty}` : ''}</span>
-                      <button type="button" onclick="adjustWarehouseStockDirect('${wh}', '${it.item}', 1)" title="增加 1 件備用" class="w-5 h-5 rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-700 font-extrabold flex items-center justify-center">＋</button>
+                  <div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 space-y-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-bold text-slate-800 truncate">${it.item}</span>
+                      <span class="font-extrabold text-sky-700 shrink-0">備${it.backupQty} 修${it.repairQty}</span>
+                    </div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 pt-0.5 border-t border-slate-100">
+                      <div class="flex items-center gap-1">
+                        <span>備用:</span>
+                        <button type="button" onclick="adjustWarehouseStockDirect('${wh}', '${it.item}', 'backupQty', -1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-rose-100 font-extrabold text-slate-700">−</button>
+                        <button type="button" onclick="adjustWarehouseStockDirect('${wh}', '${it.item}', 'backupQty', 1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-emerald-100 font-extrabold text-slate-700">＋</button>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <span>待修:</span>
+                        <button type="button" onclick="adjustWarehouseStockDirect('${wh}', '${it.item}', 'repairQty', -1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-rose-100 font-extrabold text-slate-700">−</button>
+                        <button type="button" onclick="adjustWarehouseStockDirect('${wh}', '${it.item}', 'repairQty', 1)" class="w-5 h-5 rounded bg-slate-100 hover:bg-amber-100 font-extrabold text-slate-700">＋</button>
+                      </div>
                     </div>
                   </div>
                 `).join('')}
@@ -2506,25 +2601,6 @@
       }).join('');
     }
 
-    function adjustWarehouseStockDirect(wh, itemName, delta) {
-      const idx = state.furniture.stock.findIndex(s => s.warehouse === wh && s.item === itemName);
-      if (idx === -1) return;
-      const row = state.furniture.stock[idx];
-      if (delta > 0) {
-        row.backupQty += delta;
-        appendFurnLog('＋ 盤點數量調整', itemName, delta, '手動微調', `${wh}（🔵 備用）`, '');
-      } else {
-        if (row.backupQty > 0) row.backupQty -= 1;
-        else if (row.repairQty > 0) row.repairQty -= 1;
-        appendFurnLog('－ 盤點數量調整', itemName, 1, wh, '數量減 1', '');
-        if (row.backupQty <= 0 && row.repairQty <= 0) {
-          state.furniture.stock.splice(idx, 1);
-        }
-      }
-      renderAll();
-      syncAllToCloud();
-    }
-
     function renderFurnActionForm() {
       const box = document.getElementById('furnActionFormArea');
       if (!box) return;
@@ -2534,21 +2610,23 @@
       const whOpts = sel => f.warehouses.map(w => `<option value="${w}" ${w === sel ? 'selected' : ''}>${w}</option>`).join('');
       const cats = Object.keys(f.categories);
       const items = f.categories[form.category] || [];
-      if (!items.includes(form.item) && items.length > 0 && tab !== 'part_replace') form.item = items[0];
+      if (!items.includes(form.item) && items.length > 0) form.item = items[0];
 
-      if (tab === 'part_replace') {
-        if (!SINGLE_REPLACE_PARTS.some(p => p.item === form.item) && !form.customPartInput) {
-          form.item = SINGLE_REPLACE_PARTS[0].item;
-          form.category = SINGLE_REPLACE_PARTS[0].category;
-        }
+      if (tab === 'single_replace') {
+        const currentPart = SINGLE_REPLACE_PARTS.some(p => p.item === form.item) ? form.item : SINGLE_REPLACE_PARTS[0].item;
+        form.item = currentPart;
+        form.category = '單品配件備品';
+        const stockRow = f.stock.find(s => s.warehouse === form.sourceWarehouse && s.item === currentPart);
+        const availCount = stockRow ? stockRow.backupQty : 0;
+
         box.innerHTML = `
-          <div class="bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-900 font-bold">
-            💡 單品更換模式：可從選單挑選或<strong>直接輸入任何備品名稱</strong>，只扣除倉庫該件備品，<strong>不會拆散房間上方 12～13 項整組標配</strong>。
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950 font-semibold">
+            💡 <strong>單品更換模式（不動整組標配）</strong>：只從倉庫扣 1 件新品補進房間並寫入更換紀錄，房間上方 12～13 項整組標配保持乾淨整齊。
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">1. 出貨倉庫</label>
-              <select onchange="state.furniture.form.sourceWarehouse=this.value" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold">${whOpts(form.sourceWarehouse)}</select>
+              <label class="block text-xs font-bold text-slate-600 mb-1">1. 領出新品的倉庫</label>
+              <select onchange="state.furniture.form.sourceWarehouse=this.value; renderFurnActionForm();" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold">${whOpts(form.sourceWarehouse)}</select>
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-600 mb-1">2. 目標棟別 / 房號</label>
@@ -2562,17 +2640,18 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">3. 選擇要更換的單品（或下方自行輸入）</label>
-              <select onchange="const p=SINGLE_REPLACE_PARTS.find(x=>x.item===this.value); state.furniture.form.item=this.value; if(p) state.furniture.form.category=p.category;" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold">
-                ${SINGLE_REPLACE_PARTS.map(p => `<option value="${p.item}" ${p.item === form.item ? 'selected' : ''}>${p.item}</option>`).join('')}
+              <label class="block text-xs font-bold text-slate-600 mb-1">3. 選擇單品備品（或下方自行輸入）</label>
+              <select onchange="state.furniture.form.item=this.value; renderFurnActionForm();" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold">
+                ${SINGLE_REPLACE_PARTS.map(p => `<option value="${p.item}" ${p.item === currentPart ? 'selected' : ''}>${p.item}</option>`).join('')}
               </select>
-              <input type="text" id="furnCustomPartNameInput" value="${form.customPartInput || ''}" oninput="state.furniture.form.customPartInput=this.value" placeholder="或直接輸入其他備品名稱..." class="mt-1.5 w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+              <input type="text" id="furnCustomSinglePartInput" placeholder="或直接輸入其他備品名稱..." class="mt-1.5 w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">
+              <div class="text-[11px] text-sky-700 font-bold mt-1">該倉庫目前備用：${availCount} 件</div>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">4. 換下來的舊品處理</label>
-              <select onchange="state.furniture.form.reclaimDest=this.value" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold">
-                <option value="scrap" ${form.reclaimDest === 'scrap' ? 'selected' : ''}>⚫ 舊品報廢丟棄</option>
-                <option value="repair" ${form.reclaimDest === 'repair' ? 'selected' : ''}>🟠 舊品收回倉庫待修／清洗</option>
+              <label class="block text-xs font-bold text-slate-600 mb-1">4. 換下來的舊品去向</label>
+              <select onchange="state.furniture.form.oldPartDest=this.value" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold">
+                <option value="scrap" ${form.oldPartDest === 'scrap' ? 'selected' : ''}>⚫ 舊品直接報廢丟棄</option>
+                <option value="repair" ${form.oldPartDest === 'repair' ? 'selected' : ''}>🟠 舊品收回倉庫待修／清洗</option>
               </select>
             </div>
           </div>
@@ -2580,7 +2659,7 @@
             <span class="text-xs font-extrabold text-slate-700">更換數量</span>
             <div class="flex items-center gap-2">
               <button type="button" onclick="state.furniture.form.qty=Math.max(1, state.furniture.form.qty-1); renderFurnActionForm();" class="w-8 h-8 rounded-lg bg-white border font-extrabold">−</button>
-              <span class="text-base font-extrabold text-emerald-700 px-2">${form.qty}</span>
+              <span class="text-base font-extrabold text-amber-700 px-2">${form.qty}</span>
               <button type="button" onclick="state.furniture.form.qty+=1; renderFurnActionForm();" class="w-8 h-8 rounded-lg bg-white border font-extrabold">＋</button>
             </div>
           </div>
@@ -2612,11 +2691,11 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">品項（下拉挑選或下方自行輸入）</label>
+            <label class="block text-xs font-bold text-slate-600 mb-1">品項（或下方直接輸入新備品）</label>
             <select onchange="state.furniture.form.item=this.value" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-extrabold">
               ${items.map(it => `<option value="${it}" ${it === form.item ? 'selected' : ''}>${it}</option>`).join('')}
             </select>
-            ${tab === 'purchase' ? `<input type="text" id="furnCustomPurchaseInput" value="${form.customPurchaseInput || ''}" oninput="state.furniture.form.customPurchaseInput=this.value" placeholder="或直接輸入新購買備品名稱..." class="mt-1.5 w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">` : ''}
+            ${tab === 'purchase' ? `<input type="text" id="furnCustomPurchaseItemInput" placeholder="或直接輸入任何新備品名稱..." class="mt-1.5 w-full bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 text-xs font-bold">` : ''}
           </div>
         </div>
         <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
@@ -2637,48 +2716,42 @@
       const qty = form.qty;
       const roomObj = currentYearRooms().find(r => r.building === form.building && r.roomNumber.toUpperCase() === form.room.toUpperCase());
 
-      if (tab === 'part_replace') {
-        const customPart = (form.customPartInput || '').trim();
-        const targetItemName = customPart || form.item;
-        if (customPart) {
-          const catList = f.categories[form.category] || f.categories['安全與門禁備品'];
-          if (catList && !catList.includes(customPart)) catList.push(customPart);
-          if (!SINGLE_REPLACE_PARTS.some(p => p.item === customPart)) {
-            SINGLE_REPLACE_PARTS.unshift({ category: form.category || '安全與門禁備品', item: customPart });
-          }
-          form.customPartInput = '';
+      if (tab === 'single_replace') {
+        const customSingle = (document.getElementById('furnCustomSinglePartInput')?.value || '').trim();
+        const targetItem = customSingle || form.item;
+        if (customSingle && !f.categories['單品配件備品'].includes(customSingle)) {
+          f.categories['單品配件備品'].push(customSingle);
         }
-        const row = f.stock.find(s => s.warehouse === form.sourceWarehouse && s.item === targetItemName);
-        if (!row || row.backupQty < qty) return showToast(`「${form.sourceWarehouse}」的 ${targetItemName} 備用不足`, 'warning');
+        const row = f.stock.find(s => s.warehouse === form.sourceWarehouse && s.item === targetItem);
+        if (!row || row.backupQty < qty) return showToast(`「${form.sourceWarehouse}」的 ${targetItem} 備用不足`, 'warning');
         row.backupQty -= qty;
-        const oldActionLabel = form.reclaimDest === 'repair' ? '舊品收回待修／清洗' : '舊品報廢丟棄';
-        if (form.reclaimDest === 'repair') {
+        if (form.oldPartDest === 'repair') {
           row.repairQty += qty;
         }
+        const destLabel = form.oldPartDest === 'scrap' ? '舊品直接報廢' : '舊品收回倉庫待修/洗';
         if (roomObj) {
           roomObj.partHistory = roomObj.partHistory || [];
           roomObj.partHistory.unshift({
             time: new Date().toISOString().slice(0, 10),
-            item: targetItemName,
+            item: targetItem,
             qty,
-            oldAction: oldActionLabel
+            note: `${destLabel}（從 ${form.sourceWarehouse} 領出新品）`
           });
         }
-        appendFurnLog('🔧 單品更換', targetItemName, qty, form.sourceWarehouse, `${form.building} ${form.room}（${oldActionLabel}）`, '維持房間整組標配不變');
+        f.viewerBuilding = form.building;
+        f.viewerRoom = form.room.toUpperCase();
+        appendFurnLog('🔧 單品更換(不動整組)', targetItem, qty, form.sourceWarehouse, `${form.building} ${form.room}（${destLabel}）`, '');
       } else if (tab === 'purchase') {
-        const customPurchase = (form.customPurchaseInput || '').trim();
-        const targetItemName = customPurchase || form.item;
-        if (customPurchase) {
-          if (!f.categories[form.category].includes(customPurchase)) {
-            f.categories[form.category].push(customPurchase);
-          }
-          form.item = customPurchase;
-          form.customPurchaseInput = '';
+        const customPurchase = (document.getElementById('furnCustomPurchaseItemInput')?.value || '').trim();
+        const targetItem = customPurchase || form.item;
+        if (customPurchase && !(f.categories[form.category] || []).includes(customPurchase)) {
+          f.categories[form.category] = f.categories[form.category] || [];
+          f.categories[form.category].push(customPurchase);
         }
-        let row = f.stock.find(s => s.warehouse === form.targetWarehouse && s.item === targetItemName);
-        if (!row) { row = { warehouse: form.targetWarehouse, category: form.category, item: targetItemName, backupQty: 0, repairQty: 0 }; f.stock.push(row); }
+        let row = f.stock.find(s => s.warehouse === form.targetWarehouse && s.item === targetItem);
+        if (!row) { row = { warehouse: form.targetWarehouse, category: form.category, item: targetItem, backupQty: 0, repairQty: 0 }; f.stock.push(row); }
         row.backupQty += qty;
-        appendFurnLog('＋ 新購入庫', targetItemName, qty, '廠商新購', `${form.targetWarehouse}（🔵 備用）`, '');
+        appendFurnLog('＋ 新購入庫', targetItem, qty, '廠商新購', `${form.targetWarehouse}（🔵 備用）`, '');
       } else if (tab === 'transfer_in') {
         const row = f.stock.find(s => s.warehouse === form.sourceWarehouse && s.item === form.item);
         if (!row || row.backupQty < qty) return showToast('該倉庫備用數量不足', 'warning');
@@ -2698,6 +2771,12 @@
         if (!row) { row = { warehouse: form.targetWarehouse, category: form.category, item: form.item, backupQty: 0, repairQty: 0 }; f.stock.push(row); }
         row.backupQty += qty;
         appendFurnLog('↙ 從房收回', form.item, qty, `${form.building} ${form.room}`, `${form.targetWarehouse}（🔵 備用）`, '');
+      } else if (tab === 'status_change') {
+        const row = f.stock.find(s => s.warehouse === form.sourceWarehouse && s.item === form.item);
+        if (!row || row.repairQty < qty) return showToast('該倉庫待修數量不足', 'warning');
+        row.repairQty -= qty;
+        row.backupQty += qty;
+        appendFurnLog('🔄 修好轉備用', form.item, qty, `${form.sourceWarehouse}(待修)`, `${form.sourceWarehouse}(備用)`, '');
       }
       renderAll();
       syncAllToCloud();
@@ -2711,12 +2790,14 @@
         chips.innerHTML = BUILDINGS.map(b => `<button type="button" onclick="state.furniture.viewerBuilding='${b}'; renderFurnRoomViewer();" class="px-2 py-1 rounded-lg text-xs font-bold border ${f.viewerBuilding === b ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">${b}</button>`).join('');
       }
       const clean = (f.viewerRoom || '').trim().toUpperCase();
+      const inp = document.getElementById('furnViewerRoomInput');
+      if (inp && inp.value !== clean) inp.value = clean;
       const is6th = (f.viewerBuilding === '光屋二館 A棟' || f.viewerBuilding === '光屋二館 B棟') && /^[A-Z]*6/.test(clean);
       document.getElementById('furnViewerFloorWarning')?.classList.toggle('hidden', !is6th);
 
       const rec = currentYearRooms().find(r => r.building === f.viewerBuilding && r.roomNumber.toUpperCase() === clean);
       const items = rec?.furniture || [];
-      const pLogs = rec?.partHistory || [];
+      const history = rec?.partHistory || [];
       document.getElementById('furnViewerRoomTitle').textContent = `${f.viewerBuilding} ${clean} 房`;
       document.getElementById('furnViewerTypeBadge').textContent = is6th ? '無套房(倉庫)' : (rec?.roomType || '標準套房');
       document.getElementById('furnViewerRoomCount').textContent = `共 ${items.reduce((s, i) => s + i.qty, 0)} 件`;
@@ -2724,11 +2805,11 @@
       if (listEl) {
         listEl.innerHTML = items.length === 0 ? `<div class="py-6 text-center text-slate-400">尚無配置資料</div>` : items.map(it => `<div class="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 flex justify-between font-bold"><span>${it.item}</span><span class="text-emerald-700">×${it.qty}</span></div>`).join('');
       }
-      const pLogEl = document.getElementById('furnViewerPartLogs');
-      if (pLogEl) {
-        pLogEl.innerHTML = pLogs.length === 0
-          ? `<div class="text-amber-700/70">尚無單品更換紀錄</div>`
-          : pLogs.map(p => `<div class="bg-white/80 rounded px-2 py-0.5 border border-amber-200/70">• ${p.time}：更換 <strong>${p.item} ×${p.qty}</strong>（${p.oldAction}）</div>`).join('');
+      const histEl = document.getElementById('furnViewerPartHistoryList');
+      if (histEl) {
+        histEl.innerHTML = history.length === 0
+          ? `<div class="text-amber-700/70">尚無單品配件更換紀錄</div>`
+          : history.map(h => `<div class="bg-white/90 border border-amber-200 rounded px-2 py-1">• ${h.time} 更換 <strong>${h.item} ×${h.qty}</strong>（${h.note}）</div>`).join('');
       }
     }
 
@@ -2869,8 +2950,7 @@
       state.furniture.whStagedItems = [];
       state.furniture.whBatchQty = 1;
       document.getElementById('whModalNameSection').classList.remove('hidden');
-      const customInp = document.getElementById('whBatchCustomItemInput');
-      if (customInp) customInp.value = '';
+      document.getElementById('whBatchCustomItemInput').value = '';
       document.getElementById('whBatchCategory').innerHTML = Object.keys(state.furniture.categories).map(c => `<option value="${c}">${c}</option>`).join('');
       syncWhBatchItemDropdown();
       renderWhStagedList();
@@ -2881,8 +2961,7 @@
       state.furniture.whStagedItems = [];
       state.furniture.whBatchQty = 1;
       document.getElementById('whModalNameSection').classList.add('hidden');
-      const customInp = document.getElementById('whBatchCustomItemInput');
-      if (customInp) customInp.value = '';
+      document.getElementById('whBatchCustomItemInput').value = '';
       document.getElementById('whBatchCategory').innerHTML = Object.keys(state.furniture.categories).map(c => `<option value="${c}">${c}</option>`).join('');
       syncWhBatchItemDropdown();
       renderWhStagedList();
@@ -2903,15 +2982,11 @@
       const itemName = customName || document.getElementById('whBatchItem').value;
       if (!itemName) return;
       if (customName) {
+        state.furniture.categories[cat] = state.furniture.categories[cat] || [];
         if (!state.furniture.categories[cat].includes(customName)) {
           state.furniture.categories[cat].push(customName);
         }
-        if (!SINGLE_REPLACE_PARTS.some(p => p.item === customName)) {
-          SINGLE_REPLACE_PARTS.unshift({ category: cat, item: customName });
-        }
         customInp.value = '';
-        syncWhBatchItemDropdown();
-        document.getElementById('whBatchItem').value = customName;
       }
       state.furniture.whStagedItems.push({
         category: cat,
@@ -2960,7 +3035,7 @@
       downloadCsvFile('家具異動流水帳.csv', ['時間', '動作', '品項', '數量', '來源', '去向'], state.furniture.logs.map(l => [l.time, l.type, l.item, l.qty, l.from, l.to]));
     }
 
-    // 維修系統（僅納入 115.12.15 起新報修）
+    // 維修系統（完整支援 Google 表單欄位與 115.12.15 起新報修過濾，且不依賴 window.prompt）
     function switchReportModalMode(mode) {
       document.getElementById('report-gform-container')?.classList.toggle('hidden', mode !== 'gform');
       document.getElementById('form-tenant-report')?.classList.toggle('hidden', mode !== 'quick');
@@ -2982,113 +3057,615 @@
       const building = document.getElementById('report-building-select').value;
       const roomNumber = document.getElementById('report-room-select').value;
       const room = currentYearRooms().find(r => r.building === building && r.roomNumber === roomNumber);
-      state.repairs.unshift({
-        id: `R-${Date.now().toString().slice(-6)}`, building, roomNumber, tenantName: room?.tenant?.name || '',
+      const allowText = document.getElementById('report-allow-entry').value;
+      const newRep = {
+        id: 'REP-' + Date.now().toString().slice(-6),
+        createdAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        building,
+        roomNumber,
+        tenantName: room?.tenant?.name || '住戶',
+        tenantPhone: room?.tenant?.phone || '',
         category: document.getElementById('report-category').value,
         description: document.getElementById('report-desc').value.trim(),
+        allowEntry: allowText.startsWith('是'),
+        allowEntryText: allowText,
+        availableTime: document.getElementById('report-available-time').value.trim() || '隨時可聯繫',
         mediaUrl: document.getElementById('report-media-url').value.trim(),
-        allowEntry: document.getElementById('report-allow-entry').value,
-        availableTime: document.getElementById('report-available-time').value.trim(),
-        status: 'pending', cost: 0, createdAt: new Date().toISOString().slice(0, 16).replace('T', ' ')
-      });
+        cost: 0,
+        status: 'pending'
+      };
+      state.repairs.unshift(newRep);
       closeModal('modal-tenant-report');
-      renderAll();
+      renderRepairView();
+      updateBadges();
       syncAllToCloud();
-      showToast('已登記新報修工單', 'success');
+      showToast('已建立新報修工單', 'success');
     }
+
     function setRepairFilter(f) { state.repairFilter = f; renderRepairView(); }
-    function toggleWebhookConfigPanel() { document.getElementById('google-webhook-panel')?.classList.toggle('hidden'); }
-    function saveGoogleWebhookUrl() {
-      localStorage.setItem('smart_suite_gform_csv_url', document.getElementById('google-sheet-csv-url-input').value.trim());
-      showToast('已儲存 Google 表單連線網址', 'success');
+    function setRepairBuildingFilter(b) { state.repairBuilding = b; renderRepairView(); }
+    function setRepairLayoutMode(mode) {
+      state.repairLayoutMode = mode;
+      ['auto', 'mobile', 'desktop'].forEach(m => {
+        const btn = document.getElementById(`repair-layout-${m}`);
+        if (!btn) return;
+        btn.className = m === mode
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-slate-900 text-white'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-600';
+      });
+      const mCards = document.getElementById('repair-mobile-cards');
+      const dTable = document.getElementById('repair-desktop-table-wrap');
+      if (mCards && dTable) {
+        if (mode === 'mobile') {
+          mCards.className = 'p-3.5 space-y-3 bg-slate-50/60';
+          dTable.className = 'hidden overflow-x-auto';
+        } else if (mode === 'desktop') {
+          mCards.className = 'hidden p-3.5 space-y-3 bg-slate-50/60';
+          dTable.className = 'block overflow-x-auto';
+        } else {
+          mCards.className = 'md:hidden p-3.5 space-y-3 bg-slate-50/60';
+          dTable.className = 'hidden md:block overflow-x-auto';
+        }
+      }
     }
-    async function syncFromGoogleFormSheet(notify) {
-      const url = localStorage.getItem('smart_suite_gform_csv_url') || '';
-      if (!url) return notify && showToast('請先點「連線設定」貼上試算表 CSV 網址', 'warning');
+
+    function toggleWebhookConfigPanel() {
+      const panel = document.getElementById('google-webhook-panel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+      const csvInp = document.getElementById('google-sheet-csv-url-input');
+      const whInp = document.getElementById('google-webhook-url-input');
+      if (csvInp) csvInp.value = localStorage.getItem('smart_suite_gform_csv_url') || DEFAULT_GFORM_CSV_URL;
+      if (whInp) whInp.value = localStorage.getItem('smart_suite_gform_webhook_url') || '';
+    }
+
+    function saveGoogleWebhookUrl() {
+      const csvUrl = (document.getElementById('google-sheet-csv-url-input')?.value || '').trim();
+      const whUrl = (document.getElementById('google-webhook-url-input')?.value || '').trim();
+      if (csvUrl) localStorage.setItem('smart_suite_gform_csv_url', csvUrl);
+      localStorage.setItem('smart_suite_gform_webhook_url', whUrl);
+      showToast('已儲存 Google 表單連線設定', 'success');
+      syncFromGoogleFormSheet(true);
+    }
+
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [];
+      let cur = '';
+      let inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') { cur += '"'; i++; }
+          else if (ch === '"') { inQuotes = false; }
+          else { cur += ch; }
+        } else {
+          if (ch === '"') { inQuotes = true; }
+          else if (ch === ',') { row.push(cur.trim()); cur = ''; }
+          else if (ch === '\r' && next === '\n') { row.push(cur.trim()); rows.push(row); row = []; cur = ''; i++; }
+          else if (ch === '\n' || ch === '\r') { row.push(cur.trim()); rows.push(row); row = []; cur = ''; }
+          else { cur += ch; }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) { row.push(cur.trim()); rows.push(row); }
+      return rows.filter(r => r.some(c => c !== ''));
+    }
+
+    function normalizeBuildingFromForm(rawBldg, roomNum) {
+      const s = String(rawBldg || '').trim();
+      if (s.includes('一館')) return '光屋一館';
+      if (s.includes('二館') && (s.includes('A') || s.includes('a'))) return '光屋二館 A棟';
+      if (s.includes('二館') && (s.includes('B') || s.includes('b'))) return '光屋二館 B棟';
+      if (s.includes('華盛')) return '華盛街';
+      if (s.includes('水秀')) return '水秀路';
+      if (s.includes('鳳陽')) return '鳳陽';
+      if (s.includes('青山')) return '青山';
+      if (s.includes('漢民')) return '漢民2樓';
+      if (s.includes('雅族')) return '雅族';
+      if (s.includes('張鈞')) return '張鈞';
+      const rn = String(roomNum || '').toUpperCase();
+      if (rn.startsWith('S')) return '光屋一館';
+      if (rn.startsWith('H')) return '華盛街';
+      if (rn.startsWith('W')) return '水秀路';
+      if (rn.startsWith('T')) {
+        const num = Number(rn.replace(/\D/g, '').slice(-2));
+        return num >= 15 ? '光屋二館 A棟' : '光屋二館 B棟';
+      }
+      return s || '光屋一館';
+    }
+
+    function ingestGoogleFormRows(rows) {
+      if (!rows || rows.length < 2) return 0;
+      const headers = rows[0];
+      const findCol = (keywords) => headers.findIndex(h => keywords.some(k => String(h).includes(k)));
+      const colTime = findCol(['時間戳記', '日期', '時間']);
+      const colBldg = findCol(['館別', '棟別', '大樓']);
+      const colRoom = findCol(['房號', '房間']);
+      const colCat = findCol(['維修問題', '報修項目', '區域', '類別']);
+      const colDesc = findCol(['說明', '描述', '問題內容', '備註']);
+      const colMedia = findCol(['照片', '影片', '上傳', '檔案']);
+      const colAllow = findCol(['自行進入', '同意']);
+      const colAvail = findCol(['可以維修的時間', '可維修時間', '方便時間']);
+
+      let added = 0;
+      for (let i = 1; i < rows.length; i++) {
+        const r = rows[i];
+        const ts = colTime >= 0 ? r[colTime] : '';
+        if (!isRepairOnOrAfterCutoff(ts)) continue;
+        const rawRoom = (colRoom >= 0 ? r[colRoom] : '').toUpperCase().trim();
+        const bldg = normalizeBuildingFromForm(colBldg >= 0 ? r[colBldg] : '', rawRoom);
+        const desc = colDesc >= 0 ? r[colDesc] : '';
+        const cat = colCat >= 0 ? r[colCat] : '一般修繕';
+        const dedupKey = `${ts}__${bldg}__${rawRoom}__${desc.slice(0, 15)}`;
+        if (state.repairs.some(ex => ex.dedupKey === dedupKey)) continue;
+
+        const allowRaw = colAllow >= 0 ? r[colAllow] : '';
+        const roomObj = currentYearRooms().find(rm => rm.building === bldg && rm.roomNumber.toUpperCase() === rawRoom);
+        state.repairs.unshift({
+          id: 'GF-' + (Date.now() + i).toString().slice(-6),
+          dedupKey,
+          createdAt: ts,
+          building: bldg,
+          roomNumber: rawRoom || '未填',
+          tenantName: roomObj?.tenant?.name || '房客',
+          tenantPhone: roomObj?.tenant?.phone || '',
+          category: cat || '一般修繕',
+          description: desc || cat,
+          mediaUrl: colMedia >= 0 ? r[colMedia] : '',
+          allowEntry: allowRaw.includes('是') || allowRaw.includes('同意'),
+          allowEntryText: allowRaw || '未標註',
+          availableTime: colAvail >= 0 ? r[colAvail] : '',
+          cost: 0,
+          status: 'pending'
+        });
+        added++;
+      }
+      return added;
+    }
+
+    async function syncFromGoogleFormSheet(manual = false) {
+      const url = localStorage.getItem('smart_suite_gform_csv_url') || DEFAULT_GFORM_CSV_URL;
+      if (!url) return;
       try {
         const res = await fetch(url);
-        parseAndMergeRepairCsv(await res.text(), notify);
-      } catch (e) { if (notify) showToast('請使用「匯入表單 CSV」匯入', 'warning'); }
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const text = await res.text();
+        const rows = parseCsvRows(text);
+        const added = ingestGoogleFormRows(rows);
+        if (added > 0) {
+          saveLocalState();
+          renderRepairView();
+          updateBadges();
+          syncAllToCloud(false);
+        }
+        if (manual) {
+          showToast(added > 0 ? `✅ 已從原 Google 表單匯入 ${added} 筆新報修！` : '目前已是最新報修資料（僅納入 115.12.15 起回覆）', 'success');
+        }
+      } catch (err) {
+        if (manual) showToast('無法直接連線試算表，請改用「匯入表單 CSV」按鈕', 'warning');
+      }
     }
+
     function importGoogleFormCSV(e) {
       const file = e.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = ev => { parseAndMergeRepairCsv(String(ev.target?.result || ''), true); e.target.value = ''; };
+      reader.onload = ev => {
+        const rows = parseCsvRows(String(ev.target?.result || ''));
+        const added = ingestGoogleFormRows(rows);
+        renderRepairView();
+        updateBadges();
+        syncAllToCloud();
+        showToast(`✅ CSV 解析完成，新增 ${added} 筆 115.12.15 起之報修工單`, 'success');
+        e.target.value = '';
+      };
       reader.readAsText(file);
     }
-    function parseAndMergeRepairCsv(csv, notify) {
-      const lines = csv.split(/\r?\n/).filter(l => l.trim());
-      let added = 0;
-      for (let i = 1; i < lines.length; i++) {
-        const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
-        const ts = cols[0] || '';
-        if (!isRepairOnOrAfterCutoff(ts)) continue;
-        const roomNo = cols[1] || '';
-        const id = `GF-${i}-${roomNo}`;
-        if (!state.repairs.some(r => r.id === id)) {
-          const rm = currentYearRooms().find(r => r.roomNumber === roomNo);
-          state.repairs.push({
-            id, building: rm?.building || '光屋一館', roomNumber: roomNo, tenantName: rm?.tenant?.name || '',
-            category: '表單報修', description: cols[2] || '', mediaUrl: cols[3] || '',
-            allowEntry: cols[4] || '', availableTime: cols[5] || '', status: 'pending', cost: 0, createdAt: ts
-          });
-          added++;
-        }
-      }
-      if (added > 0) { renderAll(); syncAllToCloud(); }
-      if (notify) showToast(`已同步 ${added} 筆（115.12.15 起）新報修紀錄`, 'success');
+
+    function updateRepairStatus(id, status) {
+      const rep = state.repairs.find(r => r.id === id);
+      if (!rep) return;
+      rep.status = status;
+      renderRepairView();
+      updateBadges();
+      syncAllToCloud();
     }
-    function updateRepairStatus(id, st) { const r = state.repairs.find(x => x.id === id); if (r) { r.status = st; renderRepairView(); updateBadges(); syncAllToCloud(); } }
-    function updateRepairCost(id, v) { const r = state.repairs.find(x => x.id === id); if (r) { r.cost = Number(v || 0); renderRepairView(); syncAllToCloud(); } }
+
+    function updateRepairCost(id, val) {
+      const rep = state.repairs.find(r => r.id === id);
+      if (!rep) return;
+      rep.cost = Number(val || 0);
+      renderRepairView();
+      syncAllToCloud(false);
+    }
+
+    function updateRepairRoomInfo(id, newBldg, newRoomNum) {
+      const rep = state.repairs.find(r => r.id === id);
+      if (!rep) return;
+      const cleanRoom = String(newRoomNum || '').trim().toUpperCase();
+      rep.building = newBldg;
+      rep.roomNumber = cleanRoom;
+      const matchedRoom = currentYearRooms().find(rm => rm.building === newBldg && rm.roomNumber.toUpperCase() === cleanRoom);
+      if (matchedRoom?.tenant?.name) {
+        rep.tenantName = matchedRoom.tenant.name;
+        rep.tenantPhone = matchedRoom.tenant.phone || rep.tenantPhone;
+      }
+      renderRepairView();
+      syncAllToCloud();
+      showToast(`已更新工單房號為「${newBldg} ${cleanRoom}」`, 'success');
+    }
+
+    function saveRepairRoomFromMobile(id) {
+      const bEl = document.getElementById(`mrep-bldg-${id}`);
+      const rEl = document.getElementById(`mrep-room-${id}`);
+      if (bEl && rEl) updateRepairRoomInfo(id, bEl.value, rEl.value);
+    }
+
+    function deleteRepairItem(id) {
+      state.repairs = state.repairs.filter(r => r.id !== id);
+      if (isCloudReady && db) {
+        deleteDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'repairs', id)).catch(() => {});
+      }
+      renderRepairView();
+      updateBadges();
+      saveLocalState();
+      showToast('已刪除該筆報修工單', 'info');
+    }
 
     function renderRepairView() {
-      document.getElementById('repair-stat-pending').textContent = `${state.repairs.filter(r => r.status === 'pending').length} 件`;
-      document.getElementById('repair-stat-assigned').textContent = `${state.repairs.filter(r => r.status === 'assigned').length} 件`;
-      document.getElementById('repair-stat-done').textContent = `${state.repairs.filter(r => r.status === 'done').length} 件`;
-      document.getElementById('repair-stat-cost').textContent = `$${state.repairs.reduce((s, r) => s + Number(r.cost || 0), 0).toLocaleString()}`;
+      const validRepairs = state.repairs.filter(r => isRepairOnOrAfterCutoff(r.createdAt));
+      document.getElementById('repair-stat-pending').textContent = `${validRepairs.filter(r => r.status === 'pending').length} 件`;
+      document.getElementById('repair-stat-assigned').textContent = `${validRepairs.filter(r => r.status === 'assigned').length} 件`;
+      document.getElementById('repair-stat-done').textContent = `${validRepairs.filter(r => r.status === 'done').length} 件`;
+      const totalCost = validRepairs.reduce((s, r) => s + Number(r.cost || 0), 0);
+      document.getElementById('repair-stat-cost').textContent = `$${totalCost.toLocaleString()}`;
 
-      ['all', 'pending', 'assigned', 'done'].forEach(f => {
-        const btn = document.getElementById(`rfilter-${f}`);
-        if (btn) btn.className = state.repairFilter === f ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900' : 'px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-200';
-      });
-      const bFilters = document.getElementById('repair-building-filters');
-      if (bFilters) {
-        bFilters.innerHTML = [`<button type="button" onclick="state.repairBuilding='all'; renderRepairView();" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.repairBuilding === 'all' ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-600 border-slate-200'}">全部棟別</button>`]
-          .concat(BUILDINGS.map(b => `<button type="button" onclick="state.repairBuilding='${b}'; renderRepairView();" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.repairBuilding === b ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-600 border-slate-200'}">${b}</button>`)).join('');
+      const bBox = document.getElementById('repair-building-filters');
+      if (bBox) {
+        bBox.innerHTML = [`<button type="button" onclick="setRepairBuildingFilter('all')" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.repairBuilding === 'all' ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">全部館別</button>`]
+          .concat(BUILDINGS.map(b => `<button type="button" onclick="setRepairBuildingFilter('${b}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border ${state.repairBuilding === b ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-slate-600 border-slate-200'}">${b}</button>`)).join('');
       }
+
+      ['all', 'pending', 'assigned', 'done'].forEach(st => {
+        const btn = document.getElementById(`rfilter-${st}`);
+        if (btn) btn.className = state.repairFilter === st ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900' : 'px-3.5 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-200';
+      });
+
       const q = (document.getElementById('repair-search')?.value || '').trim().toLowerCase();
-      const rows = state.repairs.filter(r => {
-        if (state.repairFilter !== 'all' && r.status !== state.repairFilter) return false;
+      const filtered = validRepairs.filter(r => {
         if (state.repairBuilding !== 'all' && r.building !== state.repairBuilding) return false;
-        if (q && ![r.id, r.building, r.roomNumber, r.tenantName, r.category, r.description].join(' ').toLowerCase().includes(q)) return false;
+        if (state.repairFilter !== 'all' && r.status !== state.repairFilter) return false;
+        if (q) {
+          const hay = [r.building, r.roomNumber, r.tenantName, r.category, r.description].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
         return true;
       });
+
+      const mCards = document.getElementById('repair-mobile-cards');
+      if (mCards) {
+        mCards.innerHTML = filtered.length === 0
+          ? `<div class="bg-white rounded-2xl p-8 text-center border text-sm text-slate-400">目前無符合條件之 115.12.15 起報修工單</div>`
+          : filtered.map(r => {
+            const borderCls = r.status === 'pending' ? 'border-l-4 border-l-rose-500' : r.status === 'assigned' ? 'border-l-4 border-l-amber-500' : 'border-l-4 border-l-emerald-500';
+            return `
+              <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 ${borderCls} space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1.5 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <select id="mrep-bldg-${r.id}" class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-extrabold bg-slate-900 text-white">
+                        ${BUILDINGS.map(b => `<option value="${b}" ${b === r.building ? 'selected' : ''}>${b}</option>`).join('')}
+                      </select>
+                      <input id="mrep-room-${r.id}" type="text" value="${r.roomNumber}" class="w-20 border border-slate-300 rounded-lg px-2 py-1 text-sm font-extrabold uppercase">
+                      <button type="button" onclick="saveRepairRoomFromMobile('${r.id}')" class="px-2 py-1 rounded-lg bg-sky-100 text-sky-800 text-[11px] font-extrabold">套用房號</button>
+                    </div>
+                    <div class="text-xs text-slate-500 flex items-center gap-2 flex-wrap">
+                      <span>👤 ${r.tenantName || '住戶'}</span>
+                      ${r.tenantPhone ? `<a href="tel:${r.tenantPhone}" class="text-sky-700 font-bold underline">📞 ${r.tenantPhone}</a>` : ''}
+                      <span class="text-[11px] text-slate-400">🕒 ${r.createdAt}</span>
+                    </div>
+                  </div>
+                  <select onchange="updateRepairStatus('${r.id}', this.value)" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold bg-slate-50 shrink-0">
+                    <option value="pending" ${r.status === 'pending' ? 'selected' : ''}>🔴 待處理</option>
+                    <option value="assigned" ${r.status === 'assigned' ? 'selected' : ''}>🟡 已派工</option>
+                    <option value="done" ${r.status === 'done' ? 'selected' : ''}>🟢 已完工</option>
+                  </select>
+                </div>
+                <div class="space-y-1">
+                  <span class="inline-block px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-indigo-50 text-indigo-800 border border-indigo-200">${r.category}</span>
+                  <p class="text-sm font-bold text-slate-800 bg-slate-50 p-2.5 rounded-xl border border-slate-100">${r.description}</p>
+                </div>
+                <div class="${r.allowEntry ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'} border rounded-xl p-2.5 text-xs space-y-1">
+                  <div class="font-extrabold">${r.allowEntry ? '✅ 同意維修人員自行進入' : '⚠️ 不可自行進入（需先約時間）'}</div>
+                  ${r.availableTime ? `<div class="font-bold">可維修時間：${r.availableTime}</div>` : ''}
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1">
+                  ${r.mediaUrl ? `<a href="${r.mediaUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold">📷 查看照片/影片</a>` : '<span class="text-xs text-slate-400">無附件</span>'}
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-bold text-slate-500">$</span>
+                    <input type="number" value="${r.cost || 0}" onchange="updateRepairCost('${r.id}', this.value)" class="w-16 border border-slate-300 rounded-lg px-2 py-1 text-xs font-extrabold text-right">
+                    <button type="button" onclick="deleteRepairItem('${r.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">刪除</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+      }
+
       const tbody = document.getElementById('repair-table-body');
-      if (!tbody) return;
-      tbody.innerHTML = rows.length === 0
-        ? `<tr><td colspan="8" class="py-10 text-center text-sm text-slate-400">目前尚無 115.12.15 起之新報修工單</td></tr>`
-        : rows.map(r => `
-          <tr>
-            <td class="py-3 px-3 text-xs"><div class="font-bold">${r.id}</div><div class="text-slate-400">${r.createdAt}</div></td>
-            <td class="py-3 px-3 text-xs font-bold">${r.building} ${r.roomNumber}<div class="font-normal text-slate-500">${r.tenantName || ''}</div></td>
-            <td class="py-3 px-3 text-xs"><span class="font-bold text-sky-700">[${r.category}]</span> ${r.description}</td>
-            <td class="py-3 px-3 text-xs">${r.mediaUrl ? `<a href="${r.mediaUrl}" target="_blank" class="text-sky-600 underline">查看附件</a>` : '無'}</td>
-            <td class="py-3 px-3 text-xs">${r.allowEntry || '-'}</td>
-            <td class="py-3 px-3 text-xs">${r.availableTime || '-'}</td>
-            <td class="py-3 px-3 text-xs"><input type="number" value="${r.cost || 0}" onchange="updateRepairCost('${r.id}', this.value)" class="w-20 border rounded-lg px-2 py-1 text-xs font-bold"></td>
-            <td class="py-3 px-3 text-xs">
-              <select onchange="updateRepairStatus('${r.id}', this.value)" class="border rounded-lg px-2 py-1 text-xs font-bold bg-white">
-                <option value="pending" ${r.status === 'pending' ? 'selected' : ''}>🔴 待處理</option>
-                <option value="assigned" ${r.status === 'assigned' ? 'selected' : ''}>🟡 已派工</option>
-                <option value="done" ${r.status === 'done' ? 'selected' : ''}>🟢 已完工</option>
-              </select>
-            </td>
-          </tr>
-        `).join('');
+      if (tbody) {
+        tbody.innerHTML = filtered.length === 0
+          ? `<tr><td colspan="7" class="py-10 text-center text-sm text-slate-400">目前無符合條件之 115.12.15 起報修工單</td></tr>`
+          : filtered.map(r => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-3 text-xs whitespace-nowrap">
+                <div class="font-bold text-slate-900">${r.id}</div>
+                <div class="text-slate-400 mt-0.5">${r.createdAt}</div>
+              </td>
+              <td class="py-3 px-3 text-xs whitespace-nowrap space-y-1">
+                <div class="flex items-center gap-1">
+                  <select onchange="updateRepairRoomInfo('${r.id}', this.value, '${r.roomNumber}')" class="border border-slate-300 rounded px-1.5 py-1 font-bold bg-white">
+                    ${BUILDINGS.map(b => `<option value="${b}" ${b === r.building ? 'selected' : ''}>${b}</option>`).join('')}
+                  </select>
+                  <input type="text" value="${r.roomNumber}" onchange="updateRepairRoomInfo('${r.id}', '${r.building}', this.value)" class="w-16 border border-slate-300 rounded px-1.5 py-1 font-extrabold uppercase">
+                </div>
+                <div class="text-slate-500">${r.tenantName || '住戶'} ${r.tenantPhone ? `(${r.tenantPhone})` : ''}</div>
+              </td>
+              <td class="py-3 px-3 text-xs max-w-xs space-y-1">
+                <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold border border-indigo-200">${r.category}</span>
+                <div class="text-slate-800 font-medium">${r.description}</div>
+              </td>
+              <td class="py-3 px-3 text-xs whitespace-nowrap">
+                ${r.mediaUrl ? `<a href="${r.mediaUrl}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 font-bold">📷 開啟附件</a>` : '<span class="text-slate-400">無</span>'}
+              </td>
+              <td class="py-3 px-3 text-xs">
+                <div class="font-bold ${r.allowEntry ? 'text-emerald-700' : 'text-rose-700'}">${r.allowEntry ? '✅ 同意自行進入' : '⚠️ 需約時間'}</div>
+                <div class="text-slate-600 mt-0.5">${r.availableTime || '-'}</div>
+              </td>
+              <td class="py-3 px-3 text-xs whitespace-nowrap">
+                <input type="number" value="${r.cost || 0}" onchange="updateRepairCost('${r.id}', this.value)" class="w-20 border border-slate-300 rounded-lg px-2 py-1 font-bold text-right">
+              </td>
+              <td class="py-3 px-3 text-xs whitespace-nowrap">
+                <div class="flex items-center gap-1.5">
+                  <select onchange="updateRepairStatus('${r.id}', this.value)" class="border border-slate-300 rounded-lg px-2 py-1 font-bold bg-white">
+                    <option value="pending" ${r.status === 'pending' ? 'selected' : ''}>🔴 待處理</option>
+                    <option value="assigned" ${r.status === 'assigned' ? 'selected' : ''}>🟡 已派工</option>
+                    <option value="done" ${r.status === 'done' ? 'selected' : ''}>🟢 已完工</option>
+                  </select>
+                  <button type="button" onclick="deleteRepairItem('${r.id}')" class="px-2 py-1 rounded bg-rose-50 text-rose-600 font-bold">刪除</button>
+                </div>
+              </td>
+            </tr>
+          `).join('');
+      }
     }
 
-    // 對帳與電費系統
+    // 對帳與電費系統（含每月固定對帳 + 四棟學生套房 6 月開租首期大帳）
+    const OPENING_BILLING_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
+
+    function getDefaultOpeningBankInfo(building, roomNumber) {
+      const m = String(roomNumber || '').match(/(\d)/);
+      const floorNum = m ? Number(m[1]) : 1;
+      if (building === '光屋一館') {
+        return floorNum <= 3
+          ? { bankAccount: '高雄銀行 208210599991', accountHolder: '吳春生' }
+          : { bankAccount: '高雄銀行 208210560785', accountHolder: '吳春榮' };
+      }
+      if (building === '光屋二館 A棟') {
+        return floorNum <= 3
+          ? { bankAccount: '高雄銀行 208210855513', accountHolder: '吳啓霖' }
+          : { bankAccount: '高雄銀行 208210551417', accountHolder: '吳春其' };
+      }
+      if (building === '光屋二館 B棟') {
+        return floorNum <= 3
+          ? { bankAccount: '高雄銀行 208210855688', accountHolder: '吳啟銘' }
+          : { bankAccount: '高雄銀行 208210855319', accountHolder: '吳啟富' };
+      }
+      if (building === '華盛街') {
+        return { bankAccount: '第一銀行 72050786333', accountHolder: '郭靖芳' };
+      }
+      return { bankAccount: '', accountHolder: '' };
+    }
+
+    function switchBillingMode(mode) {
+      state.billingMode = mode;
+      const isOpening = mode === 'opening';
+      const btnMonthly = document.getElementById('bmode-monthly');
+      const btnOpening = document.getElementById('bmode-opening');
+      if (btnMonthly) {
+        btnMonthly.className = !isOpening
+          ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-2xs transition'
+          : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+      }
+      if (btnOpening) {
+        btnOpening.className = isOpening
+          ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-extrabold bg-indigo-600 text-white shadow-2xs transition'
+          : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+      }
+      document.getElementById('billing-monthly-controls')?.classList.toggle('hidden', isOpening);
+      document.getElementById('billing-opening-controls')?.classList.toggle('hidden', !isOpening);
+      document.getElementById('billing-monthly-table-wrap')?.classList.toggle('hidden', isOpening);
+      document.getElementById('billing-opening-table-wrap')?.classList.toggle('hidden', !isOpening);
+
+      const hintEl = document.getElementById('billing-mode-hint');
+      if (hintEl) {
+        hintEl.textContent = isOpening
+          ? '目前檢視：光屋一館、光屋二館 B棟、光屋二館 A棟、華盛街 6月開租首期大帳（5月底通知・6/10前匯款）'
+          : '目前檢視：每月固定租金、水費、垃圾費與季節電費抄表對帳';
+      }
+      const expBtnLbl = document.getElementById('export-billing-btn-label');
+      if (expBtnLbl) {
+        expBtnLbl.textContent = isOpening ? '匯出該館 6月開租首期明細表' : '匯出對帳結果報表';
+      }
+      renderBillingView();
+    }
+
+    function addNextAcademicYearFromOpening() {
+      const nextYr = Math.max(...state.academicYears) + 1;
+      state.academicYears.push(nextYr);
+      ensureAcademicYearRooms(nextYr);
+      state.openingAcademicYear = nextYr;
+      state.currentAcademicYear = nextYr;
+      saveLocalState();
+      renderAll();
+      syncAllToCloud();
+      showToast(`已新增並切換至 ${nextYr} 學年度（${nextYr}年6月開租首期帳）`, 'success');
+    }
+
+    function getOpeningEntry(yr, room) {
+      const key = `${yr}__${room.building}__${room.roomNumber}`;
+      const defBank = getDefaultOpeningBankInfo(room.building, room.roomNumber);
+      const saved = state.openingBillingRecords[key];
+      if (saved) {
+        return {
+          plan: saved.plan || 'monthly',
+          tenantType: saved.tenantType || 'new',
+          monthlyPeriodMonths: saved.monthlyPeriodMonths !== undefined ? Number(saved.monthlyPeriodMonths) : 2,
+          depositMonths: saved.depositMonths !== undefined ? Number(saved.depositMonths) : (saved.tenantType === 'renew' ? 0 : 2),
+          depositPaid: saved.depositPaid !== undefined ? Number(saved.depositPaid) : (saved.tenantType === 'renew' ? 0 : 5000),
+          bankAccount: saved.bankAccount !== undefined ? saved.bankAccount : defBank.bankAccount,
+          accountHolder: saved.accountHolder !== undefined ? saved.accountHolder : defBank.accountHolder
+        };
+      }
+      return {
+        plan: 'monthly',
+        tenantType: 'new',
+        monthlyPeriodMonths: 2,
+        depositMonths: 2,
+        depositPaid: 5000,
+        bankAccount: defBank.bankAccount,
+        accountHolder: defBank.accountHolder
+      };
+    }
+
+    function updateOpeningEntry(yr, building, roomNumber, patch) {
+      const room = ensureAcademicYearRooms(yr).find(r => r.building === building && r.roomNumber === roomNumber);
+      if (!room) return;
+      const key = `${yr}__${building}__${roomNumber}`;
+      const cur = getOpeningEntry(yr, room);
+      const next = { ...cur, ...patch };
+      if (patch.tenantType !== undefined) {
+        if (patch.tenantType === 'renew') {
+          next.depositMonths = 0;
+          next.depositPaid = 0;
+        } else {
+          next.depositMonths = 2;
+          next.depositPaid = 5000;
+        }
+      }
+      state.openingBillingRecords[key] = next;
+      renderBillingView();
+      syncAllToCloud(false);
+    }
+
+    function calcOpeningAmounts(yr, room, entry) {
+      const t = room.tenant || {};
+      const fees = getDefaultRecurringFees(room.building, yr);
+      const rent = Number(t.rent ?? room.rent ?? 0);
+      const maintenanceFee = Number(t.maintenanceFee ?? fees.maintenanceFee);
+      const waterFee = Number(t.waterFee ?? fees.waterFee);
+      const garbageFee = Number(t.garbageFee ?? fees.garbageFee);
+
+      const isAnnual = entry.plan === 'annual';
+      const months = isAnnual ? 12 : Number(entry.monthlyPeriodMonths || 2);
+      const depositTotal = rent * Number(entry.depositMonths || 0);
+      const rentTotal = rent * months;
+      const maintTotal = maintenanceFee * months;
+      const waterTotal = waterFee * months;
+      const garbageTotal = garbageFee * months;
+      const annualDiscount = isAnnual ? Math.round(rent * 0.5 + maintenanceFee * 0.5) : 0;
+      const depositPaid = Number(entry.depositPaid || 0);
+      const expected = depositTotal + rentTotal + maintTotal + waterTotal + garbageTotal - annualDiscount - depositPaid;
+
+      return {
+        rent,
+        maintenanceFee,
+        waterFee,
+        garbageFee,
+        months,
+        depositTotal,
+        rentTotal,
+        maintTotal,
+        waterTotal,
+        garbageTotal,
+        annualDiscount,
+        depositPaid,
+        expected
+      };
+    }
+
+    function buildOpeningLineCopyText(yr, room, entry) {
+      const t = room.tenant || {};
+      const c = calcOpeningAmounts(yr, room, entry);
+      const planLabel = entry.plan === 'annual' ? '年繳方案' : '月繳方案';
+      const lines = [
+        `【${room.building} ${room.roomNumber} 房・${yr}學年度開租繳費明細】`,
+        `住戶：${t.name || ''}`,
+        `繳費方案：${planLabel}`,
+        ``
+      ];
+
+      if (entry.depositMonths > 0) {
+        lines.push(`▸ 兩個月押金：$${c.depositTotal.toLocaleString()}（月租 $${c.rent.toLocaleString()} × ${entry.depositMonths}）`);
+      }
+
+      if (entry.plan === 'annual') {
+        lines.push(`▸ 全年12個月租金：$${c.rentTotal.toLocaleString()}（$${c.rent.toLocaleString()} × 12 個月）`);
+        if (c.maintenanceFee > 0) {
+          lines.push(`▸ 全年12個月設備維護費：$${c.maintTotal.toLocaleString()}（$${c.maintenanceFee.toLocaleString()} × 12 個月）`);
+        }
+        lines.push(`▸ 全年12個月水費：$${c.waterTotal.toLocaleString()}（$${c.waterFee.toLocaleString()} × 12 個月）`);
+        if (c.garbageFee > 0) {
+          lines.push(`▸ 全年12個月垃圾清運費：$${c.garbageTotal.toLocaleString()}（$${c.garbageFee.toLocaleString()} × 12 個月）`);
+        }
+        const halfRent = Math.round(c.rent * 0.5);
+        const halfMaint = Math.round(c.maintenanceFee * 0.5);
+        const discDesc = halfMaint > 0
+          ? `半個月租金 $${halfRent.toLocaleString()} + 半個月設備維護費 $${halfMaint.toLocaleString()}`
+          : `半個月租金 $${halfRent.toLocaleString()}`;
+        lines.push(`▸ 年繳優惠折抵：-$${c.annualDiscount.toLocaleString()}（${discDesc}）`);
+      } else {
+        const periodLabel = c.months === 2 ? '7、8月' : '7月';
+        lines.push(`▸ ${periodLabel}租金：$${c.rentTotal.toLocaleString()}（$${c.rent.toLocaleString()} × ${c.months} 個月）`);
+        if (c.maintenanceFee > 0) {
+          lines.push(`▸ ${periodLabel}設備維護費：$${c.maintTotal.toLocaleString()}（$${c.maintenanceFee.toLocaleString()} × ${c.months} 個月）`);
+        }
+        lines.push(`▸ ${periodLabel}水費：$${c.waterTotal.toLocaleString()}（$${c.waterFee.toLocaleString()} × ${c.months} 個月）`);
+        if (c.garbageFee > 0) {
+          lines.push(`▸ ${periodLabel}垃圾清運費：$${c.garbageTotal.toLocaleString()}（$${c.garbageFee.toLocaleString()} × ${c.months} 個月）`);
+        }
+      }
+
+      if (c.depositPaid > 0) {
+        lines.push(`▸ 扣除已付訂金：-$${c.depositPaid.toLocaleString()}`);
+      }
+
+      lines.push(`────────────────────`);
+      lines.push(`應匯款總額：$${c.expected.toLocaleString()}`);
+      lines.push(``);
+      lines.push(`📌 匯款資訊：`);
+      lines.push(`銀行／帳號：${entry.bankAccount || ''}`);
+      lines.push(`戶名：${entry.accountHolder || ''}`);
+      lines.push(``);
+      lines.push(`⏰ 請於 ${yr} 年 6 月 10 日前完成匯款，匯款後請告知帳號後五碼，謝謝！`);
+      return lines.join('\n');
+    }
+
+    function copyOpeningLineMessage(yr, building, roomNumber) {
+      const room = ensureAcademicYearRooms(yr).find(r => r.building === building && r.roomNumber === roomNumber);
+      if (!room) return;
+      const entry = getOpeningEntry(yr, room);
+      const text = buildOpeningLineCopyText(yr, room, entry);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(`✅ 已複製「${building} ${roomNumber}」LINE 繳費明細（含 ${entry.accountHolder} 匯款帳號）`, 'success');
+    }
+
     function handleBillingMonthChange(v) { if (v) state.billingMonth = v; renderBillingView(); }
     function setBillingFilter(f) { state.billingFilter = f; renderBillingView(); }
     function getBillingEntry(id) { return state.billingRecords[`${state.billingMonth}__${id}`] || { prevMeter: 0, currMeter: 0, adjustment: 0, note: '' }; }
@@ -3103,13 +3680,12 @@
       const m = Number(String(mStr || '').split('-')[1] || 0);
       return ODD_BIMONTHLY_BUILDINGS.includes(bldg) ? [1, 3, 5, 7, 9, 11].includes(m) : [3, 6, 11].includes(m);
     }
-    function parseBankLinesToTx(lines) {
+    function parseBankTransactionsFromLines(lines) {
       const tx = [];
       lines.forEach(line => {
         const t = String(line || '').trim();
         if (!t) return;
-        const cleanCommas = t.replace(/(\d),(\d{3})/g, '$1$2');
-        const nums = cleanCommas.match(/\b\d{3,6}\b/g)?.map(Number) || [];
+        const nums = t.match(/\d{3,6}/g)?.map(Number) || [];
         const amount = nums.length >= 2 ? nums[nums.length - 2] : (nums[0] || 0);
         if (amount > 0) tx.push({ amount, raw: t });
       });
@@ -3117,7 +3693,7 @@
     }
     function runBankReconciliationFromPaste() {
       const raw = (document.getElementById('bank-statement-paste')?.value || '').trim();
-      const tx = parseBankLinesToTx(raw.split(/\r?\n/));
+      const tx = parseBankTransactionsFromLines(raw.split(/\r?\n/));
       state.bankTransactions = tx;
       document.getElementById('bank-tx-count-label').textContent = `已載入 ${tx.length} 筆網銀入帳紀錄`;
       renderBillingView();
@@ -3130,12 +3706,16 @@
       if ((ext === 'xlsx' || ext === 'xls') && window.XLSX) {
         const reader = new FileReader();
         reader.onload = ev => {
-          const wb = window.XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
-          const sheet = wb.Sheets[wb.SheetNames[0]];
-          const rows = window.XLSX.utils.sheet_to_json(sheet, { header: 1 });
-          const textLines = rows.map(r => r.filter(c => c !== undefined && c !== null && String(c).trim() !== '').join(' | '));
-          document.getElementById('bank-statement-paste').value = textLines.join('\n');
-          runBankReconciliationFromPaste();
+          try {
+            const wb = XLSX.read(ev.target.result, { type: 'array' });
+            const sheet = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+            const lines = rows.map(r => r.map(c => String(c ?? '').trim()).filter(Boolean).join('\t')).filter(Boolean);
+            document.getElementById('bank-statement-paste').value = lines.join('\n');
+            runBankReconciliationFromPaste();
+          } catch (err) {
+            showToast('Excel 讀取失敗，請改存 CSV 再匯入', 'warning');
+          }
           e.target.value = '';
         };
         reader.readAsArrayBuffer(file);
@@ -3145,7 +3725,184 @@
       reader.onload = ev => { document.getElementById('bank-statement-paste').value = String(ev.target?.result || ''); runBankReconciliationFromPaste(); e.target.value = ''; };
       reader.readAsText(file);
     }
+
+    function renderOpeningBillingView() {
+      const yr = state.openingAcademicYear;
+      const bldg = state.openingBuilding;
+      const adStart = 1911 + yr;
+
+      const collectHint = document.getElementById('opening-collect-hint');
+      if (collectHint) {
+        collectHint.textContent = `${yr}年6月帳（${adStart}/07/01 - ${adStart + 1}/06/30 租期｜${yr}/06/10 前匯款）`;
+      }
+
+      const yTabs = document.getElementById('opening-year-tabs');
+      if (yTabs) {
+        yTabs.innerHTML = state.academicYears.map(y => `
+          <button type="button" onclick="state.openingAcademicYear=${y}; renderBillingView();"
+            class="px-3 py-1 rounded-lg text-xs font-extrabold border transition ${y === yr ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-indigo-900 border-indigo-200'}">
+            ${y} 學年度（${y}年6月帳）
+          </button>
+        `).join('');
+      }
+
+      const bTabs = document.getElementById('opening-building-tabs');
+      if (bTabs) {
+        bTabs.innerHTML = OPENING_BILLING_BUILDINGS.map(b => `
+          <button type="button" onclick="state.openingBuilding='${b}'; renderBillingView();"
+            class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${b === bldg ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">
+            ${b}
+          </button>
+        `).join('');
+      }
+
+      const accSummary = document.getElementById('opening-bldg-account-summary');
+      if (accSummary) {
+        const mapText = {
+          '光屋一館': '1-3樓：吳春生 (高雄銀行 208210599991)｜4-6樓：吳春榮 (高雄銀行 208210560785)',
+          '光屋二館 A棟': '1-3樓：吳啓霖 (高雄銀行 208210855513)｜4-5樓：吳春其 (高雄銀行 208210551417)',
+          '光屋二館 B棟': '1-3樓：吳啟銘 (高雄銀行 208210855688)｜4-5樓：吳啟富 (高雄銀行 208210855319)',
+          '華盛街': '全棟：郭靖芳 (第一銀行 72050786333)'
+        };
+        accSummary.textContent = `🏦 ${bldg} 預設收款帳戶：${mapText[bldg] || ''}`;
+      }
+
+      const rooms = ensureAcademicYearRooms(yr).filter(r => r.building === bldg && r.tenant?.name);
+      let expSum = 0, mat = 0, mis = 0, unp = 0;
+
+      const evaluated = rooms.map(room => {
+        const entry = getOpeningEntry(yr, room);
+        const calc = calcOpeningAmounts(yr, room, entry);
+        expSum += calc.expected;
+
+        const acc = String(room.tenant.accountLast5 || '').trim();
+        const hit = state.bankTransactions.find(tx => (acc && tx.raw.includes(acc)) || tx.raw.includes(room.tenant.name));
+        let st = 'unpaid', paid = 0;
+        if (hit) {
+          paid = hit.amount;
+          st = paid === calc.expected ? 'matched' : 'mismatch';
+        }
+        if (st === 'matched') mat++;
+        else if (st === 'mismatch') mis++;
+        else unp++;
+
+        return { room, entry, calc, st, paid };
+      });
+
+      document.getElementById('billing-stat-expected-label').textContent = `${yr}學年度 ${bldg} 6月首期應收總額`;
+      document.getElementById('billing-stat-expected').textContent = `$${expSum.toLocaleString()}`;
+      document.getElementById('billing-stat-matched').textContent = `${mat} 筆`;
+      document.getElementById('billing-stat-mismatch').textContent = `${mis} 筆`;
+      document.getElementById('billing-stat-unpaid').textContent = `${unp} 筆`;
+
+      const vis = evaluated.filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
+      const tbody = document.getElementById('opening-billing-table-body');
+      if (!tbody) return;
+
+      tbody.innerHTML = vis.length === 0
+        ? `<tr><td colspan="9" class="py-10 text-center text-sm text-slate-400">「${yr} 學年度 ${bldg}」目前尚無已建檔房客（請先於「💻 完整管理後台」切換至 ${yr} 學年度新增房客資料）</td></tr>`
+        : vis.map(({ room, entry, calc, st, paid }) => {
+          const statusBadge = st === 'matched'
+            ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">✅ 已收齊相符</span>'
+            : st === 'mismatch'
+              ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">⚠️ ${paid > calc.expected ? `多匯 $${(paid - calc.expected).toLocaleString()}` : `少匯 $${(calc.expected - paid).toLocaleString()}`}</span>`
+              : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold">❌ 尚未付款</span>';
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="font-extrabold text-slate-900">${room.roomNumber}・${room.tenant.name}</div>
+                <div class="text-[11px] font-mono text-slate-500 mt-0.5">後五碼：${room.tenant.accountLast5 || '未填'}</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap space-y-1.5">
+                <div class="flex items-center gap-1.5">
+                  <select onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { plan: this.value })"
+                    class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-extrabold bg-white">
+                    <option value="monthly" ${entry.plan === 'monthly' ? 'selected' : ''}>📘 月繳方案</option>
+                    <option value="annual" ${entry.plan === 'annual' ? 'selected' : ''}>🌟 年繳方案</option>
+                  </select>
+                  <select onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { tenantType: this.value })"
+                    class="border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold bg-slate-50">
+                    <option value="new" ${entry.tenantType === 'new' ? 'selected' : ''}>新房客（押2−訂金）</option>
+                    <option value="renew" ${entry.tenantType === 'renew' ? 'selected' : ''}>續約（免押金/訂金）</option>
+                  </select>
+                </div>
+                ${entry.plan === 'monthly' ? `
+                  <div class="flex items-center gap-1 text-[11px]">
+                    <span class="text-slate-500 font-bold">收款月數：</span>
+                    <button type="button" onclick="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { monthlyPeriodMonths: 2 })"
+                      class="px-2 py-0.5 rounded border font-bold ${entry.monthlyPeriodMonths === 2 ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-600 border-slate-300'}">7-8月(2個月)</button>
+                    <button type="button" onclick="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { monthlyPeriodMonths: 1 })"
+                      class="px-2 py-0.5 rounded border font-bold ${entry.monthlyPeriodMonths === 1 ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-white text-slate-600 border-slate-300'}">通融先收1個月</button>
+                  </div>
+                ` : ''}
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="font-bold text-slate-800">租 $${calc.rent.toLocaleString()} × ${calc.months}月</div>
+                <div class="text-[11px] text-slate-500">維$${calc.maintenanceFee} + 水$${calc.waterFee} + 垃$${calc.garbageFee} (×${calc.months}月)</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap space-y-1">
+                <div class="flex items-center gap-1">
+                  <span class="text-slate-500">押:</span>
+                  <select onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { depositMonths: Number(this.value) })"
+                    class="border border-slate-300 rounded px-1.5 py-0.5 text-xs font-bold bg-white">
+                    <option value="2" ${entry.depositMonths === 2 ? 'selected' : ''}>2個月 ($${(calc.rent * 2).toLocaleString()})</option>
+                    <option value="0" ${entry.depositMonths === 0 ? 'selected' : ''}>$0 (沿用)</option>
+                  </select>
+                </div>
+                <div class="flex items-center gap-1">
+                  <span class="text-slate-500">訂: −$</span>
+                  <input type="number" value="${entry.depositPaid}"
+                    onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { depositPaid: Number(this.value || 0) })"
+                    class="w-20 border border-slate-300 rounded px-1.5 py-0.5 text-xs font-extrabold text-right">
+                </div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                ${calc.annualDiscount > 0
+                  ? `<span class="font-extrabold text-purple-700">−$${calc.annualDiscount.toLocaleString()}</span><div class="text-[10px] text-purple-600">(半月租$${Math.round(calc.rent * 0.5)} + 半月維$${Math.round(calc.maintenanceFee * 0.5)})</div>`
+                  : '<span class="text-slate-400">$0</span>'}
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <div class="text-sm font-extrabold text-slate-900">$${calc.expected.toLocaleString()}</div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap space-y-1">
+                <input type="text" value="${entry.bankAccount}"
+                  onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { bankAccount: this.value })"
+                  class="w-44 border border-slate-300 rounded px-2 py-0.5 text-[11px] font-bold bg-white block">
+                <div class="flex items-center gap-1">
+                  <span class="text-[11px] text-slate-500">戶名:</span>
+                  <input type="text" value="${entry.accountHolder}"
+                    onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { accountHolder: this.value })"
+                    class="w-24 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-extrabold bg-white">
+                </div>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap">
+                <button type="button" onclick="copyOpeningLineMessage(${yr}, '${room.building}', '${room.roomNumber}')"
+                  class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-2xs transition">
+                  📋 複製 LINE 明細
+                </button>
+              </td>
+              <td class="py-3 px-3 whitespace-nowrap space-y-1">
+                <div class="font-extrabold text-sky-700">${paid ? `$${paid.toLocaleString()}` : '-'}</div>
+                <div>${statusBadge}</div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+    }
+
     function renderBillingView() {
+      ['all', 'unpaid', 'mismatch', 'matched'].forEach(f => {
+        const btn = document.getElementById(`bfilter-${f}`);
+        if (btn) btn.className = state.billingFilter === f ? 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900' : 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-200';
+      });
+
+      if (state.billingMode === 'opening') {
+        renderOpeningBillingView();
+        return;
+      }
+
+      document.getElementById('billing-stat-expected-label').textContent = '本期應收總金額';
       const mInp = document.getElementById('billing-month-input');
       if (mInp) mInp.value = state.billingMonth;
       const bldg = state.billingBuilding;
@@ -3155,11 +3912,6 @@
         ? `${bldg} 本月為【電費收費月（${scheduleLabel}）】($5/度)`
         : `${bldg} 本月免收電費（電費收費月：${scheduleLabel}）`;
       document.getElementById('billing-building-tabs').innerHTML = BUILDINGS.map(b => `<button type="button" onclick="state.billingBuilding='${b}'; renderBillingView();" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${b === bldg ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200'}">${b}</button>`).join('');
-
-      ['all', 'unpaid', 'mismatch', 'matched'].forEach(f => {
-        const btn = document.getElementById(`bfilter-${f}`);
-        if (btn) btn.className = state.billingFilter === f ? 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900' : 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-200';
-      });
 
       const rooms = currentYearRooms().filter(r => r.building === bldg && r.tenant?.name);
       let expSum = 0, mat = 0, mis = 0, unp = 0;
@@ -3208,6 +3960,29 @@
           </tr>
         `).join('');
     }
+    function exportActiveBillingCSV() {
+      if (state.billingMode === 'opening') {
+        const yr = state.openingAcademicYear;
+        const bldg = state.openingBuilding;
+        const rooms = ensureAcademicYearRooms(yr).filter(r => r.building === bldg && r.tenant?.name);
+        const headers = ['學年度', '歸屬帳務月份', '棟別', '房號', '住戶姓名', '帳號後五碼', '繳費方案', '房客身分', '收款月數', '月租金', '押金金額', '租金合計', '設備維護費合計', '水費合計', '垃圾清運費合計', '年繳優惠折抵', '已付訂金扣除', '6月首期應收總額', '匯款銀行帳號', '匯款戶名'];
+        const rows = rooms.map(r => {
+          const e = getOpeningEntry(yr, r);
+          const c = calcOpeningAmounts(yr, r, e);
+          return [
+            `${yr}學年度`, `${yr}年6月帳`, r.building, r.roomNumber, r.tenant.name, r.tenant.accountLast5 || '',
+            e.plan === 'annual' ? '年繳方案' : '月繳方案',
+            e.tenantType === 'renew' ? '續約' : '新房客',
+            c.months, c.rent, c.depositTotal, c.rentTotal, c.maintTotal, c.waterTotal, c.garbageTotal,
+            c.annualDiscount, c.depositPaid, c.expected, e.bankAccount, e.accountHolder
+          ];
+        });
+        downloadCsvFile(`${yr}學年度_${bldg}_6月開租首期明細表.csv`, headers, rows);
+        showToast(`已匯出「${yr}學年度 ${bldg}」6月開租首期明細表`, 'success');
+        return;
+      }
+      exportBillingReconciliationCSV();
+    }
     function exportBillingReconciliationCSV() {
       downloadCsvFile(`${state.billingBuilding}_${state.billingMonth}_對帳報表.csv`, ['月份', '棟別', '房號', '住戶姓名', '前期度數', '本期度數', '調整'], currentYearRooms().filter(r => r.building === state.billingBuilding && r.tenant?.name).map(r => {
         const e = getBillingEntry(r.id);
@@ -3228,6 +4003,7 @@
       updateBadges();
       renderMobileView();
       renderAdminView();
+      renderWarehouseItemSearchResults();
       renderWarehouseDashboard();
       renderFurnActionForm();
       renderFurnRoomViewer();
@@ -3246,11 +4022,13 @@
       handleLandlordPresetChange, saveBuildingLandlordInfo,
       renderAdminView, renderAdminList, renderAdminDetail,
       autoFillStudentPasteData, searchLegacyTenants, applyLegacyTenant,
-      handleDocPhotoDrop, handleDocPhotoPaste, handleDocPhotoFileInput, clearRoomDocumentPhoto, openDocImageLightbox,
-      syncAdminAddFurnItems, addFurnitureToAdminRoom, adjustAdminRoomFurnitureQty, applyRoomPresetFurniture,
+      handleDocDrop, handleDocPaste, handleDocFileInput, clearDocImage, openDocImageLightbox,
+      updateAdminRoomFurnitureQty, syncAdminAddFurnItemDropdown, addAdminRoomFurnitureItem, applyRoomPresetInAdmin,
       saveRoomDetail, vacateRoom, openAddRoomModal, submitNewRoom,
       exportSelectedBuildingCSV, confirmResetData,
-      switchFurnActionTab, quickSearchFurnStock, applySearchHitToAction, renderFurnStockSearchResult, adjustWarehouseStockDirect, renderFurnActionForm, executeFurnStockOperation,
+      quickSearchWarehouseItem, clearWarehouseItemSearch, applyWarehouseSearchHit, renderWarehouseItemSearchResults,
+      adjustWarehouseStockDirect,
+      switchFurnActionTab, renderFurnActionForm, executeFurnStockOperation,
       onFurnViewerRoomTyped, renderFurnRoomViewer,
       syncDiffAddItemDropdown, onDiffTargetRoomChanged, onDiffRoomInputTyped,
       copyCurrentToTargetConfig, addItemToTargetConfig, adjustDiffTargetQty, importDiffToSchedule,
@@ -3258,10 +4036,12 @@
       adjustWhBatchQty, addStagedWarehouseItem, confirmWarehouseModalSubmit,
       openCustomItemModal, saveCustomItemName, exportMovingSheetCSV, exportLogsToCSV,
       openTenantReportModal, switchReportModalMode, updateReportRoomOptions, submitTenantReport,
-      setRepairFilter, renderRepairView, toggleWebhookConfigPanel, saveGoogleWebhookUrl,
-      syncFromGoogleFormSheet, importGoogleFormCSV, updateRepairStatus, updateRepairCost,
+      setRepairFilter, setRepairLayoutMode, renderRepairView, toggleWebhookConfigPanel, saveGoogleWebhookUrl,
+      syncFromGoogleFormSheet, importGoogleFormCSV, updateRepairStatus, updateRepairCost, deleteRepairItem,
+      updateRepairRoomInfo, saveRepairRoomFromMobile,
+      switchBillingMode, addNextAcademicYearFromOpening, updateOpeningEntry, copyOpeningLineMessage,
       handleBillingMonthChange, setBillingFilter, updateBillingEntry,
-      runBankReconciliationFromPaste, importBankStatementFile, renderBillingView, exportBillingReconciliationCSV
+      runBankReconciliationFromPaste, importBankStatementFile, renderBillingView, exportActiveBillingCSV, exportBillingReconciliationCSV
     });
 
     window.addEventListener('DOMContentLoaded', () => {
@@ -3269,6 +4049,7 @@
       initDiffEditorFromRoom('光屋一館', 'S102');
       switchTab('admin');
       initFirebaseCloud();
+      syncFromGoogleFormSheet(false);
     });
   </script>
 </body>
