@@ -3510,6 +3510,16 @@
     // 對帳與電費系統（含每月固定對帳 + 四棟學生套房 6 月開租首期大帳）
     const OPENING_BILLING_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
 
+    const OPENING_PRESET_BANK_ACCOUNTS = [
+      { id: 'gw1_1_3', label: '光屋一館 1-3樓｜吳春生（高雄銀行 208210599991）', bankAccount: '高雄銀行 208210599991', accountHolder: '吳春生' },
+      { id: 'gw1_4_6', label: '光屋一館 4-6樓｜吳春榮（高雄銀行 208210560785）', bankAccount: '高雄銀行 208210560785', accountHolder: '吳春榮' },
+      { id: 'gw2a_1_3', label: '光屋二館 A棟 1-3樓｜吳啓霖（高雄銀行 208210855513）', bankAccount: '高雄銀行 208210855513', accountHolder: '吳啓霖' },
+      { id: 'gw2a_4_5', label: '光屋二館 A棟 4-5樓｜吳春其（高雄銀行 208210551417）', bankAccount: '高雄銀行 208210551417', accountHolder: '吳春其' },
+      { id: 'gw2b_1_3', label: '光屋二館 B棟 1-3樓｜吳啟銘（高雄銀行 208210855688）', bankAccount: '高雄銀行 208210855688', accountHolder: '吳啟銘' },
+      { id: 'gw2b_4_5', label: '光屋二館 B棟 4-5樓｜吳啟富（高雄銀行 208210855319）', bankAccount: '高雄銀行 208210855319', accountHolder: '吳啟富' },
+      { id: 'huasheng', label: '華盛街全棟｜郭靖芳（第一銀行 72050786333）', bankAccount: '第一銀行 72050786333', accountHolder: '郭靖芳' }
+    ];
+
     function getDefaultOpeningBankInfo(building, roomNumber) {
       const m = String(roomNumber || '').match(/(\d)/);
       const floorNum = m ? Number(m[1]) : 1;
@@ -3532,6 +3542,16 @@
         return { bankAccount: '第一銀行 72050786333', accountHolder: '郭靖芳' };
       }
       return { bankAccount: '', accountHolder: '' };
+    }
+
+    function handleOpeningPresetBankSelect(yr, building, roomNumber, presetId) {
+      if (presetId === '__custom__') return;
+      const found = OPENING_PRESET_BANK_ACCOUNTS.find(p => p.id === presetId);
+      if (!found) return;
+      updateOpeningEntry(yr, building, roomNumber, {
+        bankAccount: found.bankAccount,
+        accountHolder: found.accountHolder
+      });
     }
 
     function switchBillingMode(mode) {
@@ -3874,6 +3894,11 @@
               ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold">⚠️ ${paid > calc.expected ? `多匯 $${(paid - calc.expected).toLocaleString()}` : `少匯 $${(calc.expected - paid).toLocaleString()}`}</span>`
               : '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-extrabold">❌ 尚未付款</span>';
 
+          const matchedPreset = OPENING_PRESET_BANK_ACCOUNTS.find(
+            p => p.bankAccount === entry.bankAccount && p.accountHolder === entry.accountHolder
+          );
+          const selectedPresetId = matchedPreset ? matchedPreset.id : '__custom__';
+
           return `
             <tr class="hover:bg-slate-50">
               <td class="py-3 px-3 whitespace-nowrap">
@@ -3932,14 +3957,18 @@
                 <div class="text-sm font-extrabold text-slate-900">$${calc.expected.toLocaleString()}</div>
               </td>
               <td class="py-3 px-3 whitespace-nowrap space-y-1">
-                <input type="text" value="${entry.bankAccount}"
-                  onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { bankAccount: this.value })"
-                  class="w-44 border border-slate-300 rounded px-2 py-0.5 text-[11px] font-bold bg-white block">
+                <select onchange="handleOpeningPresetBankSelect(${yr}, '${room.building}', '${room.roomNumber}', this.value)"
+                  class="w-48 border border-indigo-300 rounded px-2 py-1 text-[11px] font-extrabold bg-indigo-50/70 text-indigo-950 block">
+                  ${OPENING_PRESET_BANK_ACCOUNTS.map(p => `<option value="${p.id}" ${p.id === selectedPresetId ? 'selected' : ''}>${p.label}</option>`).join('')}
+                  <option value="__custom__" ${selectedPresetId === '__custom__' ? 'selected' : ''}>✏️ 自訂其他帳號...</option>
+                </select>
                 <div class="flex items-center gap-1">
-                  <span class="text-[11px] text-slate-500">戶名:</span>
+                  <input type="text" value="${entry.bankAccount}"
+                    onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { bankAccount: this.value })"
+                    class="w-32 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-bold bg-white">
                   <input type="text" value="${entry.accountHolder}"
                     onchange="updateOpeningEntry(${yr}, '${room.building}', '${room.roomNumber}', { accountHolder: this.value })"
-                    class="w-24 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-extrabold bg-white">
+                    class="w-16 border border-slate-300 rounded px-1.5 py-0.5 text-[11px] font-extrabold bg-white">
                 </div>
               </td>
               <td class="py-3 px-3 whitespace-nowrap">
@@ -3960,7 +3989,11 @@
     function renderBillingView() {
       ['all', 'unpaid', 'mismatch', 'matched'].forEach(f => {
         const btn = document.getElementById(`bfilter-${f}`);
-        if (btn) btn.className = state.billingFilter === f ? 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900' : 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-200';
+        if (btn) {
+          btn.className = state.billingFilter === f
+            ? 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-slate-900 text-white border-slate-900'
+            : 'px-3 py-1.5 rounded-xl text-xs font-bold border bg-white text-slate-700 border-slate-200';
+        }
       });
 
       if (state.billingMode === 'opening') {
@@ -4105,7 +4138,7 @@
       setRepairFilter, setRepairLayoutMode, renderRepairView, toggleWebhookConfigPanel, saveGoogleWebhookUrl,
       syncFromGoogleFormSheet, importGoogleFormCSV, updateRepairStatus, updateRepairCost, deleteRepairItem,
       updateRepairRoomInfo, saveRepairRoomFromMobile,
-      switchBillingMode, addNextAcademicYearFromOpening, updateOpeningEntry, copyOpeningLineMessage,
+      switchBillingMode, addNextAcademicYearFromOpening, updateOpeningEntry, copyOpeningLineMessage, handleOpeningPresetBankSelect,
       handleBillingMonthChange, setBillingFilter, updateBillingEntry,
       runBankReconciliationFromPaste, importBankStatementFile, renderBillingView, exportActiveBillingCSV, exportBillingReconciliationCSV
     });
