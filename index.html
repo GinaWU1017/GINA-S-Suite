@@ -989,19 +989,40 @@
     </div>
   </div>
 
-  <!-- 彈窗：手機安裝說明 -->
-  <div id="modal-pwa-install" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 p-5 space-y-3">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-base text-slate-900">安裝「智居套房」至手機／電腦桌面</h3>
-        <button type="button" onclick="closeModal('modal-pwa-install')" class="text-slate-400">✕</button>
+  <!-- 彈窗：證件照片框選裁切與旋轉器 -->
+  <div id="modal-doc-cropper" class="fixed inset-0 bg-slate-950/85 backdrop-blur-xs z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-4 sm:p-5 shadow-2xl border border-slate-200 space-y-3.5" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+        <div>
+          <h3 id="doc-cropper-title" class="font-extrabold text-sm sm:text-base text-slate-900">✂️ 證件照片框選裁切與旋轉</h3>
+          <p class="text-[11px] text-slate-500 mt-0.5">拖拉白框四個角或邊緣調整範圍，拖拉框內可移動位置</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-doc-cropper')" class="text-slate-500 hover:text-slate-900 font-bold px-2 py-1">✕</button>
       </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-- <strong>iPhone Safari</strong>：點擊下方「分享」圖示 → 選擇「加入主畫面」。<br>
-- <strong>Android / 電腦 Chrome</strong>：點擊右上角「⋮」→ 選擇「安裝應用程式」或「加到主畫面」。
-      </p>
-      <div class="flex justify-end">
-        <button type="button" onclick="closeModal('modal-pwa-install')" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">我知道了</button>
+
+      <!-- 工具列：旋轉與比例預設 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200 text-xs">
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="rotateDocCropper(-90)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 font-bold text-slate-700">↺ 向左轉 90°</button>
+          <button type="button" onclick="rotateDocCropper(90)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 font-bold text-slate-700">↻ 向右轉 90°</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="setDocCropPreset('card')" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 border border-sky-200 font-bold text-sky-800">🪪 證件比例框</button>
+          <button type="button" onclick="setDocCropPreset('full')" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 font-bold text-slate-700">全圖重置</button>
+        </div>
+      </div>
+
+      <!-- 互動畫布區 -->
+      <div class="bg-slate-900 rounded-xl p-2 flex items-center justify-center overflow-hidden select-none touch-none">
+        <canvas id="doc-cropper-canvas" class="max-w-full max-h-[58vh] cursor-crosshair rounded"></canvas>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <span class="text-[11px] text-slate-500">💡 裁切後會自動壓縮並保留上方已填寫的房客文字</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('modal-doc-cropper')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">取消</button>
+          <button type="button" onclick="confirmDocCropAndSave()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs">✅ 確認裁切並存入</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2016,10 +2037,12 @@
       const room = currentYearRooms().find(r => r.id === roomId);
       const bodyEl = document.getElementById(`doc-slot-body-${fieldKey}`);
       const clearBtn = document.getElementById(`doc-slot-clear-${fieldKey}`);
+      const cropBtn = document.getElementById(`doc-slot-crop-${fieldKey}`);
       if (!room || !bodyEl) return;
       const imgData = room.tenant?.[fieldKey] || '';
       const title = fieldKey === 'idFrontImage' ? '身分證正面' : fieldKey === 'idBackImage' ? '身分證反面' : '學生證正面';
       if (clearBtn) clearBtn.classList.toggle('hidden', !imgData);
+      if (cropBtn) cropBtn.classList.toggle('hidden', !imgData);
       bodyEl.innerHTML = imgData ? `
         <div onclick="openDocImageLightbox('${room.roomNumber} - ${title}', '${imgData}')" class="cursor-pointer group relative rounded-lg overflow-hidden border border-slate-200 bg-slate-100 h-28 flex items-center justify-center">
           <img src="${imgData}" alt="${title}" class="w-full h-full object-cover">
@@ -2134,13 +2157,265 @@
       openModal('modal-doc-lightbox');
     }
 
+    // 證件照片框選裁切與旋轉器邏輯
+    const docCropState = {
+      roomId: null,
+      fieldKey: null,
+      img: null,
+      rotation: 0,
+      crop: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+      dragMode: null,
+      startX: 0,
+      startY: 0,
+      startCrop: null,
+      listenersBound: false
+    };
+
+    function openDocCropperModal(roomId, fieldKey) {
+      const room = currentYearRooms().find(r => r.id === roomId);
+      const src = room?.tenant?.[fieldKey];
+      if (!src) return showToast('請先上傳或貼上證件照片再裁切', 'warning');
+
+      const label = fieldKey === 'idFrontImage' ? '身分證正面' : fieldKey === 'idBackImage' ? '身分證反面' : '學生證正面';
+      document.getElementById('doc-cropper-title').textContent = `✂️ 裁切與旋轉：${room.roomNumber} - ${label}`;
+
+      const img = new Image();
+      img.onload = () => {
+        docCropState.roomId = roomId;
+        docCropState.fieldKey = fieldKey;
+        docCropState.img = img;
+        docCropState.rotation = 0;
+        docCropState.crop = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+        openModal('modal-doc-cropper');
+        bindDocCropperCanvasEvents();
+        drawDocCropperCanvas();
+      };
+      img.src = src;
+    }
+
+    function getRotatedSourceCanvas() {
+      const img = docCropState.img;
+      const rot = ((docCropState.rotation % 360) + 360) % 360;
+      const off = document.createElement('canvas');
+      if (rot === 90 || rot === 270) {
+        off.width = img.height;
+        off.height = img.width;
+      } else {
+        off.width = img.width;
+        off.height = img.height;
+      }
+      const ctx = off.getContext('2d');
+      ctx.translate(off.width / 2, off.height / 2);
+      ctx.rotate((rot * Math.PI) / 180);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      return off;
+    }
+
+    function rotateDocCropper(deg) {
+      docCropState.rotation = (docCropState.rotation + deg + 360) % 360;
+      docCropState.crop = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+      drawDocCropperCanvas();
+    }
+
+    function setDocCropPreset(preset) {
+      if (!docCropState.img) return;
+      if (preset === 'full') {
+        docCropState.crop = { x: 0.02, y: 0.02, w: 0.96, h: 0.96 };
+      } else if (preset === 'card') {
+        const srcCanvas = getRotatedSourceCanvas();
+        const imgRatio = srcCanvas.width / srcCanvas.height;
+        const targetRatio = 1.58;
+        let w = 0.82;
+        let h = (w * imgRatio) / targetRatio;
+        if (h > 0.82) {
+          h = 0.82;
+          w = (h * targetRatio) / imgRatio;
+        }
+        docCropState.crop = { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+      }
+      drawDocCropperCanvas();
+    }
+
+    function drawDocCropperCanvas() {
+      const canvas = document.getElementById('doc-cropper-canvas');
+      if (!canvas || !docCropState.img) return;
+      const srcCanvas = getRotatedSourceCanvas();
+      const maxW = Math.min(620, window.innerWidth - 64);
+      const maxH = Math.min(440, window.innerHeight * 0.56);
+      const scale = Math.min(maxW / srcCanvas.width, maxH / srcCanvas.height, 1);
+      canvas.width = Math.round(srcCanvas.width * scale);
+      canvas.height = Math.round(srcCanvas.height * scale);
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(srcCanvas, 0, 0, canvas.width, canvas.height);
+
+      // 半透明暗化遮罩
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.58)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const c = docCropState.crop;
+      const rx = c.x * canvas.width;
+      const ry = c.y * canvas.height;
+      const rw = c.w * canvas.width;
+      const rh = c.h * canvas.height;
+
+      // 顯示清晰裁切區
+      ctx.drawImage(
+        srcCanvas,
+        c.x * srcCanvas.width, c.y * srcCanvas.height, c.w * srcCanvas.width, c.h * srcCanvas.height,
+        rx, ry, rw, rh
+      );
+
+      // 裁切外框與九宮格輔助線
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(rx, ry, rw, rh);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rx + rw / 3, ry); ctx.lineTo(rx + rw / 3, ry + rh);
+      ctx.moveTo(rx + (rw * 2) / 3, ry); ctx.lineTo(rx + (rw * 2) / 3, ry + rh);
+      ctx.moveTo(rx, ry + rh / 3); ctx.lineTo(rx + rw, ry + rh / 3);
+      ctx.moveTo(rx, ry + (rh * 2) / 3); ctx.lineTo(rx + rw, ry + (rh * 2) / 3);
+      ctx.stroke();
+
+      // 四個角落拖拉手把
+      const handles = [
+        [rx, ry], [rx + rw, ry],
+        [rx, ry + rh], [rx + rw, ry + rh]
+      ];
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 2;
+      handles.forEach(([hx, hy]) => {
+        ctx.beginPath();
+        ctx.arc(hx, hy, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    function bindDocCropperCanvasEvents() {
+      if (docCropState.listenersBound) return;
+      const canvas = document.getElementById('doc-cropper-canvas');
+      if (!canvas) return;
+      docCropState.listenersBound = true;
+
+      const getNormPos = (clientX, clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          nx: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+          ny: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+        };
+      };
+
+      const startDrag = (clientX, clientY) => {
+        const { nx, ny } = getNormPos(clientX, clientY);
+        const c = docCropState.crop;
+        const tol = 0.055;
+        const nearL = Math.abs(nx - c.x) < tol;
+        const nearR = Math.abs(nx - (c.x + c.w)) < tol;
+        const nearT = Math.abs(ny - c.y) < tol;
+        const nearB = Math.abs(ny - (c.y + c.h)) < tol;
+
+        let mode = null;
+        if (nearL && nearT) mode = 'nw';
+        else if (nearR && nearT) mode = 'ne';
+        else if (nearL && nearB) mode = 'sw';
+        else if (nearR && nearB) mode = 'se';
+        else if (nearL && ny >= c.y && ny <= c.y + c.h) mode = 'w';
+        else if (nearR && ny >= c.y && ny <= c.y + c.h) mode = 'e';
+        else if (nearT && nx >= c.x && nx <= c.x + c.w) mode = 'n';
+        else if (nearB && nx >= c.x && nx <= c.x + c.w) mode = 's';
+        else if (nx >= c.x && nx <= c.x + c.w && ny >= c.y && ny <= c.y + c.h) mode = 'move';
+        else {
+          // 在框外點選直接重新拉框
+          docCropState.crop = { x: nx, y: ny, w: 0.05, h: 0.05 };
+          mode = 'se';
+        }
+
+        docCropState.dragMode = mode;
+        docCropState.startX = nx;
+        docCropState.startY = ny;
+        docCropState.startCrop = { ...docCropState.crop };
+      };
+
+      const moveDrag = (clientX, clientY) => {
+        if (!docCropState.dragMode) return;
+        const { nx, ny } = getNormPos(clientX, clientY);
+        const dx = nx - docCropState.startX;
+        const dy = ny - docCropState.startY;
+        const sc = docCropState.startCrop;
+        const minSize = 0.08;
+        let { x, y, w, h } = sc;
+
+        if (docCropState.dragMode === 'move') {
+          x = Math.max(0, Math.min(1 - w, sc.x + dx));
+          y = Math.max(0, Math.min(1 - h, sc.y + dy));
+        } else {
+          if (docCropState.dragMode.includes('w')) {
+            const newX = Math.max(0, Math.min(sc.x + sc.w - minSize, sc.x + dx));
+            w = sc.x + sc.w - newX;
+            x = newX;
+          }
+          if (docCropState.dragMode.includes('e')) {
+            w = Math.max(minSize, Math.min(1 - sc.x, sc.w + dx));
+          }
+          if (docCropState.dragMode.includes('n')) {
+            const newY = Math.max(0, Math.min(sc.y + sc.h - minSize, sc.y + dy));
+            h = sc.y + sc.h - newY;
+            y = newY;
+          }
+          if (docCropState.dragMode.includes('s')) {
+            h = Math.max(minSize, Math.min(1 - sc.y, sc.h + dy));
+          }
+        }
+        docCropState.crop = { x, y, w, h };
+        drawDocCropperCanvas();
+      };
+
+      const endDrag = () => { docCropState.dragMode = null; };
+
+      canvas.addEventListener('mousedown', e => { e.preventDefault(); startDrag(e.clientX, e.clientY); });
+      window.addEventListener('mousemove', e => moveDrag(e.clientX, e.clientY));
+      window.addEventListener('mouseup', endDrag);
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches[0]) { e.preventDefault(); startDrag(e.touches[0].clientX, e.touches[0].clientY); }
+      }, { passive: false });
+      window.addEventListener('touchmove', e => {
+        if (docCropState.dragMode && e.touches[0]) moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      window.addEventListener('touchend', endDrag);
+    }
+
+    async function confirmDocCropAndSave() {
+      if (!docCropState.img || !docCropState.roomId || !docCropState.fieldKey) return;
+      const srcCanvas = getRotatedSourceCanvas();
+      const c = docCropState.crop;
+      const sx = Math.round(c.x * srcCanvas.width);
+      const sy = Math.round(c.y * srcCanvas.height);
+      const sw = Math.max(20, Math.round(c.w * srcCanvas.width));
+      const sh = Math.max(20, Math.round(c.h * srcCanvas.height));
+
+      const maxDim = 960;
+      const scale = Math.min(maxDim / sw, maxDim / sh, 1);
+      const out = document.createElement('canvas');
+      out.width = Math.round(sw * scale);
+      out.height = Math.round(sh * scale);
+      out.getContext('2d').drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
+
+      const croppedDataUrl = out.toDataURL('image/jpeg', 0.8);
+      await saveDocDataUrlToRoom(docCropState.roomId, docCropState.fieldKey, croppedDataUrl);
+      closeModal('modal-doc-cropper');
+    }
+
     function updateAdminRoomFurnitureQty(roomId, idx, delta) {
       const room = currentYearRooms().find(r => r.id === roomId);
       if (!room || !room.furniture || !room.furniture[idx]) return;
       room.furniture[idx].qty += delta;
-      if (room.furniture[idx].qty <= 0) {
-        room.furniture.splice(idx, 1);
-      }
+      if (room.furniture[idx].qty <= 0) room.furniture.splice(idx, 1);
       renderAdminDetail();
       renderFurnRoomViewer();
       syncAllToCloud(false);
@@ -2215,10 +2490,11 @@
           ondrop="handleDocDrop(event, '${room.id}', '${fieldKey}')"
           onpaste="handleDocPaste(event, '${room.id}', '${fieldKey}')"
           class="border-2 border-dashed border-slate-300 focus:border-sky-500 focus:outline-none rounded-xl p-2.5 bg-white transition flex flex-col justify-between">
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-xs font-extrabold text-slate-800">${title}</span>
-            <div class="flex items-center gap-1">
-              <label class="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">
+          <div class="flex items-center justify-between mb-1.5 gap-1">
+            <span class="text-xs font-extrabold text-slate-800 truncate">${title}</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="doc-slot-crop-${fieldKey}" type="button" onclick="openDocCropperModal('${room.id}', '${fieldKey}')" class="${imgData ? '' : 'hidden'} px-1.5 py-0.5 rounded bg-sky-50 hover:bg-sky-100 text-[11px] font-bold text-sky-700 border border-sky-200">✂️ 裁切</button>
+              <label class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[11px] font-bold text-slate-700 cursor-pointer">
                 選檔
                 <input type="file" accept="image/*" onchange="handleDocFileInput(event, '${room.id}', '${fieldKey}')" class="hidden">
               </label>
@@ -4122,6 +4398,7 @@
       renderAdminView, renderAdminList, renderAdminDetail,
       autoFillStudentPasteData, searchLegacyTenants, applyLegacyTenant,
       handleDocDrop, handleDocPaste, handleDocFileInput, clearDocImage, openDocImageLightbox,
+      openDocCropperModal, rotateDocCropper, setDocCropPreset, confirmDocCropAndSave,
       updateAdminRoomFurnitureQty, syncAdminAddFurnItemDropdown, addAdminRoomFurnitureItem, applyRoomPresetInAdmin,
       saveRoomDetail, vacateRoom, openAddRoomModal, submitNewRoom,
       exportSelectedBuildingCSV, confirmResetData,
