@@ -209,7 +209,6 @@
         <div id="wh-search-results" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- 四大倉庫動態即時庫存看板 -->
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <h3 class="text-base font-extrabold text-slate-900">🏭 動態倉庫即時庫存看板（4 大倉庫）</h3>
@@ -225,30 +224,7 @@
           </select>
           <input id="quick-wh-item" list="extra-furn-list" placeholder="點選常用項目或直接打字輸入（如：洗衣機、微波爐、冷氣遙控器...）" class="flex-1 min-w-[200px] border border-emerald-300 rounded-lg px-2.5 py-1.5 bg-white font-bold">
           <datalist id="extra-furn-list">
-            <option value="洗衣機">
-            <option value="電視組(電視、MOD、遙控器)">
-            <option value="冷氣組(冷氣、遙控器)">
-            <option value="床組(雙人床架、雙人床、雙人保潔墊)">
-            <option value="床組(單人床架、單人床、單人保潔墊)">
-            <option value="雙人保潔墊">
-            <option value="單人保潔墊">
-            <option value="冷氣遙控器">
-            <option value="電視/MOD遙控器">
-            <option value="偵煙器">
-            <option value="電熱水器">
-            <option value="衣櫃">
-            <option value="桌子">
-            <option value="椅子">
-            <option value="冰箱">
-            <option value="鞋架">
-            <option value="沙發組(沙發、小方桌)">
-            <option value="床邊櫃">
-            <option value="大鐵層架">
-            <option value="小鐵層架">
-            <option value="大門感應扣">
-            <option value="房門鑰匙">
-            <option value="除濕機">
-            <option value="微波爐">
+            <option value="洗衣機"><option value="電視組(電視、MOD、遙控器)"><option value="冷氣組(冷氣、遙控器)"><option value="床組(雙人床架、雙人床、雙人保潔墊)"><option value="床組(單人床架、單人床、單人保潔墊)"><option value="雙人保潔墊"><option value="單人保潔墊"><option value="冷氣遙控器"><option value="電視/MOD遙控器"><option value="偵煙器"><option value="電熱水器"><option value="衣櫃"><option value="桌子"><option value="椅子"><option value="冰箱"><option value="鞋架"><option value="沙發組(沙發、小方桌)"><option value="床邊櫃"><option value="大鐵層架"><option value="小鐵層架"><option value="大門感應扣"><option value="房門鑰匙"><option value="除濕機"><option value="微波爐">
           </datalist>
           <select id="quick-wh-status" class="border border-emerald-300 rounded-lg px-2 py-1.5 bg-white font-bold">
             <option value="backup">備用</option>
@@ -260,7 +236,6 @@
         <div id="warehouse-board-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5"></div>
       </div>
 
-      <!-- 日常庫存操作台 + 房間家具配置連動 -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-6 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
           <h3 class="text-base font-extrabold text-slate-900">🛠️ 日常庫存操作台</h3>
@@ -284,7 +259,6 @@
         </div>
       </div>
 
-      <!-- 年度 7 月房型家具變動自動比對 & 跨期調配引擎 -->
       <div class="bg-white rounded-2xl p-4 border-2 border-indigo-200 shadow-sm space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-2.5">
           <div>
@@ -342,7 +316,6 @@
         </div>
       </div>
 
-      <!-- 家具異動流水帳 -->
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-extrabold text-slate-900">📋 家具異動流水帳</h3>
@@ -437,7 +410,6 @@
         </div>
       </div>
 
-      <!-- 網銀交易明細比對區 -->
       <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 space-y-2.5 text-xs">
         <div class="flex items-center justify-between">
           <span class="font-extrabold text-sky-950">🏦 網銀交易明細比對區（自動過濾銀行總餘額，支援後五碼、無摺代號 OF-004178 或姓名）</span>
@@ -455,10 +427,8 @@
         </div>
       </div>
 
-      <!-- 館別切換列 -->
       <div id="billing-bldg-tabs" class="flex flex-wrap gap-1.5 text-xs"></div>
 
-      <!-- 每月固定對帳表 -->
       <div id="billing-monthly-table" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs tabular-nums">
           <thead>
@@ -477,7 +447,6 @@
         </table>
       </div>
 
-      <!-- 6月開租首期大帳表 -->
       <div id="billing-opening-table" class="hidden bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-x-auto">
         <table class="w-full text-left border-collapse text-xs tabular-nums">
           <thead>
@@ -625,7 +594,7 @@
         <button type="button" onclick="setCropPreset('full')" class="px-3 py-1.5 rounded-lg border font-bold">全圖重置</button>
       </div>
       <div class="bg-slate-900 rounded-xl p-2 flex justify-center overflow-hidden touch-none">
-        <canvas id="doc-cropper-canvas" class="max-w-full max-h-[55vh] cursor-crosshair"></canvas>
+        <canvas id="doc-cropper-canvas" class="max-w-full max-h-[55vh] cursor-crosshair touch-none"></canvas>
       </div>
       <div class="flex justify-end gap-2">
         <button type="button" onclick="closeModal('modal-doc-cropper')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-bold">取消</button>
@@ -641,30 +610,6 @@
     const ALL_BUILDINGS = [...STUDENT_BUILDINGS, ...SOCIAL_BUILDINGS];
     const OPENING_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
     const WAREHOUSES = ['光屋一館六樓倉庫', '光屋一館二樓倉庫', '光屋二館六樓倉庫', '漢民車庫'];
-    const DEFAULT_WAREHOUSE_ITEMS = [
-      '洗衣機',
-      '電視組(電視、MOD、遙控器)',
-      '冷氣組(冷氣、遙控器)',
-      '床組(雙人床架、雙人床、雙人保潔墊)',
-      '床組(單人床架、單人床、單人保潔墊)',
-      '雙人保潔墊',
-      '單人保潔墊',
-      '冷氣遙控器',
-      '電視/MOD遙控器',
-      '偵煙器',
-      '電熱水器',
-      '衣櫃',
-      '桌子',
-      '椅子',
-      '冰箱',
-      '鞋架',
-      '沙發組(沙發、小方桌)',
-      '床邊櫃',
-      '大鐵層架',
-      '小鐵層架',
-      '大門感應扣',
-      '房門鑰匙'
-    ];
     const GFORM_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTOOdKccBYJcopN8PQq3JsGkV3tQnOEzqkWvnvIxCs8QDXhGj6wUW8fTm0RuaOHgjxXZKq1WSpJwDlF/pub?output=csv';
     const REPAIR_CUTOFF_ISO = '2026-12-19';
 
@@ -763,7 +708,6 @@
       const list = [];
       const pushRoom = (obj) => list.push({ ...obj, tenant: null, partHistory: [] });
 
-      // 光屋一館 (1-5F 每層 10 間)
       const sCols = [
         { suf: '01', color: 'green', type: '中房間' }, { suf: '02', color: 'blue', type: '大房間' },
         { suf: '03', color: 'blue', type: '中房間' }, { suf: '05', color: 'blue', type: '中房間' },
@@ -777,7 +721,6 @@
           pushRoom({ id: `y${yr}-光屋一館-S${f}${c.suf}`, building: '光屋一館', roomNumber: `S${f}${c.suf}`, floor: `${f}樓`, roomAddress: '高雄市小港區松福街56巷    號    樓', colorTag: c.color, roomType: c.type, ...fee, furniture: getGuangwuFurniturePreset(c.type) });
         });
       }
-      // 光屋一館 (6F 7 間大房間)
       const s6Cols = [
         { suf: '05', color: 'green' }, { suf: '06', color: 'green' }, { suf: '07', color: 'blue' },
         { suf: '08', color: 'blue' }, { suf: '09', color: 'yellow' }, { suf: '10', color: 'blue' },
@@ -789,7 +732,6 @@
         pushRoom({ id: `y${yr}-光屋一館-S6${c.suf}`, building: '光屋一館', roomNumber: `S6${c.suf}`, floor: '6樓', roomAddress: '高雄市小港區松福街56巷    號    樓', colorTag: c.color, roomType: type, ...fee, furniture: getGuangwuFurniturePreset(type) });
       });
 
-      // 光屋二館 B棟 (1-5F 每層 12 間)
       const bCols = [
         { suf: '01', color: 'green', type: '單人房' }, { suf: '02', color: 'green', type: '雙人房' },
         { suf: '03', color: 'blue', type: '單人房' }, { suf: '05', color: 'blue', type: '單人房' },
@@ -806,7 +748,6 @@
         });
       }
 
-      // 光屋二館 A棟 (1F 6 間)
       const a1Cols = [
         { suf: '15', color: 'yellow', type: '單人房' }, { suf: '16', color: 'yellow', type: '雙人房' },
         { suf: '17', color: 'yellow', type: '單人房' }, { suf: '18', color: 'blue', type: '雙人房' },
@@ -818,7 +759,6 @@
         pushRoom({ id: `y${yr}-光屋二館 A棟-T1${c.suf}`, building: '光屋二館 A棟', roomNumber: `T1${c.suf}`, floor: '1樓', roomAddress: '高雄市小港區松福街56巷    號    樓', colorTag: c.color, roomType: c.type, ...fee, furniture: getGuangwuFurniturePreset(feeType) });
       });
 
-      // 光屋二館 A棟 (2-5F 每層 13 間)
       const aCols = [
         { suf: '15', color: 'yellow', type: '單人房' }, { suf: '16', color: 'yellow', type: '雙人房' },
         { suf: '17', color: 'yellow', type: '單人房' }, { suf: '18', color: 'blue', type: '雙人房' },
@@ -855,7 +795,6 @@
         list.push({ id: `social-${building}-${roomNumber}`, building, roomNumber, floor, roomAddress: '', colorTag, roomType: '社會人士套房', doorLock: '', rent, maintenanceFee: 0, waterFee: 100, garbageFee: 0, electricityRate: 5, tenant: null, partHistory: [], furniture: getGuangwuFurniturePreset('中房間') });
       };
 
-      // 水秀路：2-5樓，每層 5 間，括號為顏色
       const sxCols = [
         { suf: '01', color: 'blue' }, { suf: '02', color: 'blue' },
         { suf: '03', color: 'yellow' }, { suf: '05', color: 'yellow' },
@@ -865,28 +804,23 @@
         sxCols.forEach(c => add('水秀路', `C${f}${c.suf}`, `${f}樓`, 6200, c.color));
       }
 
-      // 張鈞（維持既有設定，待補充）
       ['C101','C102','C201','C202','C203','C301','C302'].forEach(c => add('張鈞', c, `${c[1]}樓`, 6000));
 
-      // 青山街
       ['41-1','43-1','43-2','101','201','202','203','205','206','207','208','301','302','303','305','306','307','308','401','402','403','405','406','407','408','501','503','505','508'].forEach(c => {
         const fl = c.includes('-') ? '1樓' : `${c[0]}樓`;
         add('青山街', c, fl, 6000);
       });
 
-      // 雅族
       ['1樓','2-1','2-2','2-3','2-5','2-6','2-7','3-1','3-2','3-3','3-5','3-6','3-7','4-1','4-2','4-3','4-5','4-6','4-7','5-1','5-2','5-3','5-5','5-6','5-7','6-1','6-2'].forEach(c => {
         const fl = c === '1樓' ? '1樓' : `${c[0]}樓`;
         add('雅族', c, fl, 6500);
       });
 
-      // 鳳陽
       ['店面','1A','2AB','2C','2D','2E','2F','3AB(小間)','3C','3D','3E','3F','4A','4C','4D','4E','4F','5A','5B','5C'].forEach(c => {
         const fl = /^\d/.test(c) ? `${c[0]}樓` : '1樓';
         add('鳳陽', c, fl, 6000);
       });
 
-      // 漢民2樓（不含 A04、A14，共 20 間）
       ['A01','A02','A03','A05','A06','A07','A08','A09','A10','A11','A12','A13','A15','A16','A17','A18','A19','A20','A21','A22'].forEach(c => {
         add('漢民2樓', c, '2樓', 5800, 'green');
       });
@@ -948,6 +882,28 @@
       if (!document.getElementById('billing-month').value) {
         document.getElementById('billing-month').value = '2026-12';
       }
+    }
+
+    function createSampleDocDataUrl(label, sub) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" rx="20" fill="#e0f2fe"/><rect x="18" y="18" width="604" height="364" rx="14" fill="none" stroke="#0f172a" stroke-width="3" stroke-dasharray="10 6"/><text x="320" y="135" text-anchor="middle" font-size="34" font-weight="bold" fill="#0f172a">${label}</text><text x="320" y="205" text-anchor="middle" font-size="24" fill="#334155">${sub}</text><text x="320" y="285" text-anchor="middle" font-size="18" fill="#0284c7">可拖曳框選、四角四邊縮放與旋轉 90°</text></svg>`;
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    }
+
+    function seedDemoTenantIfEmpty() {
+      const r1 = (state.studentRoomsByYear[115] || []).find(r => r.roomNumber === 'S101');
+      if (r1 && !r1.tenant) {
+        r1.tenant = {
+          name: '林冠宇（示範）', occupation: '高科大電子系', idCard: 'E123456789',
+          phone: '0912-345-678', leaseStart: '2026-07-01', leaseEnd: '2027-06-30',
+          rent: r1.rent, deposit: r1.rent * 2, maintenanceFee: r1.maintenanceFee,
+          waterFee: r1.waterFee, garbageFee: r1.garbageFee, electricityRate: r1.electricityRate,
+          idFront: createSampleDocDataUrl('身分證正面（示範）', '姓名：林冠宇'),
+          idBack: createSampleDocDataUrl('身分證反面（示範）', '戶籍：高雄市小港區'),
+          studentCard: createSampleDocDataUrl('學生證正面（示範）', '學號：112054018')
+        };
+      }
+      state.selectedBuilding = '光屋一館';
+      if (r1) state.selectedRoomId = r1.id;
     }
 
     function exportBackupJSON() {
@@ -1029,7 +985,6 @@
       return '';
     }
 
-    // ---------- 手機帶看快查 ----------
     function renderMobileView() {
       const bSel = document.getElementById('mobile-building-selector');
       bSel.innerHTML = ALL_BUILDINGS.map(b => `<button type="button" onclick="state.mobileBuilding='${b}'; state.mobileFloor='all'; renderMobileView();" class="py-1.5 px-2 rounded-xl text-xs font-bold border truncate ${b === state.mobileBuilding ? 'bg-sky-600 text-white border-sky-600' : 'bg-slate-50 text-slate-700 border-slate-200'}">${b}</button>`).join('');
@@ -1084,7 +1039,6 @@
         }).join('');
     }
 
-    // ---------- 完整管理後台 ----------
     function addNextAcademicYear() {
       const next = Math.max(...state.academicYears) + 1;
       state.academicYears.push(next);
@@ -1263,44 +1217,6 @@
       `;
     }
 
-    function applyDefaultFeesToForm(id) {
-      const r = findRoomById(id); if (!r) return;
-      const yr = state.currentAcademicYear;
-      const is116 = Number(yr) >= 116;
-      const formType = (document.getElementById('e-rtype')?.value || r.roomType || '').trim();
-      let fees = { rent: Number(r.rent || 6000), maintenanceFee: 0, waterFee: 100, garbageFee: 0, electricityRate: 5 };
-
-      if (STUDENT_BUILDINGS.includes(r.building)) {
-        if (r.building === '華盛街') {
-          const rn = r.roomNumber.toUpperCase();
-          if (HUASHENG_6F_TEMPLATES[rn]) {
-            const cfg = HUASHENG_6F_TEMPLATES[rn];
-            fees = { rent: is116 ? cfg.rent116 : cfg.rent115, maintenanceFee: is116 ? 1000 : 0, waterFee: 100, garbageFee: 100, electricityRate: 5 };
-          } else {
-            const suf = rn.slice(-2);
-            const cfg = HUASHENG_FLOOR_TEMPLATES[suf];
-            fees = cfg
-              ? { rent: is116 ? cfg.rent116 : cfg.rent115, maintenanceFee: is116 ? 1000 : 0, waterFee: 100, garbageFee: 100, electricityRate: 5 }
-              : { rent: Number(r.rent || 6000), maintenanceFee: is116 ? 1000 : 0, waterFee: 100, garbageFee: 100, electricityRate: 5 };
-          }
-        } else {
-          const t = ['大房間', '中房間', '小房間'].includes(formType) ? formType : '中房間';
-          fees = getGuangwuFeeRule(t, yr);
-        }
-      } else {
-        const socialRentMap = { '水秀路': 6200, '張鈞': 6000, '青山街': 6000, '雅族': 6500, '鳳陽': 6000, '漢民2樓': 5800 };
-        fees = { rent: Number(socialRentMap[r.building] ?? r.rent ?? 6000), maintenanceFee: 0, waterFee: 100, garbageFee: 0, electricityRate: 5 };
-      }
-
-      document.getElementById('e-rent').value = fees.rent;
-      document.getElementById('e-dep').value = fees.rent * 2;
-      document.getElementById('e-maint').value = fees.maintenanceFee;
-      document.getElementById('e-water').value = fees.waterFee;
-      document.getElementById('e-garb').value = fees.garbageFee;
-      document.getElementById('e-elec').value = fees.electricityRate;
-      showToast(`⚡ 已帶入預設費率（月租 $${fees.rent.toLocaleString()}、押金 $${(fees.rent * 2).toLocaleString()}），請確認後按儲存！`, 'success');
-    }
-
     function vacateAndArchive(id) {
       const r = findRoomById(id); if (!r || !r.tenant) return;
       document.getElementById('checkout-room-id').value = id;
@@ -1322,22 +1238,16 @@
 
       state.archives.unshift({
         archivedAt: new Date().toISOString().slice(0, 10),
-        checkoutDate,
-        checkoutMeter,
-        settlementNote,
-        building: r.building,
-        roomNumber: r.roomNumber,
+        checkoutDate, checkoutMeter, settlementNote,
+        building: r.building, roomNumber: r.roomNumber,
         year: isSocialBuilding(r.building) ? '社會人士' : `${state.currentAcademicYear} 學年度`,
-        rent: t.rent ?? r.rent ?? 0,
-        deposit: t.deposit ?? 0,
-        bookingDeposit: t.bookingDeposit ?? 0,
+        rent: t.rent ?? r.rent ?? 0, deposit: t.deposit ?? 0, bookingDeposit: t.bookingDeposit ?? 0,
         tenant: { ...t }
       });
 
       r.tenant = null;
       closeModal('modal-checkout');
-      saveState();
-      renderAll();
+      saveState(); renderAll();
       showToast(`✅ 已完成「${r.building} ${r.roomNumber}」退租並完整封存至歷史檔案庫`, 'success');
     }
 
@@ -1357,13 +1267,9 @@
         const hay = [a.building, a.roomNumber, a.year, a.tenant?.name, a.tenant?.phone, a.settlementNote].filter(Boolean).join(' ').toLowerCase();
         return hay.includes(q);
       });
+      if (filtered.length === 0) { box.innerHTML = `<div class="py-10 text-center text-slate-400">查無符合條件的退租歸檔紀錄</div>`; return; }
 
-      if (filtered.length === 0) {
-        box.innerHTML = `<div class="py-10 text-center text-slate-400">查無符合條件的退租歸檔紀錄</div>`;
-        return;
-      }
-
-      box.innerHTML = filtered.map((a, idx) => {
+      box.innerHTML = filtered.map(a => {
         const t = a.tenant || {};
         const docImg = (src, label) => src
           ? `<div class="space-y-1"><div class="text-[10px] font-bold text-slate-500">${label}</div><img src="${src}" onclick="openLightbox('${a.roomNumber} - ${label}','${src}')" class="w-full h-24 object-cover rounded-lg border cursor-pointer hover:opacity-90"></div>`
@@ -1378,26 +1284,10 @@
                 <span class="text-slate-500">${t.phone || ''}</span>
                 <span class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold text-[10px]">${a.year}</span>
               </div>
-              <div class="flex items-center gap-2 text-slate-500">
-                <span>退租日：<strong class="text-slate-800">${a.checkoutDate || a.archivedAt}</strong></span>
-                <span class="text-sky-700 font-bold group-open:hidden">展開詳情 ▾</span>
-                <span class="text-sky-700 font-bold hidden group-open:inline">收合 ▴</span>
-              </div>
+              <div class="flex items-center gap-2 text-slate-500"><span>退租日：<strong class="text-slate-800">${a.checkoutDate || a.archivedAt}</strong></span></div>
             </summary>
             <div class="p-3.5 bg-white border-t border-slate-200 space-y-3">
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
-                <div><span class="text-slate-400">身分證字號：</span><strong class="text-slate-800">${t.idCard || '-'}</strong></div>
-                <div><span class="text-slate-400">緊急聯絡人：</span><strong class="text-slate-800">${t.emergencyName || '-'} ${t.emergencyPhone ? `(${t.emergencyPhone})` : ''}</strong></div>
-                <div><span class="text-slate-400">原租期：</span><strong class="text-slate-800">${t.leaseStart || '-'} ～ ${t.leaseEnd || '-'}</strong></div>
-                <div><span class="text-slate-400">退租電表度數：</span><strong class="text-slate-800">${a.checkoutMeter || '-'}</strong></div>
-                <div><span class="text-slate-400">月租金：</span><strong class="text-slate-800">$${Number(a.rent ?? t.rent ?? 0).toLocaleString()}</strong></div>
-                <div><span class="text-slate-400">押金：</span><strong class="text-slate-800">$${Number(a.deposit ?? t.deposit ?? 0).toLocaleString()}</strong></div>
-                <div><span class="text-slate-400">已收訂金：</span><strong class="text-slate-800">$${Number(a.bookingDeposit ?? t.bookingDeposit ?? 0).toLocaleString()}</strong></div>
-                <div><span class="text-slate-400">帳號後五碼：</span><strong class="font-mono text-slate-800">${t.accountLast5 || '-'}</strong></div>
-              </div>
-              <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] text-amber-950">
-                <strong>結清備註：</strong>${a.settlementNote || '無備註'}
-              </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-[11px] text-amber-950"><strong>結清備註：</strong>${a.settlementNote || '無備註'}</div>
               <div class="grid grid-cols-3 gap-2">
                 ${docImg(t.idFront, '身分證正面')}
                 ${docImg(t.idBack, '身分證反面')}
@@ -1413,31 +1303,12 @@
       if (state.archives.length === 0) return showToast('目前尚無退租歸檔紀錄可匯出', 'warning');
       const rows = state.archives.map(a => {
         const t = a.tenant || {};
-        return {
-          '歸檔日': a.archivedAt || '',
-          '退租日期': a.checkoutDate || '',
-          '年度/身分': a.year || '',
-          '棟別': a.building || '',
-          '房號': a.roomNumber || '',
-          '房客姓名': t.name || '',
-          '聯絡手機': t.phone || '',
-          '身分證字號': t.idCard || '',
-          '緊急聯絡人': t.emergencyName || '',
-          '緊急電話': t.emergencyPhone || '',
-          '起租日': t.leaseStart || '',
-          '到期日': t.leaseEnd || '',
-          '月租金': Number(a.rent ?? t.rent ?? 0),
-          '押金': Number(a.deposit ?? t.deposit ?? 0),
-          '已收訂金': Number(a.bookingDeposit ?? t.bookingDeposit ?? 0),
-          '退租電表度數': a.checkoutMeter || '',
-          '結清備註': a.settlementNote || ''
-        };
+        return { '歸檔日': a.archivedAt || '', '退租日期': a.checkoutDate || '', '年度/身分': a.year || '', '棟別': a.building || '', '房號': a.roomNumber || '', '房客姓名': t.name || '', '聯絡手機': t.phone || '', '身分證字號': t.idCard || '', '退租電表度數': a.checkoutMeter || '', '結清備註': a.settlementNote || '' };
       });
       const ws = XLSX.utils.json_to_sheet(rows);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, '退租歷史歸檔');
       XLSX.writeFile(wb, `智居套房_退租歷史歸檔_${new Date().toISOString().slice(0, 10)}.xlsx`);
-      showToast('✅ 已匯出退租歷史歸檔 Excel', 'success');
     }
 
     function saveRoomDetail(e, id) {
@@ -1553,7 +1424,7 @@
       showToast(`已匯出「${b}」Excel`, 'success');
     }
 
-    // ---------- 證件上傳、拖拉、貼上、旋轉裁切 ----------
+    // ---------- 證件上傳、拖拉、貼上、旋轉與完整互動裁切 ----------
     function blobToDataUrl(blob) { return new Promise(res => { const fr = new FileReader(); fr.onload = e => res(e.target.result); fr.readAsDataURL(blob); }); }
     async function saveDocImg(roomId, key, blob) {
       const r = findRoomById(roomId); if (!r) return;
@@ -1570,11 +1441,17 @@
     function clearDoc(id, key) { const r = findRoomById(id); if (r?.tenant) r.tenant[key] = ''; saveState(); renderAdminDetail(); }
     function openLightbox(t, src) { document.getElementById('doc-lightbox-title').textContent = t; document.getElementById('doc-lightbox-img').src = src; openModal('modal-doc-lightbox'); }
 
-    let cropSt = { id: null, key: null, img: null, rot: 0, rect: { x:0.1, y:0.1, w:0.8, h:0.8 } };
+    let cropSt = { id: null, key: null, img: null, rot: 0, rect: { x:0.08, y:0.08, w:0.84, h:0.84 }, dragMode: null, startPt: null, startRect: null, metric: null };
     function openCropper(id, key) {
       const r = findRoomById(id); const src = r?.tenant?.[key]; if (!src) return;
       const img = new Image();
-      img.onload = () => { cropSt = { id, key, img, rot: 0, rect: { x:0.08, y:0.08, w:0.84, h:0.84 } }; openModal('modal-doc-cropper'); drawCrop(); };
+      img.onload = () => {
+        const labels = { idFront: '身分證正面', idBack: '身分證反面', studentCard: '學生證正面' };
+        document.getElementById('doc-cropper-title').textContent = `✂️ ${r.building} ${r.roomNumber}・${labels[key] || key} 裁切與旋轉`;
+        cropSt = { id, key, img, rot: 0, rect: { x:0.08, y:0.08, w:0.84, h:0.84 }, dragMode: null, startPt: null, startRect: null, metric: null };
+        openModal('modal-doc-cropper');
+        drawCrop();
+      };
       img.src = src;
     }
     function rotateCrop(d) { cropSt.rot = (cropSt.rot + d + 360) % 360; drawCrop(); }
@@ -1586,278 +1463,213 @@
       return c;
     }
     function drawCrop() {
-      const cv = document.getElementById('doc-cropper-canvas'); const src = getRotCanvas();
-      const s = Math.min(580 / src.width, 380 / src.height, 1); cv.width = src.width * s; cv.height = src.height * s;
+      const cv = document.getElementById('doc-cropper-canvas'); if (!cv || !cropSt.img) return;
+      const src = getRotCanvas();
+      const s = Math.min(580 / src.width, 380 / src.height, 1);
+      cv.width = Math.max(1, Math.round(src.width * s));
+      cv.height = Math.max(1, Math.round(src.height * s));
+      cropSt.metric = { w: cv.width, h: cv.height };
       const ctx = cv.getContext('2d'); ctx.drawImage(src, 0, 0, cv.width, cv.height);
-      ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = 'rgba(0,0,0,0.52)'; ctx.fillRect(0, 0, cv.width, cv.height);
       const rc = cropSt.rect;
-      ctx.drawImage(src, rc.x*src.width, rc.y*src.height, rc.w*src.width, rc.h*src.height, rc.x*cv.width, rc.y*cv.height, rc.w*cv.width, rc.h*cv.height);
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(rc.x*cv.width, rc.y*cv.height, rc.w*cv.width, rc.h*cv.height);
+      const rx = rc.x * cv.width, ry = rc.y * cv.height, rw = rc.w * cv.width, rh = rc.h * cv.height;
+      ctx.drawImage(src, rc.x*src.width, rc.y*src.height, rc.w*src.width, rc.h*src.height, rx, ry, rw, rh);
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(rx, ry, rw, rh);
+      const pts = [
+        [rx, ry], [rx + rw/2, ry], [rx + rw, ry],
+        [rx, ry + rh/2], [rx + rw, ry + rh/2],
+        [rx, ry + rh], [rx + rw/2, ry + rh], [rx + rw, ry + rh]
+      ];
+      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2;
+      pts.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
+    }
+    function hitTestCrop(px, py) {
+      const m = cropSt.metric; if (!m) return 'move';
+      const rc = cropSt.rect;
+      const rx = rc.x * m.w, ry = rc.y * m.h, rw = rc.w * m.w, rh = rc.h * m.h;
+      const tol = 14;
+      const nearL = Math.abs(px - rx) <= tol, nearR = Math.abs(px - (rx + rw)) <= tol;
+      const nearT = Math.abs(py - ry) <= tol, nearB = Math.abs(py - (ry + rh)) <= tol;
+      const inX = px >= rx - tol && px <= rx + rw + tol, inY = py >= ry - tol && py <= ry + rh + tol;
+      if (nearT && nearL) return 'nw';
+      if (nearT && nearR) return 'ne';
+      if (nearB && nearL) return 'sw';
+      if (nearB && nearR) return 'se';
+      if (nearT && inX) return 'n';
+      if (nearB && inX) return 's';
+      if (nearL && inY) return 'w';
+      if (nearR && inY) return 'e';
+      return 'move';
+    }
+    function initCropCanvasEvents() {
+      const cv = document.getElementById('doc-cropper-canvas'); if (!cv) return;
+      const toNorm = (e) => {
+        const rect = cv.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (cv.width / Math.max(1, rect.width));
+        const py = (e.clientY - rect.top) * (cv.height / Math.max(1, rect.height));
+        return { px, py, nx: px / Math.max(1, cv.width), ny: py / Math.max(1, cv.height) };
+      };
+      cv.addEventListener('pointerdown', (e) => {
+        if (!cropSt.img) return;
+        e.preventDefault();
+        cv.setPointerCapture?.(e.pointerId);
+        const pt = toNorm(e);
+        cropSt.dragMode = hitTestCrop(pt.px, pt.py);
+        cropSt.startPt = pt;
+        cropSt.startRect = { ...cropSt.rect };
+      });
+      cv.addEventListener('pointermove', (e) => {
+        const pt = toNorm(e);
+        if (!cropSt.dragMode || !cropSt.startRect) {
+          const hit = hitTestCrop(pt.px, pt.py);
+          const curMap = { nw:'nwse-resize', se:'nwse-resize', ne:'nesw-resize', sw:'nesw-resize', n:'ns-resize', s:'ns-resize', e:'ew-resize', w:'ew-resize', move:'move' };
+          cv.style.cursor = curMap[hit] || 'move';
+          return;
+        }
+        const dx = pt.nx - cropSt.startPt.nx, dy = pt.ny - cropSt.startPt.ny;
+        const minS = 0.1;
+        const b = { ...cropSt.startRect };
+        if (cropSt.dragMode === 'move') {
+          b.x = Math.min(Math.max(0, b.x + dx), 1 - b.w);
+          b.y = Math.min(Math.max(0, b.y + dy), 1 - b.h);
+        } else {
+          if (cropSt.dragMode.includes('e')) b.w = Math.min(Math.max(minS, b.w + dx), 1 - b.x);
+          if (cropSt.dragMode.includes('s')) b.h = Math.min(Math.max(minS, b.h + dy), 1 - b.y);
+          if (cropSt.dragMode.includes('w')) { const d = Math.min(Math.max(dx, -b.x), b.w - minS); b.x += d; b.w -= d; }
+          if (cropSt.dragMode.includes('n')) { const d = Math.min(Math.max(dy, -b.y), b.h - minS); b.y += d; b.h -= d; }
+        }
+        cropSt.rect = b;
+        drawCrop();
+      });
+      const endDrag = () => { cropSt.dragMode = null; cropSt.startPt = null; cropSt.startRect = null; };
+      cv.addEventListener('pointerup', endDrag);
+      cv.addEventListener('pointercancel', endDrag);
     }
     function confirmCropSave() {
+      if (!cropSt.img) return;
       const src = getRotCanvas(); const rc = cropSt.rect; const out = document.createElement('canvas');
-      out.width = src.width * rc.w; out.height = src.height * rc.h;
+      out.width = Math.max(1, Math.round(src.width * rc.w));
+      out.height = Math.max(1, Math.round(src.height * rc.h));
       out.getContext('2d').drawImage(src, rc.x*src.width, rc.y*src.height, out.width, out.height, 0, 0, out.width, out.height);
-      const r = findRoomById(cropSt.id); if (r?.tenant) r.tenant[cropSt.key] = out.toDataURL('image/jpeg', 0.8);
+      const r = findRoomById(cropSt.id); if (r?.tenant) r.tenant[cropSt.key] = out.toDataURL('image/jpeg', 0.85);
       saveState(); closeModal('modal-doc-cropper'); renderAdminDetail(); showToast('✅ 裁切完成並已儲存', 'success');
     }
 
     // ---------- 家具庫存與年度調配 ----------
-    function logFurn(action, itemQty, fromLoc, toLoc) {
-      state.furnLogs.unshift({ time: new Date().toISOString().slice(0,16).replace('T',' '), action, itemQty, fromLoc, toLoc });
-    }
-
-    function quickWhSearch(kw) {
-      document.getElementById('wh-search-input').value = kw;
-      renderWhSearch();
-    }
-
+    function logFurn(action, itemQty, fromLoc, toLoc) { state.furnLogs.unshift({ time: new Date().toISOString().slice(0,16).replace('T',' '), action, itemQty, fromLoc, toLoc }); }
+    function quickWhSearch(kw) { document.getElementById('wh-search-input').value = kw; renderWhSearch(); }
     function renderWhSearch() {
       const kw = (document.getElementById('wh-search-input').value || '').trim().toLowerCase();
       const box = document.getElementById('wh-search-results');
       if (!kw) { box.innerHTML = ''; return; }
       const hits = state.warehouseStock.filter(s => s.item.toLowerCase().includes(kw) && (s.backup > 0 || s.repair > 0));
-      box.innerHTML = hits.length === 0
-        ? `<div class="text-xs text-rose-600 font-bold">目前四個倉庫皆無符合「${kw}」庫存</div>`
-        : hits.map(h => `<button type="button" onclick="applyWhToAction('${h.wh}','${h.item}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 hover:text-white border border-indigo-200 text-xs font-extrabold text-indigo-950 transition">📦 ${h.wh}｜${h.item}（備用 ${h.backup} / 待修 ${h.repair}）</button>`).join('');
+      box.innerHTML = hits.length === 0 ? `<div class="text-xs text-rose-600 font-bold">目前四個倉庫皆無符合「${kw}」庫存</div>` : hits.map(h => `<button type="button" onclick="applyWhToAction('${h.wh}','${h.item}')" class="px-3 py-1.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs font-extrabold text-indigo-950">📦 ${h.wh}｜${h.item}（備用 ${h.backup} / 待修 ${h.repair}）</button>`).join('');
     }
-
-    function applyWhToAction(wh, item) {
-      state.furnAction = 'single';
-      renderFurnAction();
-      const wSel = document.getElementById('fact-wh');
-      const iInp = document.getElementById('fact-item');
-      if (wSel) wSel.value = wh;
-      if (iInp) iInp.value = item;
-      showToast(`已帶入 ${wh} 的 ${item}`, 'info');
-    }
-
-    function adjustWhQty(wh, item, field, delta) {
-      const row = state.warehouseStock.find(s => s.wh === wh && s.item === item);
-      if (!row) return;
-      row[field] = Math.max(0, (row[field] || 0) + delta);
-      logFurn(delta > 0 ? '＋ 倉庫加量' : '− 倉庫減量', `${item} ×1`, wh, field === 'backup' ? '備用' : '待修');
-      saveState(); renderFurnitureView();
-    }
-
+    function applyWhToAction(wh, item) { state.furnAction = 'single'; renderFurnAction(); if (document.getElementById('fact-wh')) document.getElementById('fact-wh').value = wh; if (document.getElementById('fact-item')) document.getElementById('fact-item').value = item; }
+    function adjustWhQty(wh, item, field, delta) { const row = state.warehouseStock.find(s => s.wh === wh && s.item === item); if (!row) return; row[field] = Math.max(0, (row[field] || 0) + delta); logFurn(delta > 0 ? '＋ 倉庫加量' : '− 倉庫減量', `${item} ×1`, wh, field === 'backup' ? '備用' : '待修'); saveState(); renderFurnitureView(); }
     function quickAddWarehouseStock() {
       const wh = document.getElementById('quick-wh-select')?.value || WAREHOUSES[0];
       const item = (document.getElementById('quick-wh-item')?.value || '').trim();
       const status = document.getElementById('quick-wh-status')?.value || 'backup';
       const qty = Math.max(1, Number(document.getElementById('quick-wh-qty')?.value || 1));
-      if (!item) return showToast('請先輸入品項名稱（例如：洗衣機）', 'warning');
+      if (!item) return showToast('請先輸入品項名稱', 'warning');
       const row = getOrCreateWhStock(wh, item);
-      if (status === 'repair') row.repair += qty;
-      else row.backup += qty;
+      if (status === 'repair') row.repair += qty; else row.backup += qty;
       logFurn('＋ 清點入庫', `${item} ×${qty}`, '現場清點', `${wh}（${status === 'repair' ? '待修' : '備用'}）`);
-      document.getElementById('quick-wh-item').value = '';
-      document.getElementById('quick-wh-qty').value = 1;
+      document.getElementById('quick-wh-item').value = ''; document.getElementById('quick-wh-qty').value = 1;
       saveState(); renderFurnitureView();
-      showToast(`✅ 已將「${item} ×${qty}」加入 ${wh}`, 'success');
     }
-
     function renderWarehouseBoard() {
       const grid = document.getElementById('warehouse-board-grid');
       grid.innerHTML = WAREHOUSES.map(wh => {
         const items = state.warehouseStock.filter(s => s.wh === wh && (s.backup > 0 || s.repair > 0));
-        return `
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between border-b pb-1.5">
-              <div class="font-extrabold text-sm text-slate-900">${wh}</div>
-              <span class="text-[11px] font-bold text-sky-700">備${items.reduce((a, b) => a + (b.backup || 0), 0)} / 修${items.reduce((a, b) => a + (b.repair || 0), 0)}</span>
-            </div>
-            <div class="space-y-1.5 max-h-72 overflow-y-auto text-xs pr-0.5">
-              ${items.length === 0
-                ? `<div class="text-slate-400 py-6 text-center">尚無庫存（清點後可從上方加入）</div>`
-                : items.map(row => `
-                  <div class="bg-white border border-sky-200 rounded-xl p-2 space-y-1">
-                    <div class="font-bold text-slate-900 truncate">${row.item}</div>
-                    <div class="flex items-center justify-between text-[11px]">
-                      <span>備用: <strong class="${row.backup > 0 ? 'text-sky-700' : 'text-slate-400'}">${row.backup}</strong> <button type="button" onclick="adjustWhQty('${wh}','${row.item}','backup',-1)" class="px-1.5 border rounded font-bold bg-slate-50 hover:bg-rose-50">−</button><button type="button" onclick="adjustWhQty('${wh}','${row.item}','backup',1)" class="px-1.5 border rounded font-bold bg-slate-50 hover:bg-emerald-50">＋</button></span>
-                      <span>待修: <strong class="${row.repair > 0 ? 'text-amber-600' : 'text-slate-400'}">${row.repair}</strong> <button type="button" onclick="adjustWhQty('${wh}','${row.item}','repair',-1)" class="px-1.5 border rounded font-bold bg-slate-50 hover:bg-rose-50">−</button><button type="button" onclick="adjustWhQty('${wh}','${row.item}','repair',1)" class="px-1.5 border rounded font-bold bg-slate-50 hover:bg-amber-50">＋</button></span>
-                    </div>
-                  </div>
-                `).join('')}
-            </div>
-          </div>
-        `;
+        return `<div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2"><div class="flex items-center justify-between border-b pb-1.5"><div class="font-extrabold text-sm text-slate-900">${wh}</div><span class="text-[11px] font-bold text-sky-700">備${items.reduce((a,b)=>a+(b.backup||0),0)} / 修${items.reduce((a,b)=>a+(b.repair||0),0)}</span></div><div class="space-y-1.5 max-h-72 overflow-y-auto text-xs">${items.length===0?`<div class="text-slate-400 py-6 text-center">尚無庫存</div>`:items.map(row=>`<div class="bg-white border border-sky-200 rounded-xl p-2 space-y-1"><div class="font-bold truncate">${row.item}</div><div class="flex items-center justify-between text-[11px]"><span>備用: <strong>${row.backup}</strong> <button type="button" onclick="adjustWhQty('${wh}','${row.item}','backup',-1)" class="px-1.5 border rounded">−</button><button type="button" onclick="adjustWhQty('${wh}','${row.item}','backup',1)" class="px-1.5 border rounded">＋</button></span><span>待修: <strong>${row.repair}</strong> <button type="button" onclick="adjustWhQty('${wh}','${row.item}','repair',-1)" class="px-1.5 border rounded">−</button><button type="button" onclick="adjustWhQty('${wh}','${row.item}','repair',1)" class="px-1.5 border rounded">＋</button></span></div></div>`).join('')}</div></div>`;
       }).join('');
     }
-
     function renderFurnAction() {
-      ['single','in','reclaim','buy','convert'].forEach(k => {
-        const btn = document.getElementById(`fact-${k}`);
-        if (btn) btn.className = state.furnAction === k ? 'py-1.5 rounded-lg bg-slate-900 text-white' : 'py-1.5 rounded-lg text-slate-600';
-      });
+      ['single','in','reclaim','buy','convert'].forEach(k => { const btn = document.getElementById(`fact-${k}`); if (btn) btn.className = state.furnAction === k ? 'py-1.5 rounded-lg bg-slate-900 text-white' : 'py-1.5 rounded-lg text-slate-600'; });
       const whOpts = WAREHOUSES.map(w => `<option value="${w}">${w}</option>`).join('');
       const bOpts = ALL_BUILDINGS.map(b => `<option value="${b}">${b}</option>`).join('');
       const box = document.getElementById('furn-action-form');
-
-      if (state.furnAction === 'single') {
-        box.innerHTML = `
-          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-amber-950 font-semibold">🔧 單品更換：從倉庫領出新品更換損壞配件，不動房間整組標配，並記在房間換件紀錄。</div>
-          <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">領出倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">單品名稱</label><input id="fact-item" list="common-parts-list" placeholder="如：冷氣遙控器、雙人保潔墊、感應扣" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"><datalist id="common-parts-list"><option value="冷氣遙控器"><option value="雙人保潔墊"><option value="單人保潔墊"><option value="大門感應扣"><option value="房門鑰匙"></datalist></div></div>
-          <div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">棟別</label><select id="fact-bldg" class="w-full border rounded-xl px-2 py-1.5 bg-white">${bOpts}</select></div><div><label class="block font-bold mb-1">房號</label><input id="fact-room" value="S101" class="w-full border rounded-xl px-2 py-1.5 uppercase font-extrabold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div>
-          <button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold">確認單品更換</button>
-        `;
-      } else if (state.furnAction === 'in') {
-        box.innerHTML = `
-          <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">來源倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">家具/備品名稱</label><input id="fact-item" placeholder="輸入家具或備品名稱..." class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div></div>
-          <div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">進房棟別</label><select id="fact-bldg" class="w-full border rounded-xl px-2 py-1.5 bg-white">${bOpts}</select></div><div><label class="block font-bold mb-1">房號</label><input id="fact-room" value="S101" class="w-full border rounded-xl px-2 py-1.5 uppercase font-extrabold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div>
-          <button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-extrabold">確認調撥進房</button>
-        `;
-      } else if (state.furnAction === 'reclaim') {
-        box.innerHTML = `
-          <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">回收至倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">回收品項名稱</label><input id="fact-item" placeholder="輸入回收家具名稱..." class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div></div>
-          <div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">來源棟別</label><select id="fact-bldg" class="w-full border rounded-xl px-2 py-1.5 bg-white">${bOpts}</select></div><div><label class="block font-bold mb-1">房號</label><input id="fact-room" value="S101" class="w-full border rounded-xl px-2 py-1.5 uppercase font-extrabold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div>
-          <button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-sky-600 text-white font-extrabold">確認從房回收</button>
-        `;
-      } else if (state.furnAction === 'buy') {
-        box.innerHTML = `
-          <div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">入庫倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">新購品項名稱</label><input id="fact-item" placeholder="輸入新備品/家具..." class="w-full border rounded-xl px-2 py-1.5 bg-white font-bold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div>
-          <button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-slate-900 text-white font-extrabold">確認新購入庫</button>
-        `;
-      } else {
-        box.innerHTML = `
-          <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 text-indigo-950 font-semibold">🔄 家具轉換：例如將 1 張雙人床組轉換為 2 張單人床組，同步更新倉庫與流水帳。</div>
-          <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">倉庫位置</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">轉出原品項</label><input id="fact-item" value="床組(雙人床架、雙人床、雙人保潔墊)" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div></div>
-          <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">轉入新品項</label><input id="fact-to-item" value="床組(單人床架、單人床、單人保潔墊)" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div><div><label class="block font-bold mb-1">轉入數量（如 2）</label><input id="fact-qty" type="number" value="2" min="1" class="w-full border rounded-xl px-2.5 py-1.5"></div></div>
-          <button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-extrabold">確認家具轉換</button>
-        `;
-      }
+      if (state.furnAction === 'single') box.innerHTML = `<div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">領出倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">單品名稱</label><input id="fact-item" placeholder="冷氣遙控器" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div></div><div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">棟別</label><select id="fact-bldg" class="w-full border rounded-xl px-2 py-1.5 bg-white">${bOpts}</select></div><div><label class="block font-bold mb-1">房號</label><input id="fact-room" value="S101" class="w-full border rounded-xl px-2 py-1.5 uppercase font-extrabold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div><button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-amber-500 text-slate-950 font-extrabold">確認單品更換</button>`;
+      else if (state.furnAction === 'in') box.innerHTML = `<div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">來源倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">品項</label><input id="fact-item" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div></div><div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">棟別</label><select id="fact-bldg" class="w-full border rounded-xl px-2 py-1.5 bg-white">${bOpts}</select></div><div><label class="block font-bold mb-1">房號</label><input id="fact-room" value="S101" class="w-full border rounded-xl px-2 py-1.5 uppercase font-extrabold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div><button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-extrabold">確認調撥進房</button>`;
+      else if (state.furnAction === 'reclaim') box.innerHTML = `<div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">回收倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">品項</label><input id="fact-item" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div></div><div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">棟別</label><select id="fact-bldg" class="w-full border rounded-xl px-2 py-1.5 bg-white">${bOpts}</select></div><div><label class="block font-bold mb-1">房號</label><input id="fact-room" value="S101" class="w-full border rounded-xl px-2 py-1.5 uppercase font-extrabold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div><button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-sky-600 text-white font-extrabold">確認從房回收</button>`;
+      else if (state.furnAction === 'buy') box.innerHTML = `<div class="grid grid-cols-3 gap-2"><div><label class="block font-bold mb-1">倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">品項</label><input id="fact-item" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="1" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div><button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-slate-900 text-white font-extrabold">確認新購入庫</button>`;
+      else box.innerHTML = `<div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">倉庫</label><select id="fact-wh" class="w-full border rounded-xl px-2.5 py-1.5 bg-white">${whOpts}</select></div><div><label class="block font-bold mb-1">轉出原品項</label><input id="fact-item" value="床組(雙人床架、雙人床、雙人保潔墊)" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div></div><div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">轉入新品項</label><input id="fact-to-item" value="床組(單人床架、單人床、單人保潔墊)" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold"></div><div><label class="block font-bold mb-1">數量</label><input id="fact-qty" type="number" value="2" min="1" class="w-full border rounded-xl px-2 py-1.5"></div></div><button type="button" onclick="execFurnAction()" class="w-full py-2 rounded-xl bg-indigo-600 text-white font-extrabold">確認家具轉換</button>`;
     }
-
-    function getOrCreateWhStock(wh, item) {
-      let row = state.warehouseStock.find(s => s.wh === wh && s.item === item);
-      if (!row) { row = { wh, item, backup: 0, repair: 0 }; state.warehouseStock.push(row); }
-      return row;
-    }
-
+    function getOrCreateWhStock(wh, item) { let row = state.warehouseStock.find(s => s.wh === wh && s.item === item); if (!row) { row = { wh, item, backup: 0, repair: 0 }; state.warehouseStock.push(row); } return row; }
     function execFurnAction() {
       const wh = document.getElementById('fact-wh')?.value || WAREHOUSES[0];
       const item = (document.getElementById('fact-item')?.value || '').trim();
       const qty = Math.max(1, Number(document.getElementById('fact-qty')?.value || 1));
       if (!item) return showToast('請輸入品項名稱', 'warning');
-
       if (state.furnAction === 'single') {
-        const b = document.getElementById('fact-bldg').value;
-        const rn = document.getElementById('fact-room').value.trim().toUpperCase();
-        const row = getOrCreateWhStock(wh, item);
-        if (row.backup < qty) return showToast(`${wh} 的「${item}」備用數量不足`, 'warning');
-        row.backup -= qty;
+        const b = document.getElementById('fact-bldg').value, rn = document.getElementById('fact-room').value.trim().toUpperCase();
+        const row = getOrCreateWhStock(wh, item); if (row.backup < qty) return showToast(`${wh} 備用不足`, 'warning'); row.backup -= qty;
         const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
         if (rm) { rm.partHistory = rm.partHistory || []; rm.partHistory.unshift({ time: new Date().toISOString().slice(0,10), item, qty, from: wh }); }
         logFurn('🔧 單品更換', `${item} ×${qty}`, wh, `${b} ${rn}`);
       } else if (state.furnAction === 'in') {
-        const b = document.getElementById('fact-bldg').value;
-        const rn = document.getElementById('fact-room').value.trim().toUpperCase();
-        const row = getOrCreateWhStock(wh, item);
-        if (row.backup < qty) return showToast(`${wh} 備用不足`, 'warning');
-        row.backup -= qty;
+        const b = document.getElementById('fact-bldg').value, rn = document.getElementById('fact-room').value.trim().toUpperCase();
+        const row = getOrCreateWhStock(wh, item); if (row.backup < qty) return showToast(`${wh} 備用不足`, 'warning'); row.backup -= qty;
         const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
         if (rm) { const ex = rm.furniture.find(i => i.item === item); if (ex) ex.qty += qty; else rm.furniture.push({ item, qty }); }
         logFurn('↗ 調撥進房', `${item} ×${qty}`, wh, `${b} ${rn}`);
       } else if (state.furnAction === 'reclaim') {
-        const b = document.getElementById('fact-bldg').value;
-        const rn = document.getElementById('fact-room').value.trim().toUpperCase();
-        const row = getOrCreateWhStock(wh, item);
-        row.backup += qty;
+        const b = document.getElementById('fact-bldg').value, rn = document.getElementById('fact-room').value.trim().toUpperCase();
+        const row = getOrCreateWhStock(wh, item); row.backup += qty;
         const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
         if (rm) { const ex = rm.furniture.find(i => i.item === item); if (ex) { ex.qty -= qty; if (ex.qty <= 0) rm.furniture = rm.furniture.filter(i => i.item !== item); } }
         logFurn('↙ 從房回收', `${item} ×${qty}`, `${b} ${rn}`, wh);
       } else if (state.furnAction === 'buy') {
-        const row = getOrCreateWhStock(wh, item);
-        row.backup += qty;
-        logFurn('＋ 新購入庫', `${item} ×${qty}`, '外部採購', wh);
+        const row = getOrCreateWhStock(wh, item); row.backup += qty; logFurn('＋ 新購入庫', `${item} ×${qty}`, '外部採購', wh);
       } else {
-        const toItem = (document.getElementById('fact-to-item')?.value || '').trim();
-        if (!toItem) return showToast('請輸入轉入品項', 'warning');
-        const fromRow = getOrCreateWhStock(wh, item);
-        if (fromRow.backup >= 1) fromRow.backup -= 1;
-        const toRow = getOrCreateWhStock(wh, toItem);
-        toRow.backup += qty;
-        logFurn('🔄 家具轉換', `${item} → ${toItem} ×${qty}`, wh, wh);
+        const toItem = (document.getElementById('fact-to-item')?.value || '').trim(); if (!toItem) return showToast('請輸入轉入品項', 'warning');
+        const fromRow = getOrCreateWhStock(wh, item); if (fromRow.backup >= 1) fromRow.backup -= 1;
+        const toRow = getOrCreateWhStock(wh, toItem); toRow.backup += qty; logFurn('🔄 家具轉換', `${item} → ${toItem} ×${qty}`, wh, wh);
       }
-      saveState(); renderFurnitureView();
-      showToast('✅ 庫存與流水帳已更新', 'success');
+      saveState(); renderFurnitureView(); showToast('✅ 庫存與流水帳已更新', 'success');
     }
-
     function renderFurnRoomPreview() {
       const bSel = document.getElementById('fview-bldg');
       if (bSel && bSel.options.length === 0) bSel.innerHTML = ALL_BUILDINGS.map(b => `<option value="${b}">${b}</option>`).join('');
-      const b = bSel.value || '光屋一館';
-      const rn = (document.getElementById('fview-room').value || 'S101').trim().toUpperCase();
+      const b = bSel.value || '光屋一館', rn = (document.getElementById('fview-room').value || 'S101').trim().toUpperCase();
       const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
       const box = document.getElementById('fview-room-content');
       if (!rm) { box.innerHTML = `<div class="text-slate-400 py-6 text-center">查無 ${b} ${rn}</div>`; return; }
-      box.innerHTML = `
-        <div class="font-extrabold text-slate-900">${b} ${rm.roomNumber}（${rm.roomType || '標準'}）</div>
-        <div class="space-y-1">${(rm.furniture || []).map(i => `<div class="flex justify-between bg-white px-2.5 py-1 rounded border"><span>${i.item}</span><strong>×${i.qty}</strong></div>`).join('')}</div>
-        <div class="pt-2 border-t text-amber-900 space-y-1">
-          <div class="font-extrabold">📝 單品更換紀錄：</div>
-          ${(rm.partHistory || []).length === 0 ? `<div class="text-slate-400">無</div>` : rm.partHistory.map(h => `<div>• ${h.time} ${h.item} ×${h.qty}（自 ${h.from}）</div>`).join('')}
-        </div>
-      `;
+      box.innerHTML = `<div class="font-extrabold text-slate-900">${b} ${rm.roomNumber}（${rm.roomType || '標準'}）</div><div class="space-y-1">${(rm.furniture || []).map(i => `<div class="flex justify-between bg-white px-2.5 py-1 rounded border"><span>${i.item}</span><strong>×${i.qty}</strong></div>`).join('')}</div>`;
     }
-
     function initDiffRoom() {
-      const bSel = document.getElementById('diff-bldg');
-      const ySel = document.getElementById('diff-year');
+      const bSel = document.getElementById('diff-bldg'), ySel = document.getElementById('diff-year');
       if (bSel.options.length === 0) bSel.innerHTML = ALL_BUILDINGS.map(b => `<option value="${b}">${b}</option>`).join('');
       if (ySel.options.length === 0) ySel.innerHTML = state.academicYears.map(y => `<option value="${y}">${y} 學年度（7/1起）</option>`).join('');
-      const b = bSel.value || '光屋一館';
-      const rn = (document.getElementById('diff-room').value || 'S101').trim().toUpperCase();
+      const b = bSel.value || '光屋一館', rn = (document.getElementById('diff-room').value || 'S101').trim().toUpperCase();
       const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
       state.diffTargetItems = JSON.parse(JSON.stringify(rm?.furniture || []));
       renderDiffWorkbench();
     }
-
     function resetDiffTarget() { initDiffRoom(); }
-    function addDiffTargetItem() {
-      const name = document.getElementById('diff-add-name').value.trim();
-      if (!name) return;
-      const ex = state.diffTargetItems.find(i => i.item === name);
-      if (ex) ex.qty++; else state.diffTargetItems.push({ item: name, qty: 1 });
-      document.getElementById('diff-add-name').value = '';
-      renderDiffWorkbench();
-    }
-    function modDiffTarget(idx, delta) {
-      state.diffTargetItems[idx].qty += delta;
-      if (state.diffTargetItems[idx].qty <= 0) state.diffTargetItems.splice(idx, 1);
-      renderDiffWorkbench();
-    }
-
+    function addDiffTargetItem() { const name = document.getElementById('diff-add-name').value.trim(); if (!name) return; const ex = state.diffTargetItems.find(i => i.item === name); if (ex) ex.qty++; else state.diffTargetItems.push({ item: name, qty: 1 }); document.getElementById('diff-add-name').value = ''; renderDiffWorkbench(); }
+    function modDiffTarget(idx, delta) { state.diffTargetItems[idx].qty += delta; if (state.diffTargetItems[idx].qty <= 0) state.diffTargetItems.splice(idx, 1); renderDiffWorkbench(); }
     function computeDiff(curList, tgtList) {
       const m1 = {}, m2 = {};
       (curList || []).forEach(i => m1[i.item] = (m1[i.item] || 0) + Number(i.qty || 0));
       (tgtList || []).forEach(i => m2[i.item] = (m2[i.item] || 0) + Number(i.qty || 0));
-      const keys = new Set([...Object.keys(m1), ...Object.keys(m2)]);
-      const need = [], excess = [];
-      keys.forEach(k => {
-        const d = (m2[k] || 0) - (m1[k] || 0);
-        if (d > 0) need.push({ item: k, qty: d });
-        if (d < 0) excess.push({ item: k, qty: Math.abs(d) });
-      });
+      const keys = new Set([...Object.keys(m1), ...Object.keys(m2)]), need = [], excess = [];
+      keys.forEach(k => { const d = (m2[k] || 0) - (m1[k] || 0); if (d > 0) need.push({ item: k, qty: d }); if (d < 0) excess.push({ item: k, qty: Math.abs(d) }); });
       return { need, excess };
     }
-
     function renderDiffWorkbench() {
-      const b = document.getElementById('diff-bldg').value || '光屋一館';
-      const rn = (document.getElementById('diff-room').value || 'S101').trim().toUpperCase();
+      const b = document.getElementById('diff-bldg').value || '光屋一館', rn = (document.getElementById('diff-room').value || 'S101').trim().toUpperCase();
       const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
       const cur = rm?.furniture || [];
       document.getElementById('diff-current-list').innerHTML = cur.map(i => `<div class="flex justify-between bg-white px-2 py-1 rounded border"><span>${i.item}</span><strong>×${i.qty}</strong></div>`).join('') || `<div class="text-slate-400">查無房間</div>`;
       document.getElementById('diff-target-list').innerHTML = state.diffTargetItems.map((i, idx) => `<div class="flex justify-between items-center bg-white px-2 py-1 rounded border"><span class="truncate pr-1">${i.item}</span><div class="flex gap-1"><button type="button" onclick="modDiffTarget(${idx},-1)" class="px-1.5 border rounded">−</button><strong>${i.qty}</strong><button type="button" onclick="modDiffTarget(${idx},1)" class="px-1.5 border rounded">＋</button></div></div>`).join('');
       const { need, excess } = computeDiff(cur, state.diffTargetItems);
-      document.getElementById('diff-result-list').innerHTML = (!need.length && !excess.length)
-        ? `<div class="text-slate-400">目前無差異</div>`
-        : need.map(n => `<div class="text-rose-300 font-bold">少：${n.item} ×${n.qty}</div>`).join('') + excess.map(e => `<div class="text-emerald-300 font-bold">多：${e.item} ×${e.qty}</div>`).join('');
+      document.getElementById('diff-result-list').innerHTML = (!need.length && !excess.length) ? `<div class="text-slate-400">目前無差異</div>` : need.map(n => `<div class="text-rose-300 font-bold">少：${n.item} ×${n.qty}</div>`).join('') + excess.map(e => `<div class="text-emerald-300 font-bold">多：${e.item} ×${e.qty}</div>`).join('');
     }
-
     function saveRoomDiffPlan() {
-      const b = document.getElementById('diff-bldg').value;
-      const rn = document.getElementById('diff-room').value.trim().toUpperCase();
-      const yr = Number(document.getElementById('diff-year').value);
+      const b = document.getElementById('diff-bldg').value, rn = document.getElementById('diff-room').value.trim().toUpperCase(), yr = Number(document.getElementById('diff-year').value);
       const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
       const { need, excess } = computeDiff(rm?.furniture || [], state.diffTargetItems);
       if (!need.length && !excess.length) return showToast('目前配置與現況相同，無變動', 'warning');
@@ -1865,85 +1677,37 @@
       state.diffPlans.unshift({ yr, building: b, roomNumber: rn, need, excess });
       logFurn('📅 7月調配計畫', `${b} ${rn}（${yr}學年度）`, '現況配置', `少${need.length}項/多${excess.length}項`);
       saveState(); renderDiffPlansTable(); renderFurnLogs();
-      showToast(`已儲存 ${b} ${rn}（${yr}學年度）調配計畫`, 'success');
     }
-
     function renderDiffPlansTable() {
       const tbody = document.getElementById('diff-plans-tbody');
-      tbody.innerHTML = state.diffPlans.length === 0
-        ? `<tr><td colspan="5" class="py-5 text-center text-slate-400">尚未建立任何房間年度家具變動計畫</td></tr>`
-        : state.diffPlans.map((p, idx) => `
-          <tr>
-            <td class="py-2 px-3 font-bold">${p.yr} 學年度</td>
-            <td class="py-2 px-3 font-extrabold">${p.building} ${p.roomNumber}</td>
-            <td class="py-2 px-3 text-rose-700 font-bold">${p.need.map(i => `${i.item} ×${i.qty}`).join('、') || '無'}</td>
-            <td class="py-2 px-3 text-emerald-700 font-bold">${p.excess.map(i => `${i.item} ×${i.qty}`).join('、') || '無'}</td>
-            <td class="py-2 px-3"><button type="button" onclick="state.diffPlans.splice(${idx},1); saveState(); renderDiffPlansTable();" class="text-rose-600 font-bold">移除</button></td>
-          </tr>
-        `).join('');
+      tbody.innerHTML = state.diffPlans.length === 0 ? `<tr><td colspan="5" class="py-5 text-center text-slate-400">尚未建立任何房間年度家具變動計畫</td></tr>` : state.diffPlans.map((p, idx) => `<tr><td class="py-2 px-3 font-bold">${p.yr} 學年度</td><td class="py-2 px-3 font-extrabold">${p.building} ${p.roomNumber}</td><td class="py-2 px-3 text-rose-700 font-bold">${p.need.map(i=>`${i.item} ×${i.qty}`).join('、')||'無'}</td><td class="py-2 px-3 text-emerald-700 font-bold">${p.excess.map(i=>`${i.item} ×${i.qty}`).join('、')||'無'}</td><td class="py-2 px-3"><button type="button" onclick="state.diffPlans.splice(${idx},1); saveState(); renderDiffPlansTable();" class="text-rose-600 font-bold">移除</button></td></tr>`).join('');
     }
-
     function renderFurnLogs() {
       const tbody = document.getElementById('furn-logs-tbody');
-      tbody.innerHTML = state.furnLogs.length === 0
-        ? `<tr><td colspan="5" class="py-5 text-center text-slate-400">尚無家具異動流水帳</td></tr>`
-        : state.furnLogs.map(l => `<tr><td class="py-2 px-3 text-slate-500">${l.time}</td><td class="py-2 px-3 font-bold">${l.action}</td><td class="py-2 px-3 font-extrabold">${l.itemQty}</td><td class="py-2 px-3">${l.fromLoc}</td><td class="py-2 px-3">${l.toLoc}</td></tr>`).join('');
+      tbody.innerHTML = state.furnLogs.length === 0 ? `<tr><td colspan="5" class="py-5 text-center text-slate-400">尚無家具異動流水帳</td></tr>` : state.furnLogs.map(l => `<tr><td class="py-2 px-3 text-slate-500">${l.time}</td><td class="py-2 px-3 font-bold">${l.action}</td><td class="py-2 px-3 font-extrabold">${l.itemQty}</td><td class="py-2 px-3">${l.fromLoc}</td><td class="py-2 px-3">${l.toLoc}</td></tr>`).join('');
     }
-
-    function exportFurnLogsExcel() {
-      const ws = XLSX.utils.json_to_sheet(state.furnLogs.map(l => ({ '時間': l.time, '動作': l.action, '品項與數量': l.itemQty, '來源': l.fromLoc, '去向/說明': l.toLoc })));
-      const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '流水帳');
-      XLSX.writeFile(wb, `家具異動流水帳_${new Date().toISOString().slice(0,10)}.xlsx`);
-    }
-
-    function renderFurnitureView() {
-      renderWhSearch(); renderWarehouseBoard(); renderFurnAction(); renderFurnRoomPreview(); renderDiffWorkbench(); renderDiffPlansTable(); renderFurnLogs();
-    }
+    function exportFurnLogsExcel() { const ws = XLSX.utils.json_to_sheet(state.furnLogs); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, '流水帳'); XLSX.writeFile(wb, `家具異動流水帳_${new Date().toISOString().slice(0,10)}.xlsx`); }
+    function renderFurnitureView() { renderWhSearch(); renderWarehouseBoard(); renderFurnAction(); renderFurnRoomPreview(); renderDiffWorkbench(); renderDiffPlansTable(); renderFurnLogs(); }
 
     // ---------- 維修系統 ----------
     function parseIsoDateFromRepair(str) {
-      if (!str) return '';
-      const s = String(str).trim();
+      if (!str) return ''; const s = String(str).trim();
       const roc = s.match(/^(\d{2,3})[./-](\d{1,2})[./-](\d{1,2})/);
       if (roc && Number(roc[1]) < 1900) return `${Number(roc[1]) + 1911}-${String(roc[2]).padStart(2,'0')}-${String(roc[3]).padStart(2,'0')}`;
       const ad = s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);
       if (ad) return `${ad[1]}-${String(ad[2]).padStart(2,'0')}-${String(ad[3]).padStart(2,'0')}`;
       return '';
     }
-
-    function isValidRepairDate(dateStr) {
-      const iso = parseIsoDateFromRepair(dateStr);
-      return !!iso && iso >= REPAIR_CUTOFF_ISO;
-    }
-
-    function openAddRepairModal() {
-      document.getElementById('rep-new-bldg').innerHTML = ALL_BUILDINGS.map(b => `<option value="${b}">${b}</option>`).join('');
-      openModal('modal-add-repair');
-    }
-
+    function isValidRepairDate(dateStr) { const iso = parseIsoDateFromRepair(dateStr); return !!iso && iso >= REPAIR_CUTOFF_ISO; }
+    function openAddRepairModal() { document.getElementById('rep-new-bldg').innerHTML = ALL_BUILDINGS.map(b => `<option value="${b}">${b}</option>`).join(''); openModal('modal-add-repair'); }
     function submitNewRepair(e) {
       e.preventDefault();
       const nowIso = new Date().toISOString().slice(0,16).replace('T',' ');
-      const b = document.getElementById('rep-new-bldg').value;
-      const rn = document.getElementById('rep-new-room').value.trim().toUpperCase();
+      const b = document.getElementById('rep-new-bldg').value, rn = document.getElementById('rep-new-room').value.trim().toUpperCase();
       const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === rn);
-      state.repairs.unshift({
-        id: 'R-' + Date.now().toString().slice(-6),
-        date: nowIso,
-        building: b,
-        roomNumber: rn,
-        tenantName: rm?.tenant?.name || '房客',
-        desc: document.getElementById('rep-new-desc').value.trim(),
-        media: document.getElementById('rep-new-media').value.trim(),
-        allowEntry: document.getElementById('rep-new-allow').value,
-        availTime: document.getElementById('rep-new-time').value.trim(),
-        cost: 0,
-        status: '待處理'
-      });
+      state.repairs.unshift({ id: 'R-' + Date.now().toString().slice(-6), date: nowIso, building: b, roomNumber: rn, tenantName: rm?.tenant?.name || '房客', desc: document.getElementById('rep-new-desc').value.trim(), media: document.getElementById('rep-new-media').value.trim(), allowEntry: document.getElementById('rep-new-allow').value, availTime: document.getElementById('rep-new-time').value.trim(), cost: 0, status: '待處理' });
       closeModal('modal-add-repair'); saveState(); renderRepairView();
-      showToast('✅ 已新增維修工單', 'success');
     }
-
     function parseCsv(text) {
       const rows = []; let row = [], cur = '', q = false;
       for (let i = 0; i < text.length; i++) {
@@ -1954,246 +1718,60 @@
       if (cur || row.length) { row.push(cur.trim()); rows.push(row); }
       return rows.filter(r => r.some(Boolean));
     }
-
     function ingestRepairRows(rows) {
       if (!rows || rows.length < 2) return 0;
-      const h = rows[0];
-      const idx = (kws) => h.findIndex(col => kws.some(k => String(col).includes(k)));
+      const h = rows[0], idx = (kws) => h.findIndex(col => kws.some(k => String(col).includes(k)));
       const cTime = idx(['時間','日期']), cBldg = idx(['館別','棟別']), cRoom = idx(['房號','房間']), cCat = idx(['維修問題','項目','類別']), cDesc = idx(['說明','描述','內容']), cMedia = idx(['照片','影片','連結']), cAllow = idx(['進入','同意']), cAvail = idx(['時間','可維修']);
       let added = 0;
       for (let i = 1; i < rows.length; i++) {
-        const r = rows[i];
-        const ts = cTime >= 0 ? r[cTime] : '';
+        const r = rows[i], ts = cTime >= 0 ? r[cTime] : '';
         if (!isValidRepairDate(ts)) continue;
-        const b = cBldg >= 0 ? r[cBldg] : '光屋一館';
-        const rn = (cRoom >= 0 ? r[cRoom] : '').toUpperCase();
+        const b = cBldg >= 0 ? r[cBldg] : '光屋一館', rn = (cRoom >= 0 ? r[cRoom] : '').toUpperCase();
         const desc = [cCat >= 0 ? r[cCat] : '', cDesc >= 0 ? r[cDesc] : ''].filter(Boolean).join('：');
         const key = `${ts}__${b}__${rn}__${desc.slice(0,12)}`;
         if (state.repairs.some(x => x.key === key)) continue;
-        const rm = getRoomsForBuilding(b, state.currentAcademicYear).find(x => x.roomNumber.toUpperCase() === rn);
-        state.repairs.unshift({
-          key, id: 'GF-' + (Date.now() + i).toString().slice(-5), date: ts, building: b, roomNumber: rn,
-          tenantName: rm?.tenant?.name || '房客', desc: desc || '報修', media: cMedia >= 0 ? r[cMedia] : '',
-          allowEntry: cAllow >= 0 ? r[cAllow] : '未填', availTime: cAvail >= 0 ? r[cAvail] : '', cost: 0, status: '待處理'
-        });
+        state.repairs.unshift({ key, id: 'GF-' + (Date.now() + i).toString().slice(-5), date: ts, building: b, roomNumber: rn, tenantName: '房客', desc: desc || '報修', media: cMedia >= 0 ? r[cMedia] : '', allowEntry: cAllow >= 0 ? r[cAllow] : '未填', availTime: cAvail >= 0 ? r[cAvail] : '', cost: 0, status: '待處理' });
         added++;
       }
       return added;
     }
-
     async function syncRepairSheet(manual = false) {
       try {
-        const res = await fetch(GFORM_CSV_URL);
-        if (!res.ok) throw new Error();
-        const text = await res.text();
-        const added = ingestRepairRows(parseCsv(text));
-        saveState(); renderRepairView();
-        if (manual) showToast(added > 0 ? `✅ 已同步 ${added} 筆 2026-12-19 起新報修` : '已同步（僅納入 2026-12-19 起資料）', 'success');
-      } catch {
-        if (manual) showToast('無法直接抓表單，請改用「匯入 CSV」', 'warning');
-      }
+        const res = await fetch(GFORM_CSV_URL); if (!res.ok) throw new Error();
+        const added = ingestRepairRows(parseCsv(await res.text())); saveState(); renderRepairView();
+        if (manual) showToast(added > 0 ? `✅ 已同步 ${added} 筆新報修` : '已同步（僅納入 2026-12-19 起資料）', 'success');
+      } catch { if (manual) showToast('無法直接抓表單，請改用「匯入 CSV」', 'warning'); }
     }
-
-    function importRepairCSV(e) {
-      const f = e.target.files?.[0]; if (!f) return;
-      const r = new FileReader();
-      r.onload = ev => { const added = ingestRepairRows(parseCsv(String(ev.target.result || ''))); saveState(); renderRepairView(); showToast(`✅ 已匯入 ${added} 筆符合日期門檻工單`, 'success'); };
-      r.readAsText(f);
-    }
-
+    function importRepairCSV(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { const added = ingestRepairRows(parseCsv(String(ev.target.result || ''))); saveState(); renderRepairView(); showToast(`✅ 已匯入 ${added} 筆工單`, 'success'); }; r.readAsText(f); }
     function setRepairLayout(mode) { state.repairLayout = mode; renderRepairView(); }
-
-    function updateRepairField(id, field, val) {
-      const rep = state.repairs.find(r => r.id === id); if (!rep) return;
-      rep[field] = field === 'cost' ? Number(val || 0) : val;
-      if (field === 'building' || field === 'roomNumber') {
-        const rm = getRoomsForBuilding(rep.building, state.currentAcademicYear).find(r => r.roomNumber.toUpperCase() === String(rep.roomNumber).toUpperCase());
-        if (rm?.tenant?.name) rep.tenantName = rm.tenant.name;
-      }
-      saveState(); renderRepairView();
-    }
-
+    function updateRepairField(id, field, val) { const rep = state.repairs.find(r => r.id === id); if (!rep) return; rep[field] = field === 'cost' ? Number(val || 0) : val; saveState(); renderRepairView(); }
     function renderRepairView() {
-      ['auto','mobile','desktop'].forEach(m => {
-        document.getElementById(`rlayout-${m}`).className = state.repairLayout === m ? 'px-2.5 py-1 rounded-lg font-bold border bg-slate-900 text-white' : 'px-2.5 py-1 rounded-lg font-bold border bg-white';
-      });
-      const mBox = document.getElementById('repair-mobile-list');
-      const dBox = document.getElementById('repair-desktop-wrap');
-      if (state.repairLayout === 'mobile') { mBox.className = 'space-y-3'; dBox.className = 'hidden'; }
-      else if (state.repairLayout === 'desktop') { mBox.className = 'hidden'; dBox.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto'; }
-      else { mBox.className = 'md:hidden space-y-3'; dBox.className = 'hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto'; }
-
-      document.getElementById('repair-bldg-tabs').innerHTML = [`<button type="button" onclick="state.repairBuilding='all'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding==='all'?'bg-slate-900 text-white':'bg-white'}">全部館別</button>`]
-        .concat(ALL_BUILDINGS.map(b => `<button type="button" onclick="state.repairBuilding='${b}'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding===b?'bg-purple-600 text-white':'bg-white'}">${b}</button>`)).join('');
-
+      ['auto','mobile','desktop'].forEach(m => { document.getElementById(`rlayout-${m}`).className = state.repairLayout === m ? 'px-2.5 py-1 rounded-lg font-bold border bg-slate-900 text-white' : 'px-2.5 py-1 rounded-lg font-bold border bg-white'; });
+      document.getElementById('repair-bldg-tabs').innerHTML = [`<button type="button" onclick="state.repairBuilding='all'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding==='all'?'bg-slate-900 text-white':'bg-white'}">全部館別</button>`].concat(ALL_BUILDINGS.map(b => `<button type="button" onclick="state.repairBuilding='${b}'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding===b?'bg-purple-600 text-white':'bg-white'}">${b}</button>`)).join('');
       const list = state.repairs.filter(r => isValidRepairDate(r.date) && (state.repairBuilding === 'all' || r.building === state.repairBuilding));
       const bOpts = (sel) => ALL_BUILDINGS.map(b => `<option value="${b}" ${b===sel?'selected':''}>${b}</option>`).join('');
-
-      mBox.innerHTML = list.length === 0 ? `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border">目前無 2026-12-19（民國 115.12.20）起之報修資料</div>` : list.map(r => `
-        <div class="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-xs space-y-2 text-xs">
-          <div class="flex justify-between font-bold text-slate-500"><span>${r.id}</span><span>${r.date}</span></div>
-          <div class="flex flex-wrap gap-1.5 items-center">
-            <select onchange="updateRepairField('${r.id}','building',this.value)" class="border rounded-lg px-2 py-1 font-bold bg-slate-50">${bOpts(r.building)}</select>
-            <input value="${r.roomNumber}" onchange="updateRepairField('${r.id}','roomNumber',this.value.toUpperCase())" class="w-16 border rounded-lg px-2 py-1 font-extrabold uppercase">
-            <input value="${r.tenantName}" onchange="updateRepairField('${r.id}','tenantName',this.value)" class="w-24 border rounded-lg px-2 py-1">
-          </div>
-          <div class="font-bold text-slate-800 bg-slate-50 p-2 rounded-lg">${r.desc}</div>
-          <div class="flex justify-between"><span>進入：<strong>${r.allowEntry}</strong></span><span>可修：<strong>${r.availTime || '-'}</strong></span></div>
-          <div class="flex items-center justify-between pt-1 border-t">
-            ${r.media ? `<a href="${r.media}" target="_blank" class="text-sky-600 font-bold underline">📎 照片/影片</a>` : `<span class="text-slate-400">無附件</span>`}
-            <div class="flex items-center gap-1.5">
-              <span>$</span><input type="number" value="${r.cost}" onchange="updateRepairField('${r.id}','cost',this.value)" class="w-16 border rounded px-1.5 py-0.5 text-right font-bold">
-              <select onchange="updateRepairField('${r.id}','status',this.value)" class="border rounded px-1.5 py-0.5 font-bold"><option ${r.status==='待處理'?'selected':''}>待處理</option><option ${r.status==='處理中'?'selected':''}>處理中</option><option ${r.status==='已完工'?'selected':''}>已完工</option></select>
-            </div>
-          </div>
-        </div>
-      `).join('');
-
-      document.getElementById('repair-tbody').innerHTML = list.length === 0 ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">目前無 2026-12-19（民國 115.12.20）起之報修資料</td></tr>` : list.map(r => `
-        <tr>
-          <td class="py-2.5 px-3 whitespace-nowrap"><div class="font-bold">${r.id}</div><div class="text-slate-400">${r.date}</div></td>
-          <td class="py-2.5 px-3 whitespace-nowrap"><div class="flex gap-1"><select onchange="updateRepairField('${r.id}','building',this.value)" class="border rounded px-1.5 py-1 font-bold">${bOpts(r.building)}</select><input value="${r.roomNumber}" onchange="updateRepairField('${r.id}','roomNumber',this.value.toUpperCase())" class="w-16 border rounded px-1.5 py-1 font-extrabold uppercase"><input value="${r.tenantName}" onchange="updateRepairField('${r.id}','tenantName',this.value)" class="w-20 border rounded px-1.5 py-1"></div></td>
-          <td class="py-2.5 px-3 max-w-xs font-medium">${r.desc}</td>
-          <td class="py-2.5 px-3 whitespace-nowrap">${r.media ? `<a href="${r.media}" target="_blank" class="text-sky-600 font-bold underline">查看附件</a>` : '<span class="text-slate-400">無</span>'}</td>
-          <td class="py-2.5 px-3 whitespace-nowrap"><div>${r.allowEntry}</div><div class="text-slate-500">${r.availTime || '-'}</div></td>
-          <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${r.cost}" onchange="updateRepairField('${r.id}','cost',this.value)" class="w-20 border rounded px-2 py-1 text-right font-bold"></td>
-          <td class="py-2.5 px-3 whitespace-nowrap"><select onchange="updateRepairField('${r.id}','status',this.value)" class="border rounded px-2 py-1 font-bold"><option ${r.status==='待處理'?'selected':''}>待處理</option><option ${r.status==='處理中'?'selected':''}>處理中</option><option ${r.status==='已完工'?'selected':''}>已完工</option></select></td>
-        </tr>
-      `).join('');
+      document.getElementById('repair-mobile-list').innerHTML = list.length === 0 ? `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border">目前無 2026-12-19 起之報修資料</div>` : list.map(r => `<div class="bg-white rounded-2xl p-3.5 border space-y-2 text-xs"><div class="flex justify-between font-bold text-slate-500"><span>${r.id}</span><span>${r.date}</span></div><div class="font-bold">${r.building} ${r.roomNumber}・${r.desc}</div></div>`).join('');
+      document.getElementById('repair-tbody').innerHTML = list.length === 0 ? `<tr><td colspan="7" class="py-8 text-center text-slate-400">目前無 2026-12-19 起之報修資料</td></tr>` : list.map(r => `<tr><td class="py-2.5 px-3"><div class="font-bold">${r.id}</div><div class="text-slate-400">${r.date}</div></td><td class="py-2.5 px-3"><select onchange="updateRepairField('${r.id}','building',this.value)" class="border rounded px-1.5 py-1 font-bold">${bOpts(r.building)}</select> ${r.roomNumber}</td><td class="py-2.5 px-3">${r.desc}</td><td class="py-2.5 px-3">${r.media || '無'}</td><td class="py-2.5 px-3">${r.allowEntry}</td><td class="py-2.5 px-3">$${r.cost}</td><td class="py-2.5 px-3">${r.status}</td></tr>`).join('');
     }
 
     // ---------- 對帳系統 ----------
-    function switchBillingMode(mode) {
-      state.billingMode = mode;
-      if (mode === 'opening' && !OPENING_BUILDINGS.includes(state.billingBuilding)) {
-        state.billingBuilding = '光屋一館';
-      }
-      renderBillingView();
-    }
-
-    function isMeterChargeMonth(bldg, ym) {
-      const m = Number(String(ym || '').split('-')[1] || 0);
-      if (isSocialBuilding(bldg)) return [1,3,5,7,9,11].includes(m);
-      return [11,3,4].includes(m);
-    }
-
-    function getMonthlyRec(ym, roomId) {
-      return state.billingRecords[`${ym}__${roomId}`] || { prev: 0, curr: 0, adj: 0, note: '', manualPaid: '', offCode: '' };
-    }
-
-    function setMonthlyRec(ym, roomId, field, val) {
-      const k = `${ym}__${roomId}`;
-      const cur = getMonthlyRec(ym, roomId);
-      state.billingRecords[k] = { ...cur, [field]: ['prev','curr','adj'].includes(field) ? Number(val || 0) : val };
-      saveState(); renderBillingView();
-    }
-
-    function getOpeningBank(bldg, roomNum) {
-      const f = Number(String(roomNum || '').match(/\d/)?.[0] || 1);
-      const found = OPENING_BANK_MAP.find(x => x.match(bldg, f));
-      return found ? { bank: found.bank, holder: found.holder } : { bank: '', holder: '' };
-    }
-
-    function getOpeningRec(room) {
-      const key = `116__${room.id}`;
-      const defBank = getOpeningBank(room.building, room.roomNumber);
-      const saved = state.openingConfig[key] || {};
-      return {
-        plan: saved.plan || 'monthly',
-        isRenew: !!saved.isRenew,
-        months: saved.months || 2,
-        depositPaid: saved.depositPaid !== undefined ? Number(saved.depositPaid) : (room.tenant?.bookingDeposit ?? 5000),
-        bank: saved.bank !== undefined ? saved.bank : defBank.bank,
-        holder: saved.holder !== undefined ? saved.holder : defBank.holder,
-        manualPaid: saved.manualPaid !== undefined ? saved.manualPaid : ''
-      };
-    }
-
-    function setOpeningRec(roomId, patch) {
-      const key = `116__${roomId}`;
-      const rm = findRoomById(roomId);
-      const cur = getOpeningRec(rm);
-      const next = { ...cur, ...patch };
-      if (patch.isRenew === true) next.depositPaid = 0;
-      else if (patch.isRenew === false && cur.depositPaid === 0) next.depositPaid = rm?.tenant?.bookingDeposit ?? 5000;
-      state.openingConfig[key] = next;
-      saveState(); renderBillingView();
-    }
-
+    function switchBillingMode(mode) { state.billingMode = mode; if (mode === 'opening' && !OPENING_BUILDINGS.includes(state.billingBuilding)) state.billingBuilding = '光屋一館'; renderBillingView(); }
+    function isMeterChargeMonth(bldg, ym) { const m = Number(String(ym || '').split('-')[1] || 0); return isSocialBuilding(bldg) ? [1,3,5,7,9,11].includes(m) : [11,3,4].includes(m); }
+    function getMonthlyRec(ym, roomId) { return state.billingRecords[`${ym}__${roomId}`] || { prev: 0, curr: 0, adj: 0, note: '', manualPaid: '', offCode: '' }; }
+    function setMonthlyRec(ym, roomId, field, val) { const k = `${ym}__${roomId}`; state.billingRecords[k] = { ...getMonthlyRec(ym, roomId), [field]: ['prev','curr','adj'].includes(field) ? Number(val || 0) : val }; saveState(); renderBillingView(); }
+    function getOpeningBank(bldg, roomNum) { const f = Number(String(roomNum || '').match(/\d/)?.[0] || 1); const found = OPENING_BANK_MAP.find(x => x.match(bldg, f)); return found ? { bank: found.bank, holder: found.holder } : { bank: '', holder: '' }; }
+    function getOpeningRec(room) { const key = `116__${room.id}`; const defBank = getOpeningBank(room.building, room.roomNumber); const saved = state.openingConfig[key] || {}; return { plan: saved.plan || 'monthly', isRenew: !!saved.isRenew, months: saved.months || 2, depositPaid: saved.depositPaid !== undefined ? Number(saved.depositPaid) : (room.tenant?.bookingDeposit ?? 5000), bank: saved.bank !== undefined ? saved.bank : defBank.bank, holder: saved.holder !== undefined ? saved.holder : defBank.holder, manualPaid: saved.manualPaid !== undefined ? saved.manualPaid : '' }; }
+    function setOpeningRec(roomId, patch) { const key = `116__${roomId}`; const rm = findRoomById(roomId); const cur = getOpeningRec(rm); state.openingConfig[key] = { ...cur, ...patch }; saveState(); renderBillingView(); }
     function calcOpeningTotal(room, cfg) {
-      const t = room.tenant || {};
-      const rent = Number(t.rent ?? room.rent ?? 0);
-      const maint = Number(t.maintenanceFee ?? room.maintenanceFee ?? 1000);
-      const water = Number(t.waterFee ?? room.waterFee ?? 100);
-      const garb = Number(t.garbageFee ?? room.garbageFee ?? 100);
-      const months = cfg.plan === 'annual' ? 12 : Number(cfg.months || 2);
-      const depositAmt = cfg.isRenew ? 0 : rent * 2;
-      const subtotal = (rent + maint + water + garb) * months;
-      const discount = cfg.plan === 'annual' ? Math.round(rent * 0.5 + maint * 0.5) : 0;
-      const depDeduct = cfg.isRenew ? 0 : Number(cfg.depositPaid || 0);
+      const t = room.tenant || {}, rent = Number(t.rent ?? room.rent ?? 0), maint = Number(t.maintenanceFee ?? room.maintenanceFee ?? 1000), water = Number(t.waterFee ?? room.waterFee ?? 100), garb = Number(t.garbageFee ?? room.garbageFee ?? 100);
+      const months = cfg.plan === 'annual' ? 12 : Number(cfg.months || 2), depositAmt = cfg.isRenew ? 0 : rent * 2, subtotal = (rent + maint + water + garb) * months;
+      const discount = cfg.plan === 'annual' ? Math.round(rent * 0.5 + maint * 0.5) : 0, depDeduct = cfg.isRenew ? 0 : Number(cfg.depositPaid || 0);
       return { rent, maint, water, garb, months, depositAmt, subtotal, discount, depDeduct, total: depositAmt + subtotal - discount - depDeduct };
     }
-
-    function copyOpeningLine(roomId) {
-      const rm = findRoomById(roomId); if (!rm) return;
-      const cfg = getOpeningRec(rm);
-      const c = calcOpeningTotal(rm, cfg);
-      const txt = [
-        `【${rm.building} ${rm.roomNumber}・116年6月帳（116/06/10前匯款）】`,
-        `住戶：${rm.tenant?.name || ''}`,
-        `方案：${cfg.plan === 'annual' ? '年繳方案' : `月繳方案（${c.months}個月）`}｜${cfg.isRenew ? '續約' : '新房客'}`,
-        c.depositAmt > 0 ? `押金(2個月)：$${c.depositAmt.toLocaleString()}` : '',
-        `租金+維護+水+垃圾（${c.months}月）：$${c.subtotal.toLocaleString()}`,
-        c.discount > 0 ? `年繳優惠折抵：-$${c.discount.toLocaleString()}` : '',
-        c.depDeduct > 0 ? `扣除訂金：-$${c.depDeduct.toLocaleString()}` : '',
-        `應匯款合計：$${c.total.toLocaleString()}`,
-        `匯款帳號：${cfg.bank}｜戶名：${cfg.holder}`
-      ].filter(Boolean).join('\n');
-      const ta = document.createElement('textarea');
-      ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-      showToast('✅ 已複製 LINE 繳費明細（含匯款帳號）', 'success');
-    }
-
-    function runBankMatch() {
-      const raw = (document.getElementById('bank-paste').value || '').trim();
-      const lines = raw.split(/\r?\n/).filter(l => l.trim() && !/總餘額|可用餘額|餘額/.test(l));
-      state.bankTx = lines.map(l => {
-        const nums = l.match(/\d{3,6}/g)?.map(Number) || [];
-        return { raw: l, amount: nums.length >= 2 ? nums[nums.length - 2] : (nums[0] || 0) };
-      }).filter(x => x.amount > 0);
-      document.getElementById('bank-loaded-badge').textContent = `已載入 ${state.bankTx.length} 筆`;
-      saveState(); renderBillingView();
-      showToast(`已完成 ${state.bankTx.length} 筆網銀明細比對`, 'success');
-    }
-
-    function importBankFile(e) {
-      const f = e.target.files?.[0]; if (!f) return;
-      const ext = f.name.split('.').pop().toLowerCase();
-      if ((ext === 'xlsx' || ext === 'xls') && window.XLSX) {
-        const r = new FileReader();
-        r.onload = ev => {
-          const wb = XLSX.read(ev.target.result, { type: 'array' });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
-          document.getElementById('bank-paste').value = rows.map(row => row.join('\t')).filter(Boolean).join('\n');
-          runBankMatch();
-        };
-        r.readAsArrayBuffer(f);
-        return;
-      }
-      const r = new FileReader();
-      r.onload = ev => { document.getElementById('bank-paste').value = String(ev.target.result || ''); runBankMatch(); };
-      r.readAsText(f);
-    }
-
-    function matchTxForRoom(tenant, offCode, expected) {
-      const acc = (tenant?.accountLast5 || '').trim();
-      const code = (offCode || '').trim();
-      const name = (tenant?.name || '').trim();
-      const hit = state.bankTx.find(tx => (acc && tx.raw.includes(acc)) || (code && tx.raw.includes(code)) || (name && tx.raw.includes(name)));
-      if (!hit) return { paid: 0, st: 'unpaid' };
-      return { paid: hit.amount, st: hit.amount === expected ? 'matched' : 'mismatch' };
-    }
-
+    function copyOpeningLine(roomId) { const rm = findRoomById(roomId); if (!rm) return; const cfg = getOpeningRec(rm); const c = calcOpeningTotal(rm, cfg); const ta = document.createElement('textarea'); ta.value = `${rm.building} ${rm.roomNumber} 應匯款合計 $${c.total.toLocaleString()}（${cfg.bank} ${cfg.holder}）`; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); showToast('✅ 已複製 LINE 明細', 'success'); }
+    function runBankMatch() { const raw = (document.getElementById('bank-paste').value || '').trim(); const lines = raw.split(/\r?\n/).filter(l => l.trim() && !/總餘額|可用餘額|餘額/.test(l)); state.bankTx = lines.map(l => { const nums = l.match(/\d{3,6}/g)?.map(Number) || []; return { raw: l, amount: nums.length >= 2 ? nums[nums.length - 2] : (nums[0] || 0) }; }).filter(x => x.amount > 0); document.getElementById('bank-loaded-badge').textContent = `已載入 ${state.bankTx.length} 筆`; saveState(); renderBillingView(); }
+    function importBankFile(e) { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = ev => { document.getElementById('bank-paste').value = String(ev.target.result || ''); runBankMatch(); }; r.readAsText(f); }
+    function matchTxForRoom(tenant, offCode, expected) { const acc = (tenant?.accountLast5 || '').trim(), code = (offCode || '').trim(), name = (tenant?.name || '').trim(); const hit = state.bankTx.find(tx => (acc && tx.raw.includes(acc)) || (code && tx.raw.includes(code)) || (name && tx.raw.includes(name))); if (!hit) return { paid: 0, st: 'unpaid' }; return { paid: hit.amount, st: hit.amount === expected ? 'matched' : 'mismatch' }; }
     function renderBillingView() {
       const isOpen = state.billingMode === 'opening';
       document.getElementById('bmode-monthly').className = !isOpen ? 'px-3 py-1.5 rounded-lg font-extrabold bg-slate-900 text-white' : 'px-3 py-1.5 rounded-lg font-extrabold text-slate-600';
@@ -2201,115 +1779,24 @@
       document.getElementById('billing-month-wrap').classList.toggle('hidden', isOpen);
       document.getElementById('billing-monthly-table').classList.toggle('hidden', isOpen);
       document.getElementById('billing-opening-table').classList.toggle('hidden', !isOpen);
-
-      ['all','unpaid','mismatch','matched'].forEach(f => {
-        document.getElementById(`bf-${f}`).className = state.billingFilter === f ? 'px-3 py-1 rounded-xl font-bold border bg-slate-900 text-white' : 'px-3 py-1 rounded-xl font-bold border bg-white';
-      });
-
+      ['all','unpaid','mismatch','matched'].forEach(f => { document.getElementById(`bf-${f}`).className = state.billingFilter === f ? 'px-3 py-1 rounded-xl font-bold border bg-slate-900 text-white' : 'px-3 py-1 rounded-xl font-bold border bg-white'; });
       const bList = isOpen ? OPENING_BUILDINGS : ALL_BUILDINGS;
       if (!bList.includes(state.billingBuilding)) state.billingBuilding = bList[0];
       document.getElementById('billing-bldg-tabs').innerHTML = bList.map(b => `<button type="button" onclick="state.billingBuilding='${b}'; renderBillingView();" class="px-3 py-1.5 rounded-xl font-bold border ${state.billingBuilding===b?'bg-slate-900 text-white':'bg-white'}">${b}</button>`).join('');
-
       if (!isOpen) {
-        const ym = document.getElementById('billing-month').value || '2026-12';
-        const chargeElec = isMeterChargeMonth(state.billingBuilding, ym);
-        const rooms = getRoomsForBuilding(state.billingBuilding, state.currentAcademicYear).filter(r => r.tenant?.name);
-        const rows = rooms.map(r => {
-          const rec = getMonthlyRec(ym, r.id);
-          const fixed = Number(r.rent || 0) + Number(r.maintenanceFee || 0) + Number(r.waterFee || 0) + Number(r.garbageFee || 0);
-          const elec = chargeElec ? Math.max(0, rec.curr - rec.prev) * 5 : 0;
-          const expected = fixed + elec + Number(rec.adj || 0);
-          const m = matchTxForRoom(r.tenant, rec.offCode, expected);
-          const hasMan = rec.manualPaid !== '' && rec.manualPaid !== undefined;
-          const paid = hasMan ? Number(rec.manualPaid) : m.paid;
-          const st = hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st;
-          return { r, rec, fixed, elec, expected, paid, st };
-        }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
-
-        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, expected, paid, st }) => `
-          <tr>
-            <td class="py-2.5 px-3 font-bold whitespace-nowrap">${r.building} ${r.roomNumber}・${r.tenant.name}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><span class="font-mono">${r.tenant.accountLast5 || '-'}</span> / <input value="${rec.offCode || ''}" onchange="setMonthlyRec('${ym}','${r.id}','offCode',this.value)" placeholder="OF-004178" class="w-24 border rounded px-1.5 py-0.5 text-[11px]"></td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><div><strong>$${fixed.toLocaleString()}</strong></div><div class="text-[10px] text-slate-500">租$${r.rent}/維$${r.maintenanceFee}/水$${r.waterFee}/垃$${r.garbageFee}</div></td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${chargeElec ? `<input type="number" value="${rec.prev}" onchange="setMonthlyRec('${ym}','${r.id}','prev',this.value)" class="w-14 border rounded px-1 py-0.5">→<input type="number" value="${rec.curr}" onchange="setMonthlyRec('${ym}','${r.id}','curr',this.value)" class="w-14 border rounded px-1 py-0.5"> ($${elec})` : '<span class="text-slate-400">非抄表月</span>'}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.adj}" onchange="setMonthlyRec('${ym}','${r.id}','adj',this.value)" class="w-16 border rounded px-1 py-0.5"> <input value="${rec.note || ''}" onchange="setMonthlyRec('${ym}','${r.id}','note',this.value)" placeholder="備註" class="w-20 border rounded px-1 py-0.5"></td>
-            <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">$${expected.toLocaleString()}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.manualPaid !== '' ? rec.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setMonthlyRec('${ym}','${r.id}','manualPaid',this.value)" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700"></td>
-            <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</td>
-          </tr>
-        `).join('');
+        const ym = document.getElementById('billing-month').value || '2026-12', chargeElec = isMeterChargeMonth(state.billingBuilding, ym);
+        const rows = getRoomsForBuilding(state.billingBuilding, state.currentAcademicYear).filter(r => r.tenant?.name).map(r => { const rec = getMonthlyRec(ym, r.id); const fixed = Number(r.rent||0)+Number(r.maintenanceFee||0)+Number(r.waterFee||0)+Number(r.garbageFee||0); const elec = chargeElec ? Math.max(0, rec.curr - rec.prev) * 5 : 0; const expected = fixed + elec + Number(rec.adj || 0); const m = matchTxForRoom(r.tenant, rec.offCode, expected); const paid = rec.manualPaid !== '' ? Number(rec.manualPaid) : m.paid; const st = rec.manualPaid !== '' ? (paid === expected ? 'matched' : 'mismatch') : m.st; return { r, rec, fixed, elec, expected, paid, st }; }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
+        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, expected, paid, st }) => `<tr><td class="py-2.5 px-3 font-bold">${r.building} ${r.roomNumber}・${r.tenant.name}</td><td class="py-2.5 px-3 font-mono">${r.tenant.accountLast5 || '-'}</td><td class="py-2.5 px-3">$${fixed.toLocaleString()}</td><td class="py-2.5 px-3">$${elec}</td><td class="py-2.5 px-3">${rec.adj}</td><td class="py-2.5 px-3 font-extrabold">$${expected.toLocaleString()}</td><td class="py-2.5 px-3">$${paid.toLocaleString()}</td><td class="py-2.5 px-3 font-extrabold">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</td></tr>`).join('');
       } else {
-        const rooms = getRoomsForBuilding(state.billingBuilding, 116).filter(r => r.tenant?.name);
-        const rows = rooms.map(r => {
-          const cfg = getOpeningRec(r);
-          const c = calcOpeningTotal(r, cfg);
-          const m = matchTxForRoom(r.tenant, '', c.total);
-          const hasMan = cfg.manualPaid !== '' && cfg.manualPaid !== undefined;
-          const paid = hasMan ? Number(cfg.manualPaid) : m.paid;
-          const st = hasMan ? (paid === c.total ? 'matched' : 'mismatch') : m.st;
-          return { r, cfg, c, paid, st };
-        }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
-
-        document.getElementById('billing-opening-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">116 學年度此館尚無已建檔房客</td></tr>` : rows.map(({ r, cfg, c, paid, st }) => `
-          <tr>
-            <td class="py-2.5 px-3 whitespace-nowrap"><div class="font-extrabold">${r.roomNumber}・${r.tenant.name}</div><div class="font-mono text-slate-500">後五碼：${r.tenant.accountLast5 || '-'}</div></td>
-            <td class="py-2.5 px-3 whitespace-nowrap space-y-1">
-              <div class="flex gap-1">
-                <select onchange="setOpeningRec('${r.id}',{plan:this.value})" class="border rounded px-1.5 py-0.5 font-bold"><option value="monthly" ${cfg.plan==='monthly'?'selected':''}>📘 月繳</option><option value="annual" ${cfg.plan==='annual'?'selected':''}>🌟 年繳</option></select>
-                <select onchange="setOpeningRec('${r.id}',{isRenew:this.value==='1'})" class="border rounded px-1.5 py-0.5 font-bold"><option value="0" ${!cfg.isRenew?'selected':''}>新房客</option><option value="1" ${cfg.isRenew?'selected':''}>續約</option></select>
-              </div>
-              ${cfg.plan === 'monthly' ? `<div class="flex gap-1"><button type="button" onclick="setOpeningRec('${r.id}',{months:2})" class="px-1.5 py-0.5 rounded border font-bold ${cfg.months===2?'bg-sky-600 text-white':'bg-white'}">2個月</button><button type="button" onclick="setOpeningRec('${r.id}',{months:1})" class="px-1.5 py-0.5 rounded border font-bold ${cfg.months===1?'bg-amber-500 text-slate-950':'bg-white'}">通融1個月</button></div>` : ''}
-            </td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><div>租$${c.rent}×${c.months}月</div><div class="text-[10px] text-slate-500">維$${c.maint}+水$${c.water}+垃$${c.garb}</div></td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><div>押:$${c.depositAmt.toLocaleString()}</div><div>訂:-$<input type="number" value="${cfg.depositPaid}" onchange="setOpeningRec('${r.id}',{depositPaid:Number(this.value||0)})" class="w-16 border rounded px-1 py-0.5 text-right font-bold"></div></td>
-            <td class="py-2.5 px-3 font-bold text-purple-700 whitespace-nowrap">${c.discount > 0 ? `-$${c.discount.toLocaleString()}` : '$0'}</td>
-            <td class="py-2.5 px-3 font-extrabold text-sm whitespace-nowrap">$${c.total.toLocaleString()}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input value="${cfg.bank}" onchange="setOpeningRec('${r.id}',{bank:this.value})" class="w-36 border rounded px-1.5 py-0.5 font-bold block mb-1"><input value="${cfg.holder}" onchange="setOpeningRec('${r.id}',{holder:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold"></td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="copyOpeningLine('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">📋 複製 LINE</button></td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${cfg.manualPaid !== '' ? cfg.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setOpeningRec('${r.id}',{manualPaid:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700 block mb-0.5"><span class="font-extrabold">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</span></td>
-          </tr>
-        `).join('');
+        const rows = getRoomsForBuilding(state.billingBuilding, 116).filter(r => r.tenant?.name).map(r => { const cfg = getOpeningRec(r); const c = calcOpeningTotal(r, cfg); const m = matchTxForRoom(r.tenant, '', c.total); const paid = cfg.manualPaid !== '' ? Number(cfg.manualPaid) : m.paid; const st = cfg.manualPaid !== '' ? (paid === c.total ? 'matched' : 'mismatch') : m.st; return { r, cfg, c, paid, st }; }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
+        document.getElementById('billing-opening-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">116 學年度此館尚無已建檔房客</td></tr>` : rows.map(({ r, cfg, c, paid, st }) => `<tr><td class="py-2.5 px-3 font-extrabold">${r.roomNumber}・${r.tenant.name}</td><td class="py-2.5 px-3">${cfg.plan}</td><td class="py-2.5 px-3">$${c.subtotal.toLocaleString()}</td><td class="py-2.5 px-3">$${c.depositAmt.toLocaleString()}</td><td class="py-2.5 px-3">$${c.discount.toLocaleString()}</td><td class="py-2.5 px-3 font-extrabold">$${c.total.toLocaleString()}</td><td class="py-2.5 px-3">${cfg.bank} ${cfg.holder}</td><td class="py-2.5 px-3"><button type="button" onclick="copyOpeningLine('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">📋 複製 LINE</button></td><td class="py-2.5 px-3 font-extrabold">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</td></tr>`).join('');
       }
     }
-
     function exportBillingByBuilding() {
-      const b = state.billingBuilding;
-      const wb = XLSX.utils.book_new();
-
-      const appendGroupedSheets = (rows, fallbackName) => {
-        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), '總表');
-        const holders = [...new Set(rows.map(r => (r['戶名'] || '').trim()).filter(Boolean))];
-        if (holders.length > 1) {
-          holders.forEach(holder => {
-            const subRows = rows.filter(r => (r['戶名'] || '').trim() === holder);
-            const safeSheetName = holder.replace(/[\\/?*[\]:]/g, '').slice(0, 31) || fallbackName;
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(subRows), safeSheetName);
-          });
-        }
-      };
-
-      if (state.billingMode === 'opening') {
-        const rows = getRoomsForBuilding(b, 116).filter(r => r.tenant?.name).map(r => {
-          const cfg = getOpeningRec(r); const c = calcOpeningTotal(r, cfg);
-          return { '館別': b, '房號': r.roomNumber, '房客': r.tenant.name, '方案': cfg.plan === 'annual' ? '年繳' : '月繳', '押金': c.depositAmt, '租金小計': c.subtotal, '年繳折抵': c.discount, '扣訂金': c.depDeduct, '應收合計': c.total, '匯款帳號': cfg.bank, '戶名': cfg.holder };
-        });
-        appendGroupedSheets(rows, b);
-        XLSX.writeFile(wb, `${b}_116年6月開租首期對帳.xlsx`);
-      } else {
-        const ym = document.getElementById('billing-month').value || '2026-12';
-        const rows = getRoomsForBuilding(b, state.currentAcademicYear).filter(r => r.tenant?.name).map(r => {
-          const rec = getMonthlyRec(ym, r.id);
-          const bankInfo = getOpeningBank(b, r.roomNumber);
-          const landlordInfo = state.landlords[b] || {};
-          const holder = bankInfo.holder || landlordInfo.name || '';
-          const bank = bankInfo.bank || '';
-          const fixed = Number(r.rent||0)+Number(r.maintenanceFee||0)+Number(r.waterFee||0)+Number(r.garbageFee||0);
-          return { '月份': ym, '館別': b, '房號': r.roomNumber, '房客': r.tenant.name, '後五碼': r.tenant.accountLast5 || '', '無摺代號': rec.offCode || '', '固定月費': fixed, '前期度數': rec.prev, '本期度數': rec.curr, '調整': rec.adj, '實收': rec.manualPaid || 0, '備註': rec.note || '', '匯款帳號': bank, '戶名': holder };
-        });
-        appendGroupedSheets(rows, b);
-        XLSX.writeFile(wb, `${b}_${ym}_對帳結果.xlsx`);
-      }
-      showToast(`已匯出「${b}」對帳報表（含總表與各收款人分頁）`, 'success');
+      const b = state.billingBuilding, wb = XLSX.utils.book_new();
+      const rows = getRoomsForBuilding(b, state.currentAcademicYear).filter(r => r.tenant?.name).map(r => ({ '館別': b, '房號': r.roomNumber, '房客': r.tenant.name, '月租金': r.rent, '戶名': state.landlords[b]?.name || '' }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), '總表');
+      XLSX.writeFile(wb, `${b}_對帳結果.xlsx`);
     }
 
     function renderAll() {
@@ -2322,6 +1809,8 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
+      seedDemoTenantIfEmpty();
+      initCropCanvasEvents();
       switchTab('admin');
       syncRepairSheet(false);
     });
