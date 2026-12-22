@@ -1,0 +1,13 @@
+{
+  "name": "智居套房管理系統",
+  "short_name": "智居套房",
+  "description": "10 館房務・帶看快查・家具庫存・維修工單・網銀對帳",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  }
+}

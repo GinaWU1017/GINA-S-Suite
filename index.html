@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="manifest" href="manifest.json">
   <title>智居套房管理系統 | 完整整合版</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
@@ -2353,18 +2354,23 @@
       const rm = findRoomById(roomId); if (!rm) return;
       const cfg = getOpeningRec(rm);
       const c = calcOpeningTotal(rm, cfg);
-      const periodLabel = cfg.plan === 'annual' ? '12個月' : (c.months === 2 ? '7-8月(2個月)' : `${c.months}個月`);
+      const planTitle = cfg.plan === 'annual' ? '年繳方案' : '月繳方案';
+      const periodPrefix = cfg.plan === 'annual' ? '年繳12個月' : (c.months === 2 ? '7、8月' : `${c.months}個月`);
       const txt = [
-        `【${rm.building} ${rm.roomNumber}・116年6月帳（116/06/10前匯款）】`,
-        `住戶：${rm.tenant?.name || ''}`,
-        `方案：${cfg.plan === 'annual' ? '年繳方案（折半個月租金＋維護費）' : `月繳方案（預設${c.months}個月）`}｜${cfg.isRenew ? '續約（免重收押金/訂金）' : '新房客'}`,
-        c.depositAmt > 0 ? `押金(2個月)：$${c.depositAmt.toLocaleString()}` : '押金(續約)：$0',
-        `租金 ${periodLabel}：$${c.rentSubtotal.toLocaleString()}`,
-        `維護/水/垃圾 ${periodLabel}：$${c.otherSubtotal.toLocaleString()}`,
-        c.discount > 0 ? `年繳優惠折抵(半月租+半月維護)：-$${c.discount.toLocaleString()}` : '',
-        c.depDeduct > 0 ? `扣除訂金：-$${c.depDeduct.toLocaleString()}` : '',
-        `應匯款合計：$${c.total.toLocaleString()}`,
-        `匯款帳號：${cfg.bank}｜戶名：${cfg.holder}`
+        `【${rm.building} ${rm.roomNumber}・${planTitle}】`,
+        `▸ 住戶：${rm.tenant?.name || ''}`,
+        c.depositAmt > 0 ? `▸ 兩個月押金：$${c.depositAmt.toLocaleString()}（月租 $${c.rent.toLocaleString()} × 2）` : '▸ 押金：$0（續約免重收）',
+        `▸ ${periodPrefix}租金：$${c.rentSubtotal.toLocaleString()}（$${c.rent.toLocaleString()} × ${c.months} 個月）`,
+        c.maint > 0 ? `▸ ${periodPrefix}設備維護費：$${(c.maint * c.months).toLocaleString()}（$${c.maint.toLocaleString()} × ${c.months} 個月）` : '',
+        c.water > 0 ? `▸ ${periodPrefix}水費：$${(c.water * c.months).toLocaleString()}（$${c.water.toLocaleString()} × ${c.months} 個月）` : '',
+        c.garb > 0 ? `▸ ${periodPrefix}垃圾清運費：$${(c.garb * c.months).toLocaleString()}（$${c.garb.toLocaleString()} × ${c.months} 個月）` : '',
+        c.discount > 0 ? `▸ 年繳優惠折抵：-$${c.discount.toLocaleString()}（半個月租金＋維護費）` : '',
+        c.depDeduct > 0 ? `▸ 扣除已付訂金：-$${c.depDeduct.toLocaleString()}` : '',
+        '────────────────────',
+        `應匯款總額：$${c.total.toLocaleString()}`,
+        '📌 匯款資訊：',
+        `銀行／帳號：${cfg.bank}｜戶名：${cfg.holder}`,
+        '⏰ 請於 116 年 6 月 10 日前完成匯款，匯款後請告知帳號後五碼，謝謝！'
       ].filter(Boolean).join('\n');
       const ta = document.createElement('textarea');
       ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
@@ -2665,6 +2671,34 @@
           setCloudBadge('⚠️ 離線本機模式', 'bg-amber-950 text-amber-300 border-amber-700');
         }
       });
+    })();
+  </script>
+
+  <!-- 重複視窗防呆提醒（BroadcastChannel） -->
+  <div id="dup-tab-banner" class="hidden fixed inset-x-0 bottom-0 z-50 bg-amber-500 text-slate-950 px-4 py-2.5 shadow-lg border-t border-amber-600 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+    <span>⚠️ 偵測到您已在另一個視窗開啟「智居套房管理系統」，建議切回原本的視窗操作，避免同時編輯同一筆資料。</span>
+    <button type="button" onclick="document.getElementById('dup-tab-banner').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-extrabold">知道了</button>
+  </div>
+  <script>
+    (function() {
+      try {
+        if (!('BroadcastChannel' in window)) return;
+        const ch = new BroadcastChannel('smart_suite_single_instance_v1');
+        const tabId = String(Date.now()) + '_' + Math.random().toString(36).slice(2, 7);
+        const showBanner = () => {
+          const el = document.getElementById('dup-tab-banner');
+          if (el) el.classList.remove('hidden');
+        };
+        ch.addEventListener('message', (e) => {
+          const d = e.data || {};
+          if (d.type === 'PING' && d.from !== tabId) {
+            ch.postMessage({ type: 'PONG', from: tabId, to: d.from });
+          } else if (d.type === 'PONG' && d.to === tabId) {
+            showBanner();
+          }
+        });
+        ch.postMessage({ type: 'PING', from: tabId });
+      } catch (e) {}
     })();
   </script>
 </body>
