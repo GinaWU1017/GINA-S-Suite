@@ -505,7 +505,7 @@
               <th class="py-3 px-3">棟別 / 房號 / 房客</th>
               <th class="py-3 px-3">帳號後五碼 / 無摺代號</th>
               <th class="py-3 px-3">固定月費</th>
-              <th class="py-3 px-3">電表抄表（$5/度）</th>
+              <th class="py-3 px-3">電表抄表（依各房單價）</th>
               <th class="py-3 px-3">扣款調整與備註</th>
               <th class="py-3 px-3">本期應收合計</th>
               <th class="py-3 px-3">網銀實收金額</th>
@@ -1284,8 +1284,8 @@
             <div><label class="block font-bold mb-1">已收訂金</label><input id="e-book" type="number" value="${t.bookingDeposit ?? 0}" class="w-full border rounded-xl px-2 py-1.5"></div>
             <div><label class="block font-bold mb-1">設備維護費</label><input id="e-maint" type="number" value="${t.maintenanceFee ?? room.maintenanceFee ?? 0}" class="w-full border rounded-xl px-2 py-1.5"></div>
             <div><label class="block font-bold mb-1">水費</label><input id="e-water" type="number" value="${t.waterFee ?? room.waterFee ?? 100}" class="w-full border rounded-xl px-2 py-1.5"></div>
-            <div><label class="block font-bold mb-1">垃圾清運費</label><input id="e-garb" type="number" value="${t.garbageFee ?? room.garbageFee ?? 0}" class="w-full border rounded-xl px-2 py-1.5"></div>
-            <div><label class="block font-bold mb-1">每度電費</label><input id="e-elec" type="number" value="${t.electricityRate ?? room.electricityRate ?? 5}" class="w-full border rounded-xl px-2 py-1.5"></div>
+            <div><label class="block font-bold mb-1">${room.building === "青山街" ? "公電" : "垃圾清運費"}</label><input id="e-garb" type="number" value="${t.garbageFee ?? room.garbageFee ?? 0}" class="w-full border rounded-xl px-2 py-1.5"></div>
+            <div><label class="block font-bold mb-1">每度電費</label><input id="e-elec" type="number" step="0.1" min="0" value="${t.electricityRate ?? room.electricityRate ?? 5}" class="w-full border rounded-xl px-2 py-1.5"></div>
             <div class="col-span-1 sm:col-span-3"><label class="block font-bold mb-1">起租日</label><input id="e-start" type="date" value="${t.leaseStart || (!isSoc ? `${1911 + Number(state.currentAcademicYear)}-07-01` : '')}" class="w-full border rounded-xl px-2.5 py-1.5"></div>
             <div class="col-span-1 sm:col-span-4"><label class="block font-bold mb-1">到期日</label><input id="e-end" type="date" value="${t.leaseEnd || (!isSoc ? `${1912 + Number(state.currentAcademicYear)}-06-30` : '')}" class="w-full border rounded-xl px-2.5 py-1.5"></div>
             <div class="col-span-2 sm:col-span-7"><label class="block font-bold mb-1">房客備註</label><input id="e-notes" value="${t.notes || ''}" class="w-full border rounded-xl px-2.5 py-1.5"></div>
@@ -2555,22 +2555,23 @@
         const rows = rooms.map(r => {
           const rec = getMonthlyRec(ym, r.id);
           const fixed = Number(r.rent || 0) + Number(r.maintenanceFee || 0) + Number(r.waterFee || 0) + Number(r.garbageFee || 0);
-          const elec = chargeElec ? Math.max(0, rec.curr - rec.prev) * 5 : 0;
+          const elecRate = Number(r.tenant?.electricityRate ?? r.electricityRate ?? 5);
+          const elec = chargeElec ? Math.round(Math.max(0, rec.curr - rec.prev) * elecRate) : 0;
           const expected = fixed + elec + Number(rec.adj || 0);
           const m = matchTxForRoom(r.tenant, rec.offCode, expected);
           const hasMan = rec.manualPaid !== '' && rec.manualPaid !== undefined;
           const paid = hasMan ? Number(rec.manualPaid) : m.paid;
           const st = hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st;
-          return { r, rec, fixed, elec, expected, paid, st };
+          return { r, rec, fixed, elec, elecRate, expected, paid, st };
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.expected, x => x.st);
-        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, expected, paid, st }) => `
+        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, elecRate, expected, paid, st }) => `
           <tr>
             <td class="py-2.5 px-3 font-bold whitespace-nowrap">${r.building} ${r.roomNumber}・${r.tenant.name}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><span class="font-mono">${r.tenant.accountLast5 || '-'}</span> / <input value="${rec.offCode || ''}" onchange="setMonthlyRec('${ym}','${r.id}','offCode',this.value)" placeholder="OF-004178" class="w-24 border rounded px-1.5 py-0.5 text-[11px]"></td>
             <td class="py-2.5 px-3 whitespace-nowrap"><div><strong>$${fixed.toLocaleString()}</strong></div><div class="text-[10px] text-slate-500">租$${r.rent}/維$${r.maintenanceFee}/水$${r.waterFee}/垃$${r.garbageFee}</div></td>
-            <td class="py-2.5 px-3 whitespace-nowrap">${chargeElec ? `<input type="number" value="${rec.prev}" onchange="setMonthlyRec('${ym}','${r.id}','prev',this.value)" class="w-14 border rounded px-1 py-0.5">→<input type="number" value="${rec.curr}" onchange="setMonthlyRec('${ym}','${r.id}','curr',this.value)" class="w-14 border rounded px-1 py-0.5"> ($${elec})` : '<span class="text-slate-400">免抄電表</span>'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${chargeElec ? `<input type="number" value="${rec.prev}" onchange="setMonthlyRec('${ym}','${r.id}','prev',this.value)" class="w-14 border rounded px-1 py-0.5">→<input type="number" value="${rec.curr}" onchange="setMonthlyRec('${ym}','${r.id}','curr',this.value)" class="w-14 border rounded px-1 py-0.5"> ($${elec} / $${elecRate})` : '<span class="text-slate-400">免抄電表</span>'}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.adj}" onchange="setMonthlyRec('${ym}','${r.id}','adj',this.value)" class="w-16 border rounded px-1 py-0.5"> <input value="${rec.note || ''}" onchange="setMonthlyRec('${ym}','${r.id}','note',this.value)" placeholder="備註" class="w-20 border rounded px-1 py-0.5"></td>
             <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">$${expected.toLocaleString()}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.manualPaid !== '' ? rec.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setMonthlyRec('${ym}','${r.id}','manualPaid',this.value)" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700"></td>
