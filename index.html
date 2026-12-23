@@ -2377,16 +2377,107 @@
       showToast('✅ 已複製 LINE 繳費明細（含匯款帳號）', 'success');
     }
 
+    function cleanBankCell(s) {
+      return String(s ?? '').trim().replace(/^=?"(.*)"$/, '$1').replace(/^="(.*)"$/, '$1').replace(/^"|"$/g, '').trim();
+    }
+
+    function parseBankAmount(s) {
+      const v = cleanBankCell(s).replace(/,/g, '');
+      const n = Number(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function parseBankLineCols(line) {
+      if (line.includes('\t')) return line.split('\t').map(cleanBankCell);
+      if (line.includes(',')) return (parseCsv(line)[0] || []).map(cleanBankCell);
+      return null;
+    }
+
+    function parseBankTransactions(rawText) {
+      const lines = String(rawText || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const txs = [];
+      let isStructuredFormat = false;
+      let cDate = -1, cDesc = -1, cWithdraw = -1, cDeposit = -1, cMemo = -1, cNote = -1;
+
+      for (const line of lines) {
+        if (/^※|存簿帳號|查詢期間|彙總登摺|歷史交易資料|票據存款/.test(line)) continue;
+        if (/總餘額|可用餘額/.test(line)) continue;
+
+        const cols = parseBankLineCols(line);
+        if (cols && cols.length >= 5) {
+          // 偵測郵局／高雄銀行／網銀標準標題列
+          if (cols.some(c => /摘要/.test(c)) && cols.some(c => /存款金額|存入金額|轉入/.test(c))) {
+            isStructuredFormat = true;
+            cDate = cols.findIndex(c => /交易日期|日期/.test(c));
+            cDesc = cols.findIndex(c => /摘要/.test(c));
+            cWithdraw = cols.findIndex(c => /提款金額|支出金額|支出|轉出/.test(c));
+            cDeposit = cols.findIndex(c => /存款金額|存入金額|收入|轉入/.test(c));
+            cMemo = cols.findIndex(c => /^備註1?$|^備註$/.test(c));
+            if (cMemo < 0) cMemo = cols.findIndex(c => /備註/.test(c));
+            cNote = cols.findIndex(c => /附言|說明|備註2|票號/.test(c));
+            continue;
+          }
+
+          // 若使用者直接複製貼上「不含標題列」的 CSV/Excel 欄位，自動辨識為郵局或高雄銀行格式
+          if (!isStructuredFormat && /^\d{2,4}\/\d{1,2}\/\d{1,2}/.test(cols[0])) {
+            if (cols.length >= 7 && /跨行轉入|網路轉帳|無摺存款|續上一筆|現金提款|提轉及現/.test(cols[1] || '')) {
+              // 郵局格式（無標題列）
+              isStructuredFormat = true;
+              cDate = 0; cDesc = 1; cWithdraw = 3; cDeposit = 4; cMemo = 6; cNote = 7;
+            } else if (cols.length >= 6 && /跨行匯入|借款本息|利息|轉帳|存入|提款/.test(cols[1] || '')) {
+              // 高雄銀行格式（交易日期, 摘要, 支出金額, 存入金額, 餘額, 備註1, 票號/備註2）
+              isStructuredFormat = true;
+              cDate = 0; cDesc = 1; cWithdraw = 2; cDeposit = 3; cMemo = 5; cNote = 6;
+            }
+          }
+
+          if (isStructuredFormat && cDeposit >= 0) {
+            const desc = cDesc >= 0 ? (cols[cDesc] || '') : '';
+            const deposit = parseBankAmount(cols[cDeposit]);
+            const memo = cMemo >= 0 ? (cols[cMemo] || '') : '';
+            const note = cNote >= 0 ? (cols[cNote] || '') : '';
+            const dateStr = cDate >= 0 ? (cols[cDate] || '') : '';
+
+            // 郵局「續上一筆」：把附言/備註合併回上一筆存款
+            if (/續上一筆/.test(desc)) {
+              if (txs.length > 0) {
+                const extra = [memo, note].filter(Boolean).join(' ');
+                if (extra) txs[txs.length - 1].raw += ' ' + extra;
+              }
+              continue;
+            }
+
+            // 僅納入「存款/存入金額 > 0」的入帳（自動忽略支出、提款、借款本息、餘額）
+            if (deposit > 0) {
+              const combinedRaw = [dateStr, desc, memo, note].filter(Boolean).join(' ');
+              txs.push({ raw: combinedRaw, amount: deposit, date: dateStr, desc, memo, note });
+            }
+            continue;
+          }
+        }
+
+        // 其他銀行／自由貼上文字備援解析（排除帳號、星號遮罩帳號、日期與時間，只抓獨立金額）
+        if (/餘額/.test(line)) continue;
+        const stripped = line
+          .replace(/\d{2,4}\/\d{1,2}\/\d{1,2}(\s+\d{1,2}:\d{2}(:\d{2})?)?/g, ' ')
+          .replace(/\d*\*+\d*/g, ' ')
+          .replace(/="[^"]*"/g, ' ')
+          .replace(/\b\d{8,}\b/g, ' ')
+          .replace(/OF-\d+/gi, ' ')
+          .replace(/,/g, '');
+        const nums = stripped.match(/\b\d{3,6}\b/g)?.map(Number) || [];
+        const amt = nums.length > 0 ? nums[0] : 0;
+        if (amt > 0) txs.push({ raw: line, amount: amt });
+      }
+      return txs;
+    }
+
     function runBankMatch() {
       const raw = (document.getElementById('bank-paste').value || '').trim();
-      const lines = raw.split(/\r?\n/).filter(l => l.trim() && !/總餘額|可用餘額|餘額/.test(l));
-      state.bankTx = lines.map(l => {
-        const nums = l.match(/\d{3,6}/g)?.map(Number) || [];
-        return { raw: l, amount: nums.length >= 2 ? nums[nums.length - 2] : (nums[0] || 0) };
-      }).filter(x => x.amount > 0);
-      document.getElementById('bank-loaded-badge').textContent = `已載入 ${state.bankTx.length} 筆`;
+      state.bankTx = parseBankTransactions(raw);
+      document.getElementById('bank-loaded-badge').textContent = `已載入 ${state.bankTx.length} 筆入帳`;
       saveState(); renderBillingView();
-      showToast(`已完成 ${state.bankTx.length} 筆網銀明細比對`, 'success');
+      showToast(`✅ 已成功解析並比對 ${state.bankTx.length} 筆存款入帳明細`, 'success');
     }
 
     function importBankFile(e) {
@@ -2408,11 +2499,18 @@
       r.readAsText(f);
     }
 
+    function toHalfWidth(str) {
+      return String(str || '').replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ');
+    }
+
     function matchTxForRoom(tenant, offCode, expected) {
-      const acc = (tenant?.accountLast5 || '').trim();
-      const code = (offCode || '').trim();
+      const acc = toHalfWidth(tenant?.accountLast5 || '').trim();
+      const code = toHalfWidth(offCode || '').trim().toUpperCase();
       const name = (tenant?.name || '').trim();
-      const hit = state.bankTx.find(tx => (acc && tx.raw.includes(acc)) || (code && tx.raw.includes(code)) || (name && tx.raw.includes(name)));
+      const hit = state.bankTx.find(tx => {
+        const rawHalf = toHalfWidth(tx.raw || '').toUpperCase();
+        return (acc && rawHalf.includes(acc)) || (code && rawHalf.includes(code)) || (name && (tx.raw || '').includes(name));
+      });
       if (!hit) return { paid: 0, st: 'unpaid' };
       return { paid: hit.amount, st: hit.amount === expected ? 'matched' : 'mismatch' };
     }
