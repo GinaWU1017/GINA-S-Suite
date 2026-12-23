@@ -210,20 +210,21 @@
         <div id="wh-search-results" class="flex flex-wrap gap-2"></div>
       </div>
 
-      <!-- 四大倉庫動態即時庫存看板 -->
+      <!-- 動態倉庫即時庫存看板 -->
       <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h3 class="text-base font-extrabold text-slate-900">🏭 動態倉庫即時庫存看板（4 大倉庫）</h3>
-          <span class="text-xs text-slate-500">光屋一館六樓倉庫・光屋一館二樓倉庫・光屋二館六樓倉庫・漢民車庫</span>
+          <div>
+            <h3 id="warehouse-board-title" class="text-base font-extrabold text-slate-900">🏭 動態倉庫即時庫存看板</h3>
+            <span id="warehouse-board-subtitle" class="text-xs text-slate-500"></span>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <input id="new-wh-name" placeholder="輸入新倉庫名稱（如：三館一樓）..." class="border border-indigo-300 rounded-lg px-2.5 py-1.5 bg-white font-bold w-48 sm:w-56">
+            <button type="button" onclick="addWarehouse()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold shrink-0">＋ 新增倉庫</button>
+          </div>
         </div>
         <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 flex flex-wrap items-center gap-2 text-xs">
           <span class="font-extrabold text-emerald-950">＋ 清點入庫：</span>
-          <select id="quick-wh-select" class="border border-emerald-300 rounded-lg px-2 py-1.5 bg-white font-bold">
-            <option value="光屋一館六樓倉庫">光屋一館六樓倉庫</option>
-            <option value="光屋一館二樓倉庫">光屋一館二樓倉庫</option>
-            <option value="光屋二館六樓倉庫">光屋二館六樓倉庫</option>
-            <option value="漢民車庫">漢民車庫</option>
-          </select>
+          <select id="quick-wh-select" class="border border-emerald-300 rounded-lg px-2 py-1.5 bg-white font-bold"></select>
           <input id="quick-wh-item" list="extra-furn-list" placeholder="點選常用項目或直接打字輸入（如：洗衣機、微波爐、冷氣遙控器...）" class="flex-1 min-w-[200px] border border-emerald-300 rounded-lg px-2.5 py-1.5 bg-white font-bold">
           <datalist id="extra-furn-list">
             <option value="洗衣機">
@@ -683,7 +684,7 @@
     const SOCIAL_BUILDINGS = ['水秀路', '張鈞', '青山街', '雅族', '鳳陽', '漢民2樓'];
     const ALL_BUILDINGS = [...STUDENT_BUILDINGS, ...SOCIAL_BUILDINGS];
     const OPENING_BUILDINGS = ['光屋一館', '光屋二館 B棟', '光屋二館 A棟', '華盛街'];
-    const WAREHOUSES = ['光屋一館六樓倉庫', '光屋一館二樓倉庫', '光屋二館六樓倉庫', '漢民車庫'];
+    const DEFAULT_WAREHOUSES = ['漢民樓梯間', '漢民車庫', '一館一樓', '一館六樓', '二館A棟一樓', '二館A六樓', '二館B一樓', '二館B六樓', '華勝街一樓'];
     const DEFAULT_WAREHOUSE_ITEMS = [
       '洗衣機',
       '電視組(電視、MOD、遙控器)',
@@ -955,6 +956,7 @@
       socialRooms: [],
       landlords: {},
       archives: [],
+      warehouses: [...DEFAULT_WAREHOUSES],
       warehouseStock: [],
       furnAction: 'single',
       furnLogs: [],
@@ -989,6 +991,14 @@
       if (!state.studentRoomsByYear[116]) state.studentRoomsByYear[116] = buildDefaultRoomsForYear(116);
       if (!state.socialRooms || state.socialRooms.length === 0) state.socialRooms = buildDefaultSocialRooms();
       initDefaultLandlords();
+      if (!Array.isArray(state.warehouses) || state.warehouses.length === 0) {
+        state.warehouses = [...DEFAULT_WAREHOUSES];
+      }
+      if (Array.isArray(state.warehouseStock)) {
+        state.warehouseStock.forEach(s => {
+          if (s && s.wh && !state.warehouses.includes(s.wh)) state.warehouses.push(s.wh);
+        });
+      }
       if (!document.getElementById('billing-month').value) {
         document.getElementById('billing-month').value = '2026-12';
       }
@@ -1780,7 +1790,7 @@
     }
 
     function quickAddWarehouseStock() {
-      const wh = document.getElementById('quick-wh-select')?.value || WAREHOUSES[0];
+      const wh = document.getElementById('quick-wh-select')?.value || getWarehouses()[0];
       const item = (document.getElementById('quick-wh-item')?.value || '').trim();
       const status = document.getElementById('quick-wh-status')?.value || 'backup';
       const qty = Math.max(1, Number(document.getElementById('quick-wh-qty')?.value || 1));
@@ -1795,9 +1805,42 @@
       showToast(`✅ 已將「${item} ×${qty}」加入 ${wh}`, 'success');
     }
 
+    function getWarehouses() {
+      if (!Array.isArray(state.warehouses) || state.warehouses.length === 0) {
+        state.warehouses = [...DEFAULT_WAREHOUSES];
+      }
+      return state.warehouses;
+    }
+
+    function addWarehouse() {
+      const inp = document.getElementById('new-wh-name');
+      const name = (inp?.value || '').trim();
+      if (!name) return showToast('請先輸入新倉庫名稱', 'warning');
+      const whs = getWarehouses();
+      if (whs.includes(name)) return showToast(`「${name}」已存在`, 'warning');
+      whs.push(name);
+      inp.value = '';
+      saveState();
+      renderFurnitureView();
+      const qSel = document.getElementById('quick-wh-select');
+      if (qSel) qSel.value = name;
+      showToast(`✅ 已新增倉庫「${name}」`, 'success');
+    }
+
     function renderWarehouseBoard() {
+      const whs = getWarehouses();
+      const titleEl = document.getElementById('warehouse-board-title');
+      if (titleEl) titleEl.textContent = `🏭 動態倉庫即時庫存看板（共 ${whs.length} 個倉庫）`;
+      const subEl = document.getElementById('warehouse-board-subtitle');
+      if (subEl) subEl.textContent = whs.join('・');
+      const qSel = document.getElementById('quick-wh-select');
+      if (qSel) {
+        const prev = qSel.value;
+        qSel.innerHTML = whs.map(w => `<option value="${w}">${w}</option>`).join('');
+        if (prev && whs.includes(prev)) qSel.value = prev;
+      }
       const grid = document.getElementById('warehouse-board-grid');
-      grid.innerHTML = WAREHOUSES.map(wh => {
+      grid.innerHTML = whs.map(wh => {
         const items = state.warehouseStock.filter(s => s.wh === wh && (s.backup > 0 || s.repair > 0));
         return `
           <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
@@ -1828,7 +1871,7 @@
         const btn = document.getElementById(`fact-${k}`);
         if (btn) btn.className = state.furnAction === k ? 'py-1.5 rounded-lg bg-slate-900 text-white' : 'py-1.5 rounded-lg text-slate-600';
       });
-      const whOpts = WAREHOUSES.map(w => `<option value="${w}">${w}</option>`).join('');
+      const whOpts = getWarehouses().map(w => `<option value="${w}">${w}</option>`).join('');
       const bOpts = ALL_BUILDINGS.map(b => `<option value="${b}">${b}</option>`).join('');
       const box = document.getElementById('furn-action-form');
 
@@ -1873,7 +1916,7 @@
     }
 
     function execFurnAction() {
-      const wh = document.getElementById('fact-wh')?.value || WAREHOUSES[0];
+      const wh = document.getElementById('fact-wh')?.value || getWarehouses()[0];
       const item = (document.getElementById('fact-item')?.value || '').trim();
       const qty = Math.max(1, Number(document.getElementById('fact-qty')?.value || 1));
       if (!item) return showToast('請輸入品項名稱', 'warning');
@@ -2113,7 +2156,7 @@
         state.repairs.unshift({
           key, id: 'GF-' + (Date.now() + i).toString().slice(-5), date: ts, building: b, roomNumber: rn,
           tenantName: rm?.tenant?.name || '房客', desc: desc || '報修', media: cMedia >= 0 ? r[cMedia] : '',
-          allowEntry: cAllow >= 0 ? r[cAllow] : '未填', availTime: cAvail >= 0 ? r[cAvail] : '', cost: 0, status: '已派工'
+          allowEntry: cAllow >= 0 ? r[cAllow] : '未填', availTime: cAvail >= 0 ? r[cAvail] : '', cost: 0, status: '未完成'
         });
         added++;
       }
