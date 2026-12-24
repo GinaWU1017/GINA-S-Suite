@@ -1312,13 +1312,18 @@
 
           <div class="pt-2 border-t space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-extrabold">🛋️ 套房內家具設備清單（共 ${furn.reduce((s,i)=>s+i.qty,0)} 件・與家具庫存連動）</span>
-              <div class="flex gap-1.5 text-xs">
-                <input id="add-furn-name" placeholder="輸入單獨設備名稱..." class="border rounded-lg px-2 py-1 w-40">
+              <span id="room-furn-title" class="text-xs font-extrabold">🛋️ 套房內家具設備清單（共 ${furn.reduce((s,i)=>s+i.qty,0)} 件・與家具庫存連動）</span>
+              <div class="flex flex-wrap items-center gap-1.5 text-xs">
+                <select id="add-furn-select" onchange="const custom=document.getElementById('add-furn-name'); if(this.value==='__custom__'){custom.classList.remove('hidden'); custom.focus();}else{custom.classList.add('hidden'); custom.value='';}" class="border rounded-lg px-2 py-1 bg-white font-bold">
+                  <option value="">選擇常用設備...</option>
+                  ${DEFAULT_WAREHOUSE_ITEMS.map(item => `<option value="${item}">${item}</option>`).join('')}
+                  <option value="__custom__">✏️ 自行輸入...</option>
+                </select>
+                <input id="add-furn-name" placeholder="輸入自訂設備名稱..." class="hidden border rounded-lg px-2 py-1 w-40 bg-white">
                 <button type="button" onclick="addSingleFurn('${room.id}')" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-bold">＋ 加入設備</button>
               </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs max-h-48 overflow-y-auto">
+            <div id="room-furn-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs max-h-48 overflow-y-auto">
               ${furn.map((it, idx) => `<div class="flex items-center justify-between bg-slate-50 border rounded-lg px-2.5 py-1.5"><span class="font-bold truncate pr-2">${it.item}</span><div class="flex items-center gap-1 shrink-0"><button type="button" onclick="modFurn('${room.id}',${idx},-1)" class="w-5 h-5 bg-white border rounded font-bold">−</button><span class="px-1 font-extrabold">${it.qty}</span><button type="button" onclick="modFurn('${room.id}',${idx},1)" class="w-5 h-5 bg-white border rounded font-bold">＋</button></div></div>`).join('')}
             </div>
           </div>
@@ -1567,13 +1572,19 @@
     }
 
     function addSingleFurn(id) {
-      const name = document.getElementById('add-furn-name').value.trim();
-      const r = findRoomById(id); if (!r || !name) return;
+      const selEl = document.getElementById('add-furn-select');
+      const inpEl = document.getElementById('add-furn-name');
+      const selVal = selEl ? selEl.value : '';
+      const name = (selVal === '__custom__' || !selVal) ? (inpEl?.value || '').trim() : selVal;
+      const r = findRoomById(id); if (!r || !name) return showToast('請先選擇或輸入設備名稱', 'warning');
       r.furniture = r.furniture || [];
       const ex = r.furniture.find(i => i.item === name);
       if (ex) ex.qty++; else r.furniture.push({ item: name, qty: 1 });
       logFurn('＋ 房內新增設備', `${name} ×1`, r.building, `${r.roomNumber} 房`);
-      saveState(); renderAdminDetail();
+      if (selEl) selEl.value = '';
+      if (inpEl) { inpEl.value = ''; inpEl.classList.add('hidden'); }
+      saveState(); refreshRoomFurnUI(r);
+      showToast(`✅ 已加入設備「${name}」`, 'success');
     }
 
     function modFurn(id, idx, delta) {
@@ -1582,7 +1593,17 @@
       r.furniture[idx].qty += delta;
       if (r.furniture[idx].qty <= 0) r.furniture.splice(idx, 1);
       logFurn(delta > 0 ? '＋ 房內設備加量' : '− 房內設備減量', `${itemName} ×1`, r.building, `${r.roomNumber} 房`);
-      saveState(); renderAdminDetail();
+      saveState(); refreshRoomFurnUI(r);
+    }
+
+    function refreshRoomFurnUI(r) {
+      const furn = r.furniture || [];
+      const titleEl = document.getElementById('room-furn-title');
+      if (titleEl) titleEl.textContent = `🛋️ 套房內家具設備清單（共 ${furn.reduce((s,i)=>s+i.qty,0)} 件・與家具庫存連動）`;
+      const listEl = document.getElementById('room-furn-list');
+      if (listEl) {
+        listEl.innerHTML = furn.map((it, idx) => `<div class="flex items-center justify-between bg-slate-50 border rounded-lg px-2.5 py-1.5"><span class="font-bold truncate pr-2">${it.item}</span><div class="flex items-center gap-1 shrink-0"><button type="button" onclick="modFurn('${r.id}',${idx},-1)" class="w-5 h-5 bg-white border rounded font-bold">−</button><span class="px-1 font-extrabold">${it.qty}</span><button type="button" onclick="modFurn('${r.id}',${idx},1)" class="w-5 h-5 bg-white border rounded font-bold">＋</button></div></div>`).join('');
+      }
     }
 
     function openAddRoomModal() {
@@ -1634,7 +1655,16 @@
     function handleDocDrop(e, id, key) { e.preventDefault(); if (e.dataTransfer.files[0]) saveDocImg(id, key, e.dataTransfer.files[0]); }
     function handleDocPaste(e, id, key) { for (const it of (e.clipboardData?.items || [])) if (it.type.startsWith('image/')) { e.preventDefault(); saveDocImg(id, key, it.getAsFile()); return; } }
     function handleDocFile(e, id, key) { if (e.target.files[0]) saveDocImg(id, key, e.target.files[0]); }
-    function clearDoc(id, key) { const r = findRoomById(id); if (r?.tenant) r.tenant[key] = ''; saveState(); renderAdminDetail(); }
+    function clearDoc(id, key) {
+      const r = findRoomById(id);
+      if (r?.tenant) r.tenant[key] = '';
+      const previewEl = document.getElementById(`doc-preview-${key}`);
+      if (previewEl) previewEl.innerHTML = `<div class="h-24 flex items-center justify-center text-[11px] text-slate-400 text-center">拖拉至此<br>或點框框 Ctrl+V</div>`;
+      document.getElementById(`crop-btn-${key}`)?.classList.add('hidden');
+      document.getElementById(`clr-btn-${key}`)?.classList.add('hidden');
+      saveState();
+      showToast('🗑️ 已清除該證件照片', 'info');
+    }
     function openLightbox(t, src) { document.getElementById('doc-lightbox-title').textContent = t; document.getElementById('doc-lightbox-img').src = src; openModal('modal-doc-lightbox'); }
 
     let cropSt = { id: null, key: null, img: null, rot: 0, rect: { x:0.08, y:0.08, w:0.84, h:0.84 }, dragMode: null, startPt: null, startRect: null, metric: null };
@@ -1747,8 +1777,17 @@
       out.width = Math.max(1, Math.round(src.width * rc.w));
       out.height = Math.max(1, Math.round(src.height * rc.h));
       out.getContext('2d').drawImage(src, rc.x*src.width, rc.y*src.height, rc.w*src.width, rc.h*src.height, 0, 0, out.width, out.height);
-      const r = findRoomById(cropSt.id); if (r?.tenant) r.tenant[cropSt.key] = out.toDataURL('image/jpeg', 0.8);
-      saveState(); closeModal('modal-doc-cropper'); renderAdminDetail(); showToast('✅ 裁切完成並已儲存', 'success');
+      const r = findRoomById(cropSt.id);
+      if (r) {
+        if (!r.tenant) r.tenant = {};
+        const dataUrl = out.toDataURL('image/jpeg', 0.8);
+        r.tenant[cropSt.key] = dataUrl;
+        const previewEl = document.getElementById(`doc-preview-${cropSt.key}`);
+        if (previewEl) previewEl.innerHTML = `<img src="${dataUrl}" onclick="openLightbox('${r.roomNumber}','${dataUrl}')" class="w-full h-24 object-cover rounded-lg cursor-pointer">`;
+        document.getElementById(`crop-btn-${cropSt.key}`)?.classList.remove('hidden');
+        document.getElementById(`clr-btn-${cropSt.key}`)?.classList.remove('hidden');
+      }
+      saveState(); closeModal('modal-doc-cropper'); showToast('✅ 裁切完成並已儲存', 'success');
     }
 
     // ---------- 家具庫存與年度調配 ----------
