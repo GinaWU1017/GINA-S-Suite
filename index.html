@@ -2488,27 +2488,34 @@
       let cDate = -1, cDesc = -1, cWithdraw = -1, cDeposit = -1, cMemo = -1, cNote = -1;
 
       for (const line of lines) {
-        if (/^※|存簿帳號|查詢期間|彙總登摺|歷史交易資料|票據存款/.test(line)) continue;
+        if (/^※|存簿帳號|查詢期間|查詢起迄日|本日未能動用金額|彙總登摺|歷史交易資料|票據存款/.test(line)) continue;
         if (/總餘額|可用餘額/.test(line)) continue;
 
         const cols = parseBankLineCols(line);
         if (cols && cols.length >= 5) {
-          // 偵測郵局／高雄銀行／網銀標準標題列
-          if (cols.some(c => /摘要/.test(c)) && cols.some(c => /存款金額|存入金額|轉入/.test(c))) {
+          // 偵測郵局／高雄銀行／第一銀行／網銀標準標題列
+          if (cols.some(c => /摘要|交易類別/.test(c)) && cols.some(c => /存款金額|存入金額|轉入/.test(c))) {
             isStructuredFormat = true;
             cDate = cols.findIndex(c => /交易日期|日期/.test(c));
-            cDesc = cols.findIndex(c => /摘要/.test(c));
+            cDesc = cols.findIndex(c => /交易類別|摘要/.test(c));
             cWithdraw = cols.findIndex(c => /提款金額|支出金額|支出|轉出/.test(c));
             cDeposit = cols.findIndex(c => /存款金額|存入金額|收入|轉入/.test(c));
             cMemo = cols.findIndex(c => /^備註1?$|^備註$/.test(c));
             if (cMemo < 0) cMemo = cols.findIndex(c => /備註/.test(c));
             cNote = cols.findIndex(c => /附言|說明|備註2|票號/.test(c));
+            // 第一銀行格式：同時有「交易類別」與「摘要」欄位時，將「摘要」併入 note 供房號／姓名比對
+            const cFirstNote = cols.findIndex(c => /^摘要$/.test(c));
+            if (cNote < 0 && cFirstNote >= 0 && cFirstNote !== cDesc) cNote = cFirstNote;
             continue;
           }
 
-          // 若使用者直接複製貼上「不含標題列」的 CSV/Excel 欄位，自動辨識為郵局或高雄銀行格式
+          // 若使用者直接複製貼上「不含標題列」的 CSV/Excel 欄位，自動辨識為郵局、高雄銀行或第一銀行格式
           if (!isStructuredFormat && /^\d{2,4}\/\d{1,2}\/\d{1,2}/.test(cols[0])) {
-            if (cols.length >= 7 && /跨行轉入|網路轉帳|無摺存款|續上一筆|現金提款|提轉及現/.test(cols[1] || '')) {
+            if (cols.length >= 8 && /晶片金融卡轉帳存入|晶片金融卡轉帳支出|整批存入/.test(cols[1] || '')) {
+              // 第一銀行格式（交易日期, 交易類別, 支出金額, 存入金額, 餘額, 狀態, 備註, 摘要）
+              isStructuredFormat = true;
+              cDate = 0; cDesc = 1; cWithdraw = 2; cDeposit = 3; cMemo = 6; cNote = 7;
+            } else if (cols.length >= 7 && /跨行轉入|網路轉帳|無摺存款|續上一筆|現金提款|提轉及現/.test(cols[1] || '')) {
               // 郵局格式（無標題列）
               isStructuredFormat = true;
               cDate = 0; cDesc = 1; cWithdraw = 3; cDeposit = 4; cMemo = 6; cNote = 7;
