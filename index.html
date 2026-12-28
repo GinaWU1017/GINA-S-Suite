@@ -2595,12 +2595,13 @@
       const acc = toHalfWidth(tenant?.accountLast5 || '').trim();
       const code = toHalfWidth(offCode || '').trim().toUpperCase();
       const name = (tenant?.name || '').trim();
-      const hit = state.bankTx.find(tx => {
+      const hits = state.bankTx.filter(tx => {
         const rawHalf = toHalfWidth(tx.raw || '').toUpperCase();
         return (acc && rawHalf.includes(acc)) || (code && rawHalf.includes(code)) || (name && (tx.raw || '').includes(name));
       });
-      if (!hit) return { paid: 0, st: 'unpaid' };
-      return { paid: hit.amount, st: hit.amount === expected ? 'matched' : 'mismatch' };
+      if (hits.length === 0) return { paid: 0, st: 'unpaid', count: 0, amounts: [] };
+      const paid = hits.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
+      return { paid, st: paid === expected ? 'matched' : 'mismatch', count: hits.length, amounts: hits.map(tx => Number(tx.amount || 0)) };
     }
 
     function selectBillingMonthByCycle(cycle) {
@@ -2653,11 +2654,12 @@
           const hasMan = rec.manualPaid !== '' && rec.manualPaid !== undefined;
           const paid = hasMan ? Number(rec.manualPaid) : m.paid;
           const st = hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st;
-          return { r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st };
+          const txCount = hasMan ? 0 : m.count; const txAmounts = hasMan ? [] : m.amounts;
+          return { r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, txCount, txAmounts };
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.expected, x => x.st);
-        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st }) => `
+        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, txCount, txAmounts }) => `
           <tr>
             <td class="py-2.5 px-3 font-bold whitespace-nowrap">${r.building} ${r.roomNumber}・${r.tenant.name}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><span class="font-mono">${r.tenant.accountLast5 || '-'}</span> / <input value="${rec.offCode || ''}" onchange="setMonthlyRec('${ym}','${r.id}','offCode',this.value)" placeholder="OF-004178" class="w-24 border rounded px-1.5 py-0.5 text-[11px]"></td>
@@ -2665,7 +2667,7 @@
             <td class="py-2.5 px-3 whitespace-nowrap"><div>${chargeElec ? `<input type="number" value="${rec.prev}" onchange="setMonthlyRec('${ym}','${r.id}','prev',this.value)" class="w-14 border rounded px-1 py-0.5">→<input type="number" value="${rec.curr}" onchange="setMonthlyRec('${ym}','${r.id}','curr',this.value)" class="w-14 border rounded px-1 py-0.5"> (電$${elec} / $${elecRate})` : '<span class="text-slate-400">免抄電表</span>'}</div>${(isWaterMeter && waterRate > 0) ? `<div class="mt-1 text-[11px] text-sky-800">水錶 <input type="number" value="${rec.wPrev || 0}" onchange="setMonthlyRec('${ym}','${r.id}','wPrev',this.value)" class="w-14 border rounded px-1 py-0.5 bg-white">→<input type="number" value="${rec.wCurr || 0}" onchange="setMonthlyRec('${ym}','${r.id}','wCurr',this.value)" class="w-14 border rounded px-1 py-0.5 bg-white"> (水$${waterMeterFee} / $${waterRate})</div>` : ''}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.adj}" onchange="setMonthlyRec('${ym}','${r.id}','adj',this.value)" class="w-16 border rounded px-1 py-0.5"> <input value="${rec.note || ''}" onchange="setMonthlyRec('${ym}','${r.id}','note',this.value)" placeholder="備註" class="w-20 border rounded px-1 py-0.5"></td>
             <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">$${expected.toLocaleString()}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.manualPaid !== '' ? rec.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setMonthlyRec('${ym}','${r.id}','manualPaid',this.value)" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700"></td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.manualPaid !== '' ? rec.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setMonthlyRec('${ym}','${r.id}','manualPaid',this.value)" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700">${txCount >= 2 ? `<div class="text-[10px] text-sky-700 font-bold mt-0.5">共 ${txCount} 筆（${txAmounts.map(a => '$' + a.toLocaleString()).join(' + ')}）</div>` : ''}</td>
             <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</td>
           </tr>
         `).join('');
@@ -2678,11 +2680,12 @@
           const hasMan = cfg.manualPaid !== '' && cfg.manualPaid !== undefined;
           const paid = hasMan ? Number(cfg.manualPaid) : m.paid;
           const st = hasMan ? (paid === c.total ? 'matched' : 'mismatch') : m.st;
-          return { r, cfg, c, paid, st };
+          const txCount = hasMan ? 0 : m.count; const txAmounts = hasMan ? [] : m.amounts;
+          return { r, cfg, c, paid, st, txCount, txAmounts };
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.c.total, x => x.st);
-        document.getElementById('billing-opening-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">116 學年度此館尚無已建檔房客</td></tr>` : rows.map(({ r, cfg, c, paid, st }) => `
+        document.getElementById('billing-opening-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">116 學年度此館尚無已建檔房客</td></tr>` : rows.map(({ r, cfg, c, paid, st, txCount, txAmounts }) => `
           <tr>
             <td class="py-2.5 px-3 whitespace-nowrap"><div class="font-extrabold">${r.roomNumber}・${r.tenant.name}</div><div class="font-mono text-slate-500">後五碼：${r.tenant.accountLast5 || '-'}</div></td>
             <td class="py-2.5 px-3 whitespace-nowrap space-y-1">
@@ -2698,7 +2701,7 @@
             <td class="py-2.5 px-3 font-extrabold text-sm whitespace-nowrap">$${c.total.toLocaleString()}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><input value="${cfg.bank}" onchange="setOpeningRec('${r.id}',{bank:this.value})" class="w-36 border rounded px-1.5 py-0.5 font-bold block mb-1"><input value="${cfg.holder}" onchange="setOpeningRec('${r.id}',{holder:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold"></td>
             <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="copyOpeningLine('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">📋 複製 LINE</button></td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${cfg.manualPaid !== '' ? cfg.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setOpeningRec('${r.id}',{manualPaid:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700 block mb-0.5"><span class="font-extrabold">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</span></td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${cfg.manualPaid !== '' ? cfg.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setOpeningRec('${r.id}',{manualPaid:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700 block mb-0.5">${txCount >= 2 ? `<div class="text-[10px] text-sky-700 font-bold mb-0.5">共 ${txCount} 筆（${txAmounts.map(a => '$' + a.toLocaleString()).join(' + ')}）</div>` : ''}<span class="font-extrabold">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</span></td>
           </tr>
         `).join('');
       }
