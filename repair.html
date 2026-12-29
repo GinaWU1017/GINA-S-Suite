@@ -31,7 +31,7 @@
     <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3.5 text-xs text-amber-950 shadow-xs space-y-1.5">
       <div class="font-extrabold text-sm flex items-center gap-1.5">📢 報修須知</div>
       <ul class="list-disc pl-5 space-y-1 leading-relaxed">
-        <li>這是線上報修表單，我們會在收到表單後 <strong>一週內派工維修</strong>。</li>
+        <li>這是線上報修表單，我們會在收到表單後 <strong>7個工作天派工維修</strong>。</li>
         <li><strong>週末、國定假日師傅公休</strong>（期間送出的報修將順延至上班日安排）。</li>
         <li>如遇嚴重、緊急事件（如爆管漏水、跳電等），請 <strong>直接連絡房東</strong> 或撥打維修師傅電話：<strong>0900155786</strong>。</li>
       </ul>
@@ -145,7 +145,7 @@
     <section id="panel-success" class="hidden fade-in bg-white rounded-2xl p-6 border-2 border-emerald-200 shadow-sm text-center space-y-3">
       <div class="text-4xl">✅</div>
       <h2 class="text-lg font-extrabold text-emerald-800">報修單已送出！</h2>
-      <p class="text-xs text-slate-600 leading-relaxed">我們會在收到表單後 <strong>一週內派工維修</strong>（週末、國定假日師傅公休）。如遇嚴重、緊急事件，請 <strong>直接連絡房東</strong> 或撥打維修師傅電話：<strong>0900155786</strong>。</p>
+      <p class="text-xs text-slate-600 leading-relaxed">我們會在收到表單後 <strong>7個工作天派工維修</strong>（週末、國定假日師傅公休）。如遇嚴重、緊急事件，請 <strong>直接連絡房東</strong> 或撥打維修師傅電話：<strong>0900155786</strong>。</p>
       <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1">
         <div class="text-slate-500">您的報修單號</div>
         <div id="success-id" class="text-lg font-extrabold text-slate-900 font-mono">-</div>
@@ -172,7 +172,7 @@
   </main>
 
   <footer class="text-center py-4 text-[11px] text-slate-400">
-    智居套房管理系統・獨立報修（即時試用版）
+    智居套房管理系統・獨立報修系統
   </footer>
 
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -292,7 +292,7 @@
 
       const params = new URLSearchParams(window.location.search);
       const qBldg = params.get('b');
-      const isTest = true; // 試用版預設全棟開放，正式上線時可改回 params.get('test') === '1'
+      const isTest = params.get('test') === '1';
 
       if (qBldg && BUILDINGS.includes(qBldg)) {
         bSel.value = qBldg;
@@ -364,7 +364,7 @@
       const rSel = document.getElementById('f-room');
       rSel.innerHTML = rooms.map(r => `<option value="${r}">${r}</option>`).join('');
       const params = new URLSearchParams(window.location.search);
-      checkLaunchDate(b, true);
+      checkLaunchDate(b, params.get('test') === '1');
     }
 
     function selectArea(area) {
