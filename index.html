@@ -2322,10 +2322,7 @@
       else { mBox.className = 'md:hidden space-y-3'; dBox.className = 'hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto'; }
 
       document.getElementById('repair-bldg-tabs').innerHTML = [`<button type="button" onclick="state.repairBuilding='all'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding==='all'?'bg-slate-900 text-white':'bg-white'}">全部館別</button>`]
-        .concat(ALL_BUILDINGS.map(b => {
-          const phase = SOCIAL_BUILDINGS.includes(b) ? '1/1' : '7/1';
-          return `<button type="button" onclick="state.repairBuilding='${b}'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding===b?'bg-purple-600 text-white':'bg-white'}">${b} <span class="text-[10px] opacity-75">${phase}</span></button>`;
-        })).join('');
+        .concat(ALL_BUILDINGS.map(b => `<button type="button" onclick="state.repairBuilding='${b}'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding===b?'bg-purple-600 text-white':'bg-white'}">${b}</button>`)).join('');
 
       const list = state.repairs.filter(r => isValidRepairDate(r.date) && (state.repairBuilding === 'all' || r.building === state.repairBuilding));
       const bOpts = (sel) => ALL_BUILDINGS.map(b => `<option value="${b}" ${b===sel?'selected':''}>${b}</option>`).join('');
