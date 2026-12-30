@@ -2602,13 +2602,19 @@
       return String(str || '').replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ');
     }
 
-    function matchTxForRoom(tenant, offCode, expected) {
+    function matchTxForRoom(tenant, offCode, expected, roomNumber = '') {
       const acc = toHalfWidth(tenant?.accountLast5 || '').trim();
       const code = toHalfWidth(offCode || '').trim().toUpperCase();
       const name = (tenant?.name || '').trim();
+      const rm = toHalfWidth(roomNumber || '').trim().toUpperCase();
+      const isAlphaNumRoom = /^[A-Z]+[0-9]+[A-Z0-9]*$/.test(rm);
+      const rmRegex = isAlphaNumRoom ? new RegExp(`(?<![A-Z0-9])${rm}(?![A-Z0-9])`) : null;
       const hits = state.bankTx.filter(tx => {
         const rawHalf = toHalfWidth(tx.raw || '').toUpperCase();
-        return (acc && rawHalf.includes(acc)) || (code && rawHalf.includes(code)) || (name && (tx.raw || '').includes(name));
+        return (acc && rawHalf.includes(acc))
+          || (code && rawHalf.includes(code))
+          || (name && (tx.raw || '').includes(name))
+          || (rmRegex && rmRegex.test(rawHalf));
       });
       if (hits.length === 0) return { paid: 0, st: 'unpaid', count: 0, amounts: [] };
       const paid = hits.reduce((sum, tx) => sum + Number(tx.amount || 0), 0);
@@ -2661,7 +2667,7 @@
           const waterRate = Number(r.tenant?.waterRate ?? r.waterRate ?? 0);
           const waterMeterFee = (isWaterMeter && waterRate > 0) ? Math.round(Math.max(0, (rec.wCurr || 0) - (rec.wPrev || 0)) * waterRate) : 0;
           const expected = fixed + elec + waterMeterFee + Number(rec.adj || 0);
-          const m = matchTxForRoom(r.tenant, rec.offCode, expected);
+          const m = matchTxForRoom(r.tenant, rec.offCode, expected, r.roomNumber);
           const hasMan = rec.manualPaid !== '' && rec.manualPaid !== undefined;
           const paid = hasMan ? Number(rec.manualPaid) : m.paid;
           const autoSt = hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st;
@@ -2689,7 +2695,7 @@
         const rows = rooms.map(r => {
           const cfg = getOpeningRec(r);
           const c = calcOpeningTotal(r, cfg);
-          const m = matchTxForRoom(r.tenant, '', c.total);
+          const m = matchTxForRoom(r.tenant, '', c.total, r.roomNumber);
           const hasMan = cfg.manualPaid !== '' && cfg.manualPaid !== undefined;
           const paid = hasMan ? Number(cfg.manualPaid) : m.paid;
           const autoSt = hasMan ? (paid === c.total ? 'matched' : 'mismatch') : m.st;
