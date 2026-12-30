@@ -1302,7 +1302,22 @@
             <div><label class="block font-bold mb-1">每度電費</label><input id="e-elec" type="number" step="0.1" min="0" value="${t.electricityRate ?? room.electricityRate ?? 5}" class="w-full border rounded-xl px-2 py-1.5"></div>
             <div class="col-span-1 sm:col-span-3"><label class="block font-bold mb-1">起租日</label><input id="e-start" type="date" value="${t.leaseStart || (!isSoc ? `${1911 + Number(state.currentAcademicYear)}-07-01` : '')}" class="w-full border rounded-xl px-2.5 py-1.5"></div>
             <div class="col-span-1 sm:col-span-4"><label class="block font-bold mb-1">到期日</label><input id="e-end" type="date" value="${t.leaseEnd || (!isSoc ? `${1912 + Number(state.currentAcademicYear)}-06-30` : '')}" class="w-full border rounded-xl px-2.5 py-1.5"></div>
-            <div class="col-span-2 sm:col-span-7"><label class="block font-bold mb-1">房客備註</label><input id="e-notes" value="${t.notes || ''}" class="w-full border rounded-xl px-2.5 py-1.5"></div>
+            <div class="col-span-2 sm:col-span-2">
+              <label class="block font-bold mb-1">繳費週期</label>
+              <select id="e-paycycle" class="w-full border rounded-xl px-2.5 py-1.5 bg-white font-bold">
+                ${isSoc ? `
+                  <option value="monthly" ${getRoomPayCycle(room)==='monthly'?'selected':''}>月繳</option>
+                  <option value="2m" ${getRoomPayCycle(room)==='2m'?'selected':''}>2個月繳</option>
+                  <option value="4m" ${getRoomPayCycle(room)==='4m'?'selected':''}>4個月繳</option>
+                  <option value="6m" ${getRoomPayCycle(room)==='6m'?'selected':''}>6個月繳</option>
+                  <option value="annual" ${getRoomPayCycle(room)==='annual'?'selected':''}>🌟 年繳</option>
+                ` : `
+                  <option value="monthly" ${getRoomPayCycle(room)==='monthly'?'selected':''}>月繳</option>
+                  <option value="annual" ${getRoomPayCycle(room)==='annual'?'selected':''}>🌟 年繳</option>
+                `}
+              </select>
+            </div>
+            <div class="col-span-2 sm:col-span-5"><label class="block font-bold mb-1">房客備註</label><input id="e-notes" value="${t.notes || ''}" class="w-full border rounded-xl px-2.5 py-1.5"></div>
           </div>
 
           <div class="pt-2 border-t space-y-2">
@@ -1542,8 +1557,13 @@
           accountLast5: document.getElementById('e-tacc').value.trim(), address: document.getElementById('e-taddr').value.trim(),
           rent: r.rent, deposit: Number(document.getElementById('e-dep').value || 0), bookingDeposit: Number(document.getElementById('e-book').value || 0),
           maintenanceFee: r.maintenanceFee, waterFee: r.waterFee, waterMode: r.waterMode, waterRate: r.waterRate, garbageFee: r.garbageFee, electricityRate: r.electricityRate,
-          leaseStart: document.getElementById('e-start').value, leaseEnd: document.getElementById('e-end').value, notes: document.getElementById('e-notes').value.trim()
+          leaseStart: document.getElementById('e-start').value, leaseEnd: document.getElementById('e-end').value, payCycle: document.getElementById('e-paycycle')?.value || 'monthly', notes: document.getElementById('e-notes').value.trim()
         };
+      }
+      if (!isSocialBuilding(r.building) && r.tenant) {
+        const key = `116__${r.id}`;
+        const cur = getOpeningRec(r);
+        state.openingConfig[key] = { ...cur, plan: r.tenant.payCycle === 'annual' ? 'annual' : 'monthly' };
       }
       saveState(); renderAll();
       showToast(`✅ 已儲存 ${r.building} ${r.roomNumber}`, 'success');
@@ -2661,7 +2681,9 @@
           const waterMode = r.tenant?.waterMode ?? r.waterMode ?? 'fixed';
           const isWaterMeter = (r.building === '青山街' && waterMode === 'meter');
           const fixedWater = isWaterMeter ? 0 : Number(r.waterFee || 0);
-          const fixed = Number(r.rent || 0) + Number(r.maintenanceFee || 0) + fixedWater + Number(r.garbageFee || 0);
+          const payCycle = getRoomPayCycle(r);
+          const isPrepaidCycle = payCycle !== 'monthly';
+          const fixed = isPrepaidCycle ? 0 : (Number(r.rent || 0) + Number(r.maintenanceFee || 0) + fixedWater + Number(r.garbageFee || 0));
           const elecRate = Number(r.tenant?.electricityRate ?? r.electricityRate ?? 5);
           const elec = chargeElec ? Math.round(Math.max(0, rec.curr - rec.prev) * elecRate) : 0;
           const waterRate = Number(r.tenant?.waterRate ?? r.waterRate ?? 0);
@@ -2670,19 +2692,19 @@
           const m = matchTxForRoom(r.tenant, rec.offCode, expected, r.roomNumber);
           const hasMan = rec.manualPaid !== '' && rec.manualPaid !== undefined;
           const paid = hasMan ? Number(rec.manualPaid) : m.paid;
-          const autoSt = hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st;
+          const autoSt = (isPrepaidCycle && expected === 0) ? 'matched' : (hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st);
           const payStatus = getEffectivePayStatus(rec, expected, autoSt);
           const st = payStatus === 'paid' ? 'matched' : payStatus;
           const txCount = hasMan ? 0 : m.count; const txAmounts = hasMan ? [] : m.amounts;
-          return { r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, payStatus, txCount, txAmounts };
+          return { r, rec, payCycle, isPrepaidCycle, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, payStatus, txCount, txAmounts };
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.expected, x => x.st);
-        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, payStatus, txCount, txAmounts }) => `
+        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, payCycle, isPrepaidCycle, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, payStatus, txCount, txAmounts }) => `
           <tr>
-            <td class="py-2.5 px-3 font-bold whitespace-nowrap">${r.building} ${r.roomNumber}・${r.tenant.name}</td>
+            <td class="py-2.5 px-3 font-bold whitespace-nowrap">${r.building} ${r.roomNumber}・${r.tenant.name}${getPayCycleBadge(payCycle)}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><span class="font-mono">${r.tenant.accountLast5 || '-'}</span> / <input value="${rec.offCode || ''}" onchange="setMonthlyRec('${ym}','${r.id}','offCode',this.value)" placeholder="OF-004178" class="w-24 border rounded px-1.5 py-0.5 text-[11px]"></td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><div><strong>$${fixed.toLocaleString()}</strong></div><div class="text-[10px] text-slate-500">租$${r.rent}/維$${r.maintenanceFee}/${isWaterMeter ? "水(錶)" : `水$${fixedWater}`}/${r.building === "青山街" ? "公電" : "垃"}$${r.garbageFee}</div></td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${isPrepaidCycle ? `<div><strong class="text-amber-800">$0（${getPayCycleLabel(payCycle)}）</strong></div><div class="text-[10px] text-slate-400">原月租 $${Number(r.rent||0).toLocaleString()}</div>` : `<div><strong>$${fixed.toLocaleString()}</strong></div><div class="text-[10px] text-slate-500">租$${r.rent}/維$${r.maintenanceFee}/${isWaterMeter ? "水(錶)" : `水$${fixedWater}`}/${r.building === "青山街" ? "公電" : "垃"}$${r.garbageFee}</div>`}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><div>${chargeElec ? `<input type="number" value="${rec.prev}" onchange="setMonthlyRec('${ym}','${r.id}','prev',this.value)" class="w-14 border rounded px-1 py-0.5">→<input type="number" value="${rec.curr}" onchange="setMonthlyRec('${ym}','${r.id}','curr',this.value)" class="w-14 border rounded px-1 py-0.5"> (電$${elec} / $${elecRate})` : '<span class="text-slate-400">免抄電表</span>'}</div>${(isWaterMeter && waterRate > 0) ? `<div class="mt-1 text-[11px] text-sky-800">水錶 <input type="number" value="${rec.wPrev || 0}" onchange="setMonthlyRec('${ym}','${r.id}','wPrev',this.value)" class="w-14 border rounded px-1 py-0.5 bg-white">→<input type="number" value="${rec.wCurr || 0}" onchange="setMonthlyRec('${ym}','${r.id}','wCurr',this.value)" class="w-14 border rounded px-1 py-0.5 bg-white"> (水$${waterMeterFee} / $${waterRate})</div>` : ''}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.adj}" onchange="setMonthlyRec('${ym}','${r.id}','adj',this.value)" class="w-16 border rounded px-1 py-0.5"> <input value="${rec.note || ''}" onchange="setMonthlyRec('${ym}','${r.id}','note',this.value)" placeholder="備註" class="w-20 border rounded px-1 py-0.5"></td>
             <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">$${expected.toLocaleString()}</td>
@@ -2726,6 +2748,50 @@
           </tr>
         `).join('');
       }
+    }
+
+    function getRoomPayCycle(room) {
+      if (!room) return 'monthly';
+      const t = room.tenant || {};
+      if (t.payCycle) return t.payCycle;
+      if (!isSocialBuilding(room.building)) {
+        const cfg = state.openingConfig && state.openingConfig[`116__${room.id}`];
+        if (cfg && cfg.plan === 'annual') return 'annual';
+      }
+      return 'monthly';
+    }
+
+    function getPayCycleBadge(cycle) {
+      const map = {
+        monthly: { text: '月繳', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+        '2m':    { text: '📅 2個月繳', cls: 'bg-sky-100 text-sky-800 border-sky-300' },
+        '4m':    { text: '📅 4個月繳', cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' },
+        '6m':    { text: '📅 6個月繳', cls: 'bg-purple-100 text-purple-800 border-purple-300' },
+        annual:  { text: '🌟 年繳', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
+      };
+      const m = map[cycle] || map.monthly;
+      if (cycle === 'monthly') return '';
+      return `<span class="ml-1 inline-flex items-center px-1.5 py-0.5 rounded-full border text-[10px] font-extrabold ${m.cls}">${m.text}</span>`;
+    }
+
+    function getPayCycleLabel(cycle) {
+      const map = { monthly: '月繳', '2m': '2個月繳', '4m': '4個月繳', '6m': '6個月繳', annual: '年繳' };
+      return map[cycle] || '月繳';
+    }
+
+    function setRoomPayCycle(roomId, cycle) {
+      const r = findRoomById(roomId);
+      if (!r) return;
+      if (!r.tenant) r.tenant = {};
+      r.tenant.payCycle = cycle;
+      if (!isSocialBuilding(r.building)) {
+        const key = `116__${r.id}`;
+        const cur = getOpeningRec(r);
+        state.openingConfig[key] = { ...cur, plan: cycle === 'annual' ? 'annual' : 'monthly' };
+      }
+      saveState();
+      renderAll();
+      showToast(`已將 ${r.building} ${r.roomNumber} 設為「${getPayCycleLabel(cycle)}」`, 'success');
     }
 
     function getEffectivePayStatus(rec, expected, autoSt) {
