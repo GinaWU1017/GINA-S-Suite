@@ -2675,7 +2675,7 @@
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.expected, x => x.st);
-        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, txCount, txAmounts }) => `
+        document.getElementById('billing-monthly-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="8" class="py-8 text-center text-slate-400">無符合對帳資料</td></tr>` : rows.map(({ r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, payStatus, txCount, txAmounts }) => `
           <tr>
             <td class="py-2.5 px-3 font-bold whitespace-nowrap">${r.building} ${r.roomNumber}・${r.tenant.name}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><span class="font-mono">${r.tenant.accountLast5 || '-'}</span> / <input value="${rec.offCode || ''}" onchange="setMonthlyRec('${ym}','${r.id}','offCode',this.value)" placeholder="OF-004178" class="w-24 border rounded px-1.5 py-0.5 text-[11px]"></td>
@@ -2703,7 +2703,7 @@
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.c.total, x => x.st);
-        document.getElementById('billing-opening-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">116 學年度此館尚無已建檔房客</td></tr>` : rows.map(({ r, cfg, c, paid, st, txCount, txAmounts }) => `
+        document.getElementById('billing-opening-tbody').innerHTML = rows.length === 0 ? `<tr><td colspan="9" class="py-8 text-center text-slate-400">116 學年度此館尚無已建檔房客</td></tr>` : rows.map(({ r, cfg, c, paid, st, payStatus, txCount, txAmounts }) => `
           <tr>
             <td class="py-2.5 px-3 whitespace-nowrap"><div class="font-extrabold">${r.roomNumber}・${r.tenant.name}</div><div class="font-mono text-slate-500">後五碼：${r.tenant.accountLast5 || '-'}</div></td>
             <td class="py-2.5 px-3 whitespace-nowrap space-y-1">
