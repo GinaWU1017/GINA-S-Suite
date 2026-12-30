@@ -371,8 +371,12 @@
     <section id="view-repair" class="hidden fade-in space-y-4">
       <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
         <div>
-          <h2 class="text-xl font-extrabold text-slate-900">維修系統（僅納入 2026-12-19 / 民國 115.12.20 起新報修）</h2>
-          <p class="text-xs text-slate-500 mt-0.5">支援自動連線原 Google 報修試算表、手機單手卡片與電腦版表格，棟別／房號／房客可直接修改</p>
+          <h2 class="text-xl font-extrabold text-slate-900">維修系統（2027/1/1 社會人士・2027/7/1 學生套房分批啟用）</h2>
+          <p class="text-xs text-slate-500 mt-0.5">整合線上報修（免登入、3時段留白、7個工作天派工）與 Google 報修表單，棟別／房號／房客可直接修改</p>
+          <div class="flex flex-wrap items-center gap-2 mt-2 text-[11px] font-bold">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">2027/1/1 啟用（6館）：水秀路、張鈞、青山街、雅族、鳳陽、漢民2樓</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800 border border-sky-200">2027/7/1 啟用（4館）：光屋一館、光屋二館 B棟、光屋二館 A棟、華盛街</span>
+          </div>
         </div>
         <div class="flex flex-col items-start lg:items-end gap-2 text-xs">
           <div class="flex items-center gap-1.5 bg-white border border-slate-200 rounded-xl p-1 shadow-xs">
@@ -2318,7 +2322,10 @@
       else { mBox.className = 'md:hidden space-y-3'; dBox.className = 'hidden md:block bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto'; }
 
       document.getElementById('repair-bldg-tabs').innerHTML = [`<button type="button" onclick="state.repairBuilding='all'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding==='all'?'bg-slate-900 text-white':'bg-white'}">全部館別</button>`]
-        .concat(ALL_BUILDINGS.map(b => `<button type="button" onclick="state.repairBuilding='${b}'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding===b?'bg-purple-600 text-white':'bg-white'}">${b}</button>`)).join('');
+        .concat(ALL_BUILDINGS.map(b => {
+          const phase = SOCIAL_BUILDINGS.includes(b) ? '1/1' : '7/1';
+          return `<button type="button" onclick="state.repairBuilding='${b}'; renderRepairView();" class="px-2.5 py-1 rounded-lg font-bold border ${state.repairBuilding===b?'bg-purple-600 text-white':'bg-white'}">${b} <span class="text-[10px] opacity-75">${phase}</span></button>`;
+        })).join('');
 
       const list = state.repairs.filter(r => isValidRepairDate(r.date) && (state.repairBuilding === 'all' || r.building === state.repairBuilding));
       const bOpts = (sel) => ALL_BUILDINGS.map(b => `<option value="${b}" ${b===sel?'selected':''}>${b}</option>`).join('');
@@ -2341,7 +2348,7 @@
             <input value="${r.roomNumber}" onchange="updateRepairField('${r.id}','roomNumber',this.value.toUpperCase())" class="w-16 border rounded-lg px-2 py-1 font-extrabold uppercase">
             <input value="${resolveRepairTenantName(r.building, r.roomNumber, r.tenantName)}" placeholder="住戶姓名" onchange="updateRepairField('${r.id}','tenantName',this.value)" class="w-24 border rounded-lg px-2 py-1 font-bold">
           </div>
-          <div class="font-bold text-slate-800 bg-slate-50 p-2.5 rounded-lg border border-slate-200 leading-relaxed whitespace-pre-wrap">${r.desc || '<span class="text-slate-400">無維修說明</span>'}</div>
+          <div class="font-bold text-slate-800 bg-slate-50 p-2.5 rounded-lg border border-slate-200 leading-relaxed whitespace-pre-wrap">${r.desc || '<span class="text-slate-400">無維修說明</span>'}${(r.allowEntry || r.availTime) ? `<div class="mt-1.5 pt-1.5 border-t border-slate-200 text-[11px] text-slate-600 font-normal space-y-0.5">${r.allowEntry ? `<div>🔑 ${r.allowEntry}</div>` : ''}${r.availTime ? `<div>🕒 ${r.availTime}</div>` : ''}</div>` : ''}</div>
           <div class="flex items-center justify-between gap-2 pt-1 border-t">
             ${renderMediaCell(r)}
             <div class="flex items-center gap-1.5">
@@ -2356,7 +2363,7 @@
         <tr>
           <td class="py-2.5 px-2.5 whitespace-nowrap"><div class="font-bold">${r.id}</div><div class="text-slate-400 text-[11px]">${r.date}</div></td>
           <td class="py-2.5 px-2.5 whitespace-nowrap"><div class="flex items-center gap-1"><select onchange="updateRepairField('${r.id}','building',this.value)" class="border rounded px-1 py-1 font-bold text-[11px]">${bOpts(r.building)}</select><input value="${r.roomNumber}" onchange="updateRepairField('${r.id}','roomNumber',this.value.toUpperCase())" class="w-14 border rounded px-1 py-1 font-extrabold uppercase text-[11px]"><input value="${resolveRepairTenantName(r.building, r.roomNumber, r.tenantName)}" placeholder="住戶姓名" onchange="updateRepairField('${r.id}','tenantName',this.value)" class="w-16 border rounded px-1 py-1 font-bold text-[11px]"></div></td>
-          <td class="py-2.5 px-2.5 w-full min-w-[240px]"><div class="text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 leading-relaxed whitespace-pre-wrap">${r.desc || '<span class="text-slate-400">無維修說明</span>'}</div></td>
+          <td class="py-2.5 px-2.5 w-full min-w-[240px]"><div class="text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 leading-relaxed whitespace-pre-wrap">${r.desc || '<span class="text-slate-400">無維修說明</span>'}${(r.allowEntry || r.availTime) ? `<div class="mt-1.5 pt-1.5 border-t border-slate-200 text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">${r.allowEntry ? `<span>🔑 ${r.allowEntry}</span>` : ''}${r.availTime ? `<span>🕒 ${r.availTime}</span>` : ''}</div>` : ''}</div></td>
           <td class="py-2.5 px-2.5 whitespace-nowrap">${renderMediaCell(r)}</td>
           <td class="py-2.5 px-2.5 whitespace-nowrap"><input type="number" value="${r.cost}" onchange="updateRepairField('${r.id}','cost',this.value)" class="w-20 border rounded px-2 py-1 text-right font-bold"></td>
           <td class="py-2.5 px-2.5 whitespace-nowrap">${renderRepairStatusControl(r, false)}</td>
@@ -2660,9 +2667,11 @@
           const m = matchTxForRoom(r.tenant, rec.offCode, expected);
           const hasMan = rec.manualPaid !== '' && rec.manualPaid !== undefined;
           const paid = hasMan ? Number(rec.manualPaid) : m.paid;
-          const st = hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st;
+          const autoSt = hasMan ? (paid === expected ? 'matched' : 'mismatch') : m.st;
+          const payStatus = getEffectivePayStatus(rec, expected, autoSt);
+          const st = payStatus === 'paid' ? 'matched' : payStatus;
           const txCount = hasMan ? 0 : m.count; const txAmounts = hasMan ? [] : m.amounts;
-          return { r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, txCount, txAmounts };
+          return { r, rec, fixed, elec, elecRate, isWaterMeter, fixedWater, waterRate, waterMeterFee, expected, paid, st, payStatus, txCount, txAmounts };
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.expected, x => x.st);
@@ -2674,8 +2683,8 @@
             <td class="py-2.5 px-3 whitespace-nowrap"><div>${chargeElec ? `<input type="number" value="${rec.prev}" onchange="setMonthlyRec('${ym}','${r.id}','prev',this.value)" class="w-14 border rounded px-1 py-0.5">→<input type="number" value="${rec.curr}" onchange="setMonthlyRec('${ym}','${r.id}','curr',this.value)" class="w-14 border rounded px-1 py-0.5"> (電$${elec} / $${elecRate})` : '<span class="text-slate-400">免抄電表</span>'}</div>${(isWaterMeter && waterRate > 0) ? `<div class="mt-1 text-[11px] text-sky-800">水錶 <input type="number" value="${rec.wPrev || 0}" onchange="setMonthlyRec('${ym}','${r.id}','wPrev',this.value)" class="w-14 border rounded px-1 py-0.5 bg-white">→<input type="number" value="${rec.wCurr || 0}" onchange="setMonthlyRec('${ym}','${r.id}','wCurr',this.value)" class="w-14 border rounded px-1 py-0.5 bg-white"> (水$${waterMeterFee} / $${waterRate})</div>` : ''}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.adj}" onchange="setMonthlyRec('${ym}','${r.id}','adj',this.value)" class="w-16 border rounded px-1 py-0.5"> <input value="${rec.note || ''}" onchange="setMonthlyRec('${ym}','${r.id}','note',this.value)" placeholder="備註" class="w-20 border rounded px-1 py-0.5"></td>
             <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">$${expected.toLocaleString()}</td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.manualPaid !== '' ? rec.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setMonthlyRec('${ym}','${r.id}','manualPaid',this.value)" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700">${txCount >= 2 ? `<div class="text-[10px] text-sky-700 font-bold mt-0.5">共 ${txCount} 筆（${txAmounts.map(a => '$' + a.toLocaleString()).join(' + ')}）</div>` : ''}</td>
-            <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${rec.manualPaid !== '' ? rec.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setMonthlyRec('${ym}','${r.id}','manualPaid',this.value)" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700"></td>
+            <td class="py-2.5 px-3 font-extrabold whitespace-nowrap">${renderPayStatusIconControl(`setMonthlyRec('${ym}','${r.id}','payStatus',this.value)`, payStatus, paid, expected, txCount, txAmounts)}</td>
           </tr>
         `).join('');
       } else {
@@ -2686,9 +2695,11 @@
           const m = matchTxForRoom(r.tenant, '', c.total);
           const hasMan = cfg.manualPaid !== '' && cfg.manualPaid !== undefined;
           const paid = hasMan ? Number(cfg.manualPaid) : m.paid;
-          const st = hasMan ? (paid === c.total ? 'matched' : 'mismatch') : m.st;
+          const autoSt = hasMan ? (paid === c.total ? 'matched' : 'mismatch') : m.st;
+          const payStatus = getEffectivePayStatus(cfg, c.total, autoSt);
+          const st = payStatus === 'paid' ? 'matched' : payStatus;
           const txCount = hasMan ? 0 : m.count; const txAmounts = hasMan ? [] : m.amounts;
-          return { r, cfg, c, paid, st, txCount, txAmounts };
+          return { r, cfg, c, paid, st, payStatus, txCount, txAmounts };
         }).filter(x => state.billingFilter === 'all' || x.st === state.billingFilter);
 
         updateBillingSummaryCards(rows, x => x.c.total, x => x.st);
@@ -2708,10 +2719,41 @@
             <td class="py-2.5 px-3 font-extrabold text-sm whitespace-nowrap">$${c.total.toLocaleString()}</td>
             <td class="py-2.5 px-3 whitespace-nowrap"><input value="${cfg.bank}" onchange="setOpeningRec('${r.id}',{bank:this.value})" class="w-36 border rounded px-1.5 py-0.5 font-bold block mb-1"><input value="${cfg.holder}" onchange="setOpeningRec('${r.id}',{holder:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold"></td>
             <td class="py-2.5 px-3 whitespace-nowrap"><button type="button" onclick="copyOpeningLine('${r.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold">📋 複製 LINE</button></td>
-            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${cfg.manualPaid !== '' ? cfg.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setOpeningRec('${r.id}',{manualPaid:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700 block mb-0.5">${txCount >= 2 ? `<div class="text-[10px] text-sky-700 font-bold mb-0.5">共 ${txCount} 筆（${txAmounts.map(a => '$' + a.toLocaleString()).join(' + ')}）</div>` : ''}<span class="font-extrabold">${st==='matched'?'✅ 已相符':st==='mismatch'?'⚠️ 金額有誤':'❌ 尚未付款'}</span></td>
+            <td class="py-2.5 px-3 whitespace-nowrap"><input type="number" value="${cfg.manualPaid !== '' ? cfg.manualPaid : (paid || '')}" placeholder="${paid || '實收'}" onchange="setOpeningRec('${r.id}',{manualPaid:this.value})" class="w-20 border rounded px-1.5 py-0.5 font-bold text-sky-700 block mb-1">${renderPayStatusIconControl(`setOpeningRec('${r.id}',{payStatus:this.value})`, payStatus, paid, c.total, txCount, txAmounts)}</td>
           </tr>
         `).join('');
       }
+    }
+
+    function getEffectivePayStatus(rec, expected, autoSt) {
+      const manual = rec?.payStatus || '';
+      if (manual === 'paid' || manual === 'unpaid' || manual === 'mismatch') return manual;
+      if (autoSt === 'matched') return 'paid';
+      if (autoSt === 'mismatch') return 'mismatch';
+      return 'unpaid';
+    }
+
+    function renderPayStatusIconControl(handlerExpr, effSt, paid, expected, txCount, txAmounts) {
+      const meta = effSt === 'paid'
+        ? { icon: '✅', label: '已付款', cls: 'bg-emerald-100 text-emerald-800 border-emerald-300' }
+        : effSt === 'mismatch'
+          ? { icon: '⚠️', label: '金額有誤', cls: 'bg-amber-100 text-amber-900 border-amber-300' }
+          : { icon: '❌', label: '尚未付款', cls: 'bg-rose-100 text-rose-800 border-rose-300' };
+      const diff = Number(paid || 0) - Number(expected || 0);
+      const title = effSt === 'mismatch'
+        ? `金額有誤：應收 $${Number(expected).toLocaleString()} / 實收 $${Number(paid).toLocaleString()}（差額 ${diff >= 0 ? '+' : ''}$${diff.toLocaleString()}）`
+        : `${meta.label}（應收 $${Number(expected).toLocaleString()} / 實收 $${Number(paid).toLocaleString()}）`;
+      const txTip = txCount >= 2 ? `<div class="text-[10px] text-sky-700 font-bold mb-0.5">共 ${txCount} 筆（${txAmounts.map(a => '$' + a.toLocaleString()).join(' + ')}）</div>` : '';
+      const diffTip = effSt === 'mismatch' ? `<div class="text-[10px] text-amber-800 font-extrabold mt-0.5">差 ${diff >= 0 ? '+' : ''}$${diff.toLocaleString()}</div>` : '';
+      return `
+        ${txTip}
+        <select title="${title}" onchange="${handlerExpr}" class="border rounded-full px-2.5 py-0.5 text-[11px] font-extrabold cursor-pointer ${meta.cls}">
+          <option value="paid" ${effSt === 'paid' ? 'selected' : ''}>✅ 已付款</option>
+          <option value="unpaid" ${effSt === 'unpaid' ? 'selected' : ''}>❌ 尚未付款</option>
+          <option value="mismatch" ${effSt === 'mismatch' ? 'selected' : ''}>⚠️ 金額有誤</option>
+        </select>
+        ${diffTip}
+      `;
     }
 
     function updateBillingSummaryCards(rows, getExpected, getStatus) {
